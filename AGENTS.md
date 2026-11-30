@@ -43,10 +43,10 @@ Assets/FoodTruckHustle/
 All core types live in `namespace FoodTruckHustle`. **Do not break existing signatures** — Person 2's completed cooking/safety/environment branch compiles against these directly.
 
 ### `IInteractable.cs`
-- `enum InteractionMode { Tap, Hold }`
+- `enum InteractMode { Tap, Hold }` *(named `InteractMode` to avoid shadowing `UnityEditor.InteractionMode`)*
 - `interface IInteractable`:
   - Required: `string Prompt { get; }`, `bool CanInteract(GameObject player)`, `void Interact(GameObject player)`
-  - Optional defaults (override when needed): `InteractionMode Mode => InteractionMode.Tap`, `float HoldDuration => 0f`, `string GetPrompt(GameObject player) => Prompt`
+  - Optional defaults (override when needed): `InteractMode Mode => InteractMode.Tap`, `float HoldDuration => 0f`, `string GetPrompt(GameObject player) => Prompt`
   - Note: Person 2's `CuttingStation.Interact(player)` performs one chop and supports repeated calls while holding the interact key.
 - `interface IPlayerHand` (implemented by Person 1 on `PF_PlayerFPS`, accessed via `player.GetComponent<IPlayerHand>()`):
   - `ItemInstance HeldItem { get; }`, `bool HasItem { get; }`, `GameObject HeldObject { get; }`
