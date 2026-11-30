@@ -1,10 +1,12 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FoodTruckHustle
 {
     /// <summary>
     /// Delivered supply box (PF_SupplyBox_S / M / L).
-    /// 1. Sealed: Hold E to rip tape and unpack flaps (plays OpenCloseAnimator.Open; ClutterItem starts counting).
+    /// 1. Sealed: Hold E to rip tape and unpack flaps (plays OpenCloseAnimator.Open; ClutterItem starts counting
+    ///    and visible preview chickens appear inside the open box).
     /// 2. Open with stock: Tap E to pull one FoodItem into PlayerHand (then store in FridgeStorage or CuttingStation).
     /// 3. Empty: Tap E to pick up the empty box (ItemInstance) and carry it to PF_TrashBin to clear clutter.
     /// </summary>
@@ -25,6 +27,7 @@ namespace FoodTruckHustle
         ItemInstance itemInstance;
         int remainingCount;
         bool unpacked;
+        readonly List<GameObject> previewItems = new List<GameObject>();
 
         public int RemainingCount => remainingCount;
         public bool IsUnpacked => unpacked;
@@ -87,6 +90,7 @@ namespace FoodTruckHustle
             {
                 unpacked = true;
                 if (boxAnimator != null) boxAnimator.Open();
+                SpawnPreviewItems();
                 GameEvents.RaisePlaySfx("unpack");
                 KitchenFeedback.Say($"{boxLabel} unpacked! Store fresh chicken in the fridge.");
                 return;
@@ -107,6 +111,7 @@ namespace FoodTruckHustle
                 if (hand.TryGiveFood(spawned))
                 {
                     remainingCount--;
+                    RemoveOnePreviewItem();
                     GameEvents.RaisePlaySfx("pickup");
                     if (remainingCount == 0)
                         KitchenFeedback.Say($"{boxLabel} is now empty — toss it in the Trash Bin to avoid clutter!");
@@ -125,6 +130,42 @@ namespace FoodTruckHustle
                 if (hand.TryGiveItem(itemInstance))
                     GameEvents.RaisePlaySfx("pickup");
             }
+        }
+
+        void SpawnPreviewItems()
+        {
+            if (foodPrefab == null || remainingCount <= 0) return;
+
+            int cols = remainingCount <= 2 ? 2 : 3;
+            float spacing = 0.11f;
+
+            for (int i = 0; i < remainingCount; i++)
+            {
+                var preview = Instantiate(foodPrefab.gameObject, transform);
+                preview.name = $"PreviewChicken_{i + 1}";
+
+                // Disable gameplay scripts & colliders on preview copies so they don't spoil or block box raycasts.
+                foreach (var col in preview.GetComponentsInChildren<Collider>(true)) col.enabled = false;
+                foreach (var spoil in preview.GetComponentsInChildren<Spoilage>(true)) Destroy(spoil);
+                foreach (var fi in preview.GetComponentsInChildren<FoodItem>(true)) Destroy(fi);
+
+                int colIdx = i % cols;
+                int rowIdx = i / cols;
+                float x = (colIdx - (cols - 1) * 0.5f) * spacing;
+                float z = (rowIdx - 0.5f) * spacing * 0.8f;
+                preview.transform.localPosition = new Vector3(x, 0.08f, z);
+                preview.transform.localRotation = Quaternion.Euler(0f, i * 40f, 0f);
+                preview.transform.localScale = Vector3.one * 0.72f;
+                previewItems.Add(preview);
+            }
+        }
+
+        void RemoveOnePreviewItem()
+        {
+            if (previewItems.Count == 0) return;
+            int last = previewItems.Count - 1;
+            if (previewItems[last] != null) Destroy(previewItems[last]);
+            previewItems.RemoveAt(last);
         }
     }
 }
