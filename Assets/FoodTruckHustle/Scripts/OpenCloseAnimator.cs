@@ -15,6 +15,12 @@ namespace FoodTruckHustle
         [SerializeField] AnimationClip closeClip;
         [SerializeField] bool startsOpen;
 
+        [Header("Effects (optional)")]
+        [Tooltip("Runs while open, e.g. stove flame, tap water.")]
+        [SerializeField] ParticleSystem loopWhileOpen;
+        [Tooltip("Plays once when opened, e.g. cold mist from the fridge.")]
+        [SerializeField] ParticleSystem burstOnOpen;
+
         ClipPlayer player;
 
         public bool IsOpen { get; private set; }
@@ -35,12 +41,20 @@ namespace FoodTruckHustle
             AnimationClip endClip = IsOpen ? openClip : closeClip;
             if (startClip != null) player.Pose(startClip, 0f);
             else player.Pose(endClip, endClip.length);
+
+            if (loopWhileOpen != null)
+            {
+                if (IsOpen) loopWhileOpen.Play();
+                else loopWhileOpen.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            }
         }
 
         public float Open()
         {
             if (IsOpen || !enabled) return 0f;
             IsOpen = true;
+            if (loopWhileOpen != null) loopWhileOpen.Play();
+            if (burstOnOpen != null) burstOnOpen.Play();
             return PlayDirection(openClip, closeClip);
         }
 
@@ -48,6 +62,7 @@ namespace FoodTruckHustle
         {
             if (!IsOpen || !enabled) return 0f;
             IsOpen = false;
+            if (loopWhileOpen != null) loopWhileOpen.Stop(true, ParticleSystemStopBehavior.StopEmitting);   // let live particles fade
             return PlayDirection(closeClip, openClip);
         }
 

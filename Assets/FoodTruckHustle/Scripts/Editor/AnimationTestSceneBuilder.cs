@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -41,19 +42,36 @@ namespace FoodTruckHustle.EditorTools
             var sink = Group(eqp, "Sink", "EQP-09_", new Vector3(-4.65f, 0, 0), new Vector3(-0.1f, 0, 1.0f), 180);
             Object.DestroyImmediate(eqp);   // only the large prep table is left; not used here
 
+            // Particle effects. Positions are in each machine's FBX-local space (the group keeps it), taken
+            // from the equipment bounds: oil surface y 0.75, burner rings y 0.86, faucet spout tip, fridge front.
+            ParticlePrefabBuilder.BuildAll();
+            var up = new Vector3(-90, 0, 0);
+            var down = new Vector3(90, 0, 0);
+            var steamMain = Fx(ParticlePrefabBuilder.Steam, fryer, new Vector3(1.35f, 0.76f, -0.1f), up).main;
+            steamMain.playOnAwake = true;   // oil is always hot
+            var basketX = new Dictionary<string, float> { { "Left", 1.58f }, { "Right", 1.12f } };
+            var burnerX = new Dictionary<string, float> { { "Left", 2.90f }, { "Right", 2.40f } };
+
             foreach (var side in new[] { "Left", "Right" })
             {
                 var basket = Child(fryer, $"EQP-01_Basket_{side}");
                 var fb = Add<FryerBasketAnimator>(basket);
                 Set(fb, "dipClip", Clip($"EQP-01_Basket_{side}__Basket_{side}_Dip"));
                 Set(fb, "liftShakeClip", Clip($"EQP-01_Basket_{side}__Basket_{side}_Lift_Shake"));
-                var knob = Child(stove, $"EQP-03_Knob_{side}");
-                AddOpenClose(knob, Clip($"EQP-03_Knob_{side}__Knob_{side}_On"), Clip($"EQP-03_Knob_{side}__Knob_{side}_Off"), false);
-                var handle = Child(sink, $"EQP-09_Faucet_Handle_{side}");
-                AddOpenClose(handle, Clip($"EQP-09_Faucet_Handle_{side}__Handle_{side}_Open"), null, false);
+                Set(fb, "splashOnDip", Fx(ParticlePrefabBuilder.OilSplash, fryer, new Vector3(basketX[side], 0.76f, -0.1f), up));
+                Set(fb, "dripOnLift", Fx(ParticlePrefabBuilder.OilDrip, fryer, new Vector3(basketX[side], 0.95f, -0.08f), down));
+
+                var knob = AddOpenClose(Child(stove, $"EQP-03_Knob_{side}"),
+                    Clip($"EQP-03_Knob_{side}__Knob_{side}_On"), Clip($"EQP-03_Knob_{side}__Knob_{side}_Off"), false);
+                Set(knob, "loopWhileOpen", Fx(ParticlePrefabBuilder.Flame, stove, new Vector3(burnerX[side], 0.87f, 0f), up));
+
+                var handle = AddOpenClose(Child(sink, $"EQP-09_Faucet_Handle_{side}"),
+                    Clip($"EQP-09_Faucet_Handle_{side}__Handle_{side}_Open"), null, false);
+                Set(handle, "loopWhileOpen", Fx(ParticlePrefabBuilder.Water, sink, new Vector3(-4.65f, 1.0f, 0.03f), down));
             }
-            AddOpenClose(Child(fridge, "EQP-05_Fridge_Door"),
+            var door = AddOpenClose(Child(fridge, "EQP-05_Fridge_Door"),
                 Clip("EQP-05_Fridge_Door__Fridge_Open"), Clip("EQP-05_Fridge_Door__Fridge_Close"), false);
+            Set(door, "burstOnOpen", Fx(ParticlePrefabBuilder.ColdMist, fridge, new Vector3(-3.05f, 0.5f, 0.35f), Vector3.zero));
 
             // Props: trash bin, supply boxes, takeout box.
             var props = Spawn("PRP_Props_Animated");
@@ -208,7 +226,7 @@ namespace FoodTruckHustle.EditorTools
             return t.gameObject;
         }
 
-        static void AddOpenClose(GameObject go, AnimationClip open, AnimationClip close, bool startsOpen)
+        static OpenCloseAnimator AddOpenClose(GameObject go, AnimationClip open, AnimationClip close, bool startsOpen)
         {
             var oc = Add<OpenCloseAnimator>(go);
             Set(oc, "openClip", open);
@@ -216,6 +234,16 @@ namespace FoodTruckHustle.EditorTools
             var so = new SerializedObject(oc);
             so.FindProperty("startsOpen").boolValue = startsOpen;
             so.ApplyModifiedPropertiesWithoutUndo();
+            return oc;
+        }
+
+        /// Places an FX prefab (kept linked to the prefab) under `parent` at a position in its local space.
+        static ParticleSystem Fx(string prefab, GameObject parent, Vector3 localPos, Vector3 localEuler)
+        {
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(ParticlePrefabBuilder.Load(prefab), parent.transform);
+            go.transform.localPosition = localPos;
+            go.transform.localEulerAngles = localEuler;
+            return go.GetComponent<ParticleSystem>();
         }
 
         static T Add<T>(GameObject go) where T : Component

@@ -23,6 +23,24 @@ Namespace: `FoodTruckHustle`. Script ada di `Assets/FoodTruckHustle/Scripts/`.
 Arti `Open()` per objek: kardus = **dibongkar** (lakban lepas, flap terbuka), kotak takeout = kebalikannya
 (`Close()` = kotak ditutup), knob kompor = **menyala**, gagang keran = **air dibuka**.
 
+## Efek partikel (otomatis)
+
+Partikel ikut jalan sendiri saat fungsi animasinya dipanggil, jadi programmer **tidak perlu memanggil apa-apa lagi**:
+
+| Panggil | Efek | Prefab (`Prefabs/FX`) |
+| :--- | :--- | :--- |
+| (selalu) | uap tipis di atas minyak fryer | `FX_Fryer_Steam` |
+| `basket.Dip()` | cipratan minyak | `FX_Oil_Splash` |
+| `basket.LiftShake()` | tetesan minyak | `FX_Oil_Drip` |
+| knob kompor `Open()` / `Close()` | api biru-oranye nyala / padam | `FX_Stove_Flame` |
+| pintu kulkas `Open()` | kabut dingin keluar | `FX_Fridge_ColdMist` |
+| gagang keran `Open()` / `Close()` | air mengalir / berhenti | `FX_Tap_Water` |
+
+Partikelnya kotak kecil tanpa tekstur supaya cocok dengan gaya voxel. Untuk memasang efek di objek lain, isi slot
+**Effects** di `OpenCloseAnimator` (`loopWhileOpen` = jalan terus selama terbuka, `burstOnOpen` = sekali saat dibuka)
+atau `FryerBasketAnimator` (`splashOnDip`, `dripOnLift`). Prefab dibuat ulang lewat menu
+**Food Truck Hustle → Build Particle Prefabs**.
+
 ## Contoh pemakaian
 
 ```csharp
