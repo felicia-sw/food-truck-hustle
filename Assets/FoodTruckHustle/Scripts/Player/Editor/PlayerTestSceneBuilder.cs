@@ -67,22 +67,36 @@ namespace FoodTruckHustle.EditorTools
             DestroyByName("Hands_Camera");
             DestroyByName("CookingTestPanel");
 
-            // Replace raw scene TrashBin & SupplyBox_S/M/L with Person 1 deliverable prefabs.
-            ReplaceWithPrefab("TrashBin", trashBin, new Vector3(1.22f, 0f, 1.02f), Quaternion.Euler(0f, -90f, 0f));
-            ReplaceWithPrefab("SupplyBox_S", boxS, new Vector3(-1.25f, 0.9f, 0.5f), Quaternion.Euler(0f, 90f, 0f));
+            // Replace raw scene TrashBin & SupplyBox_S/M/L with Person 1 deliverable prefabs in clear, reachable spots.
+            DestroyByName("TrashBin");
+            DestroyByName("SupplyBox_S");
             DestroyByName("SupplyBox_M");
             DestroyByName("SupplyBox_L");
 
-            // Spawn Person 1 prefabs into the kitchen.
+            // Place TrashBin in the open front-right corner beside Sink & Fryer so player can easily reach it without clipping.
+            var trashInst = (GameObject)PrefabUtility.InstantiatePrefab(trashBin);
+            trashInst.name = "PF_TrashBin";
+            trashInst.transform.SetPositionAndRotation(new Vector3(0.56f, 0f, 0.88f), Quaternion.Euler(0f, -135f, 0f));
+
+            // Place starter SupplyBox_S cleanly ON TOP of the Fridge surface (using actual Fridge mesh max.y so zero sinking!).
+            var fridgeBody = GameObject.Find("EQP-05_Fridge_Body") ?? GameObject.Find("Fridge");
+            var fridgeBounds = MeasureMeshBounds(fridgeBody);
+            var starterBox = (GameObject)PrefabUtility.InstantiatePrefab(boxS);
+            starterBox.name = "PF_SupplyBox_S";
+            starterBox.transform.SetPositionAndRotation(
+                new Vector3(fridgeBounds.center.x, fridgeBounds.max.y + 0.005f, fridgeBounds.center.z),
+                Quaternion.Euler(0f, 90f, 0f));
+
+            // Spawn Person 1 prefabs into the kitchen aisle facing the fridge, supply box, and sink.
             var playerInstance = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
             playerInstance.name = "PF_PlayerFPS";
-            playerInstance.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, 0.05f), Quaternion.Euler(0f, -65f, 0f));
+            playerInstance.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -0.20f), Quaternion.Euler(0f, -35f, 0f));
 
             var upgradeInstance = (GameObject)PrefabUtility.InstantiatePrefab(upgradePrefab);
             upgradeInstance.name = "PF_UpgradeSystem";
 
             var deliveryPoint = new GameObject("SupplyDeliveryPoint");
-            deliveryPoint.transform.position = new Vector3(0.25f, 0.02f, 0.45f);
+            deliveryPoint.transform.position = new Vector3(0.20f, 0.02f, 0.35f);
 
             var supplierInstance = (GameObject)PrefabUtility.InstantiatePrefab(supplierPrefab);
             supplierInstance.name = "PF_SupplierUI";
@@ -91,11 +105,14 @@ namespace FoodTruckHustle.EditorTools
             Set(supplierCtrl, "upgradeSystem", upgradeInstance.GetComponent<UpgradeSystemController>());
             Set(supplierCtrl, "deliveryPoint", deliveryPoint.transform);
 
-            // Wire Person 2 stations' ChefHandsAnimator to PF_PlayerFPS's hands & ensure all stations have colliders for FPS raycast.
+            // Wire Person 2 stations' ChefHandsAnimator to PF_PlayerFPS's hands & fit interaction colliders to visible equipment meshes.
             var playerHandsAnim = playerInstance.GetComponentInChildren<ChefHandsAnimator>(true);
             WireStationsForFPS(playerHandsAnim);
 
-            // Add solid floor & truck wall colliders so CharacterController stays cleanly inside the food truck.
+            // Balance lighting so interior white walls have clear shading and contrast instead of blowing out to pure white.
+            TuneSandboxLighting();
+
+            // Add solid floor & truck wall colliders on Ignore Raycast layer so raycasts never get blocked.
             BuildTruckColliders();
 
             // EventSystem using Unity 6 InputSystemUIInputModule so Phone UI buttons work immediately.
@@ -118,35 +135,35 @@ namespace FoodTruckHustle.EditorTools
             var root = new GameObject("PF_PlayerFPS");
 
             var cc = root.AddComponent<CharacterController>();
-            cc.height = 1.68f;
-            cc.radius = 0.24f;
-            cc.center = new Vector3(0f, 0.84f, 0f);
+            cc.height = 1.66f;
+            cc.radius = 0.17f;
+            cc.center = new Vector3(0f, 0.83f, 0f);
             cc.stepOffset = 0.25f;
-            cc.skinWidth = 0.03f;
+            cc.skinWidth = 0.02f;
 
             var pivot = new GameObject("CameraPivot");
             pivot.transform.SetParent(root.transform, false);
-            pivot.transform.localPosition = new Vector3(0f, 1.52f, 0f);
+            pivot.transform.localPosition = new Vector3(0f, 1.38f, 0f);
+            pivot.transform.localRotation = Quaternion.Euler(16f, 0f, 0f);
 
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
             camGo.transform.SetParent(pivot.transform, false);
             var cam = camGo.AddComponent<Camera>();
-            cam.fieldOfView = 62f;
+            cam.fieldOfView = 65f;
             cam.nearClipPlane = 0.03f;
             camGo.AddComponent<AudioListener>();
 
             var holdAnchor = new GameObject("HoldAnchor");
             holdAnchor.transform.SetParent(camGo.transform, false);
-            holdAnchor.transform.localPosition = new Vector3(0.20f, -0.20f, 0.48f);
+            holdAnchor.transform.localPosition = new Vector3(0.24f, -0.22f, 0.50f);
 
-            // First-person chef hands posed identically to Blender's FP_Camera from AnimationTestSceneBuilder.
+            // First-person chef hands tucked cleanly at the bottom edge of the screen so 85%+ of view stays clear.
             var hands = SpawnUnpacked("CHR_FP_Hands_Tools_Animated");
-            var authoredCamRot = Quaternion.LookRotation(new Vector3(0f, -0.4067f, 0.9135f), new Vector3(0f, 0.9135f, 0.4067f));
-            var authoredCamPos = new Vector3(0f, 1.55f, -0.15f);
             hands.transform.SetParent(camGo.transform, false);
-            hands.transform.localRotation = Quaternion.Inverse(authoredCamRot);
-            hands.transform.localPosition = Quaternion.Inverse(authoredCamRot) * -authoredCamPos;
+            hands.transform.localScale = Vector3.one * 0.65f;
+            hands.transform.localRotation = Quaternion.Euler(10f, 0f, 0f);
+            hands.transform.localPosition = new Vector3(0f, -1.16f, -0.18f);
 
             var fbxCam = hands.transform.Find("FP_Camera");
             if (fbxCam != null) Object.DestroyImmediate(fbxCam.gameObject);
@@ -203,6 +220,18 @@ namespace FoodTruckHustle.EditorTools
                 child.SetParent(inner.transform, false);
             Object.DestroyImmediate(props);
 
+            // Normalize Visual so bottom-center of the box sits cleanly at local (0, 0, 0).
+            var flapBounds = MeasureMeshBounds(root);
+            float boxW = Mathf.Max(0.28f, flapBounds.size.x * 0.96f);
+            float boxD = Mathf.Max(0.24f, flapBounds.size.z * 0.96f);
+            float boxH = size == "S" ? 0.20f : size == "M" ? 0.28f : 0.36f;
+
+            // Shift flaps so the closed lid sits flush on top of the hollow cardboard box walls at y = boxH.
+            inner.transform.position -= new Vector3(flapBounds.center.x, flapBounds.max.y - boxH, flapBounds.center.z);
+
+            // PRP_Props_Animated only includes flaps/tape/label; build a clean 5-sided hollow kraft cardboard body underneath so the box is complete!
+            BuildHollowCardboardBody(root.transform, boxW, boxH, boxD);
+
             var rig = Child(root, $"PRP-02_Box_{size}_Rig");
             var oc = AddOpenClose(rig, Clip($"PRP-02_Box_{size}_Rig__Box_{size}_Unpack"), null, false);
 
@@ -239,6 +268,9 @@ namespace FoodTruckHustle.EditorTools
             foreach (var child in props.transform.Cast<Transform>().Where(t => t.name.StartsWith("PRP-13_")).ToList())
                 child.SetParent(inner.transform, false);
             Object.DestroyImmediate(props);
+
+            var binBounds = MeasureMeshBounds(root);
+            inner.transform.position -= new Vector3(binBounds.center.x, binBounds.min.y, binBounds.center.z);
 
             var rig = Child(root, "PRP-13_TrashBin_Rig");
             var oc = AddOpenClose(rig,
@@ -386,32 +418,170 @@ namespace FoodTruckHustle.EditorTools
                     }
                 }
 
-                // Ensure every Person 2 IInteractable & ItemHolder has a collider for FPS raycasting.
-                if (mb is IInteractable || mb is ItemHolder)
-                {
-                    if (mb.GetComponentInChildren<Collider>(true) == null)
-                        AddFittedBoxCollider(mb.gameObject, 0.35f);
-                }
+                // Fit interaction BoxColliders directly onto the visible equipment bounds for each station!
+                // (Person 2 puts FridgeStorage, SinkStation, FryerStation, AssemblyStation on empty child GameObjects
+                //  whose parent holds the shifted FBX meshes, so we measure the visible mesh object.)
+                if (mb is FridgeStorage)
+                    FitColliderToTargetRenderers(mb.gameObject, GameObject.Find("EQP-05_Fridge_Body") ?? GameObject.Find("Fridge") ?? mb.gameObject, 0.45f);
+                else if (mb is SinkStation)
+                    FitColliderToTargetRenderers(mb.gameObject, GameObject.Find("Sink") ?? mb.gameObject, 0.45f);
+                else if (mb is FryerStation)
+                    FitColliderToTargetRenderers(mb.gameObject, GameObject.Find("EQP-01_Basket_Left") ?? GameObject.Find("Fryer") ?? mb.gameObject, 0.35f);
+                else if (mb is AssemblyStation)
+                    FitColliderToTargetRenderers(mb.gameObject, GameObject.Find("KFC-08_Box_Base") ?? GameObject.Find("Takeout") ?? mb.gameObject, 0.30f);
+                else if (mb is CuttingStation || mb is StoveStation)
+                    FitColliderToTargetRenderers(mb.gameObject, mb.gameObject, 0.30f);
+                else if (mb is ItemHolder && mb.GetComponentInChildren<Collider>(true) == null)
+                    AddFittedBoxCollider(mb.gameObject, 0.30f);
             }
+        }
+
+        static void FitColliderToTargetRenderers(GameObject colliderOwner, GameObject visualTarget, float minSize)
+        {
+            // Only measure solid MeshRenderer / SkinnedMeshRenderer — NEVER ParticleSystemRenderer (whose bounds can span meters)!
+            var renderers = visualTarget.GetComponentsInChildren<Renderer>(true)
+                .Where(r => r is MeshRenderer || r is SkinnedMeshRenderer)
+                .ToArray();
+            var col = colliderOwner.GetComponent<BoxCollider>();
+            if (col == null) col = colliderOwner.AddComponent<BoxCollider>();
+            col.isTrigger = true; // trigger so raycasts hit it cleanly without physically pushing CharacterController
+
+            if (renderers.Length == 0)
+            {
+                col.center = Vector3.zero;
+                col.size = Vector3.one * minSize;
+                return;
+            }
+
+            Bounds worldBounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                worldBounds.Encapsulate(renderers[i].bounds);
+
+            col.center = colliderOwner.transform.InverseTransformPoint(worldBounds.center);
+            Vector3 lossy = colliderOwner.transform.lossyScale;
+            float sx = Mathf.Approximately(lossy.x, 0f) ? 1f : Mathf.Abs(lossy.x);
+            float sy = Mathf.Approximately(lossy.y, 0f) ? 1f : Mathf.Abs(lossy.y);
+            float sz = Mathf.Approximately(lossy.z, 0f) ? 1f : Mathf.Abs(lossy.z);
+
+            col.size = new Vector3(
+                Mathf.Max(minSize, worldBounds.size.x) / sx,
+                Mathf.Max(minSize, worldBounds.size.y) / sy,
+                Mathf.Max(minSize, worldBounds.size.z) / sz);
+        }
+
+        static void TuneSandboxLighting()
+        {
+            var sunGo = GameObject.Find("Sun");
+            if (sunGo != null && sunGo.TryGetComponent<Light>(out var sun))
+            {
+                sun.intensity = 0.55f;
+                sun.color = new Color(1f, 0.94f, 0.86f);
+            }
+
+            var cabinGo = GameObject.Find("Cabin_Light");
+            if (cabinGo != null && cabinGo.TryGetComponent<Light>(out var cabin))
+            {
+                cabin.intensity = 0.45f;
+                cabin.range = 4.5f;
+                cabin.color = new Color(1f, 0.92f, 0.80f);
+            }
+
+            // Center Saucepan cleanly on top of the left burner ring and soften Burner_Glow so it doesn't blow out adjacent walls.
+            var panGo = GameObject.Find("KFC-07_Saucepan");
+            var burnerGo = GameObject.Find("EQP-03_Burner_Ring_Left");
+            if (panGo != null && burnerGo != null)
+            {
+                var ringB = MeasureMeshBounds(burnerGo);
+                var panB = MeasureMeshBounds(panGo);
+                Vector3 delta = new Vector3(ringB.center.x - panB.center.x, ringB.max.y - panB.min.y, ringB.center.z - panB.center.z);
+                panGo.transform.position += delta;
+            }
+
+            var glowGo = GameObject.Find("Burner_Glow");
+            if (glowGo != null && glowGo.TryGetComponent<Light>(out var glow))
+            {
+                glow.intensity = 0.45f;
+                glow.range = 0.45f;
+            }
+
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.34f, 0.36f, 0.40f);
+            RenderSettings.ambientEquatorColor = new Color(0.24f, 0.24f, 0.26f);
+            RenderSettings.ambientGroundColor = new Color(0.14f, 0.13f, 0.12f);
         }
 
         static void BuildTruckColliders()
         {
+            const int ignoreRaycastLayer = 2; // Unity built-in Ignore Raycast layer
             var root = new GameObject("TruckColliders");
+            root.layer = ignoreRaycastLayer;
 
             // Solid interior floor at y = 0
-            CreateBox(root.transform, "FloorCollider", new Vector3(0f, -0.05f, 0f), new Vector3(4.0f, 0.1f, 4.0f));
+            CreateBox(root.transform, "FloorCollider", new Vector3(0f, -0.05f, 0f), new Vector3(5.0f, 0.1f, 5.0f), ignoreRaycastLayer);
 
-            // Perimeter walls keeping CharacterController cleanly inside the kitchen aisle
-            CreateBox(root.transform, "Wall_Back_ServingWindow", new Vector3(0f, 1.1f, -1.35f), new Vector3(3.6f, 2.4f, 0.12f));
-            CreateBox(root.transform, "Wall_Front_Sink", new Vector3(0f, 1.1f, 1.25f), new Vector3(3.6f, 2.4f, 0.12f));
-            CreateBox(root.transform, "Wall_Left_PrepFridge", new Vector3(-1.55f, 1.1f, 0f), new Vector3(0.12f, 2.4f, 3.0f));
-            CreateBox(root.transform, "Wall_Right_FryerStove", new Vector3(1.55f, 1.1f, 0f), new Vector3(0.12f, 2.4f, 3.0f));
+            // Outer perimeter walls keeping CharacterController inside the truck
+            CreateBox(root.transform, "Wall_Back_ServingWindow", new Vector3(0f, 1.1f, -1.35f), new Vector3(4.0f, 2.4f, 0.12f), ignoreRaycastLayer);
+            CreateBox(root.transform, "Wall_Front_Sink", new Vector3(0f, 1.1f, 1.30f), new Vector3(4.0f, 2.4f, 0.12f), ignoreRaycastLayer);
+            CreateBox(root.transform, "Wall_Left_PrepFridge", new Vector3(-1.55f, 1.1f, 0f), new Vector3(0.12f, 2.4f, 3.2f), ignoreRaycastLayer);
+            CreateBox(root.transform, "Wall_Right_FryerStove", new Vector3(1.55f, 1.1f, 0f), new Vector3(0.12f, 2.4f, 3.2f), ignoreRaycastLayer);
 
-            // Countertop / equipment blockers so player walks in the center aisle without clipping through fryer/prep tables
-            CreateBox(root.transform, "Blocker_LeftCounters", new Vector3(-1.25f, 0.45f, 0f), new Vector3(0.62f, 0.90f, 2.2f));
-            CreateBox(root.transform, "Blocker_RightCounters", new Vector3(1.12f, 0.45f, -0.10f), new Vector3(0.62f, 0.90f, 2.0f));
-            CreateBox(root.transform, "Blocker_Sink", new Vector3(-0.10f, 0.45f, 1.02f), new Vector3(0.85f, 0.90f, 0.55f));
+            // Exact mesh-fitted movement blockers for each machine (on Ignore Raycast layer so raycasts pass straight through!).
+            // Prevents clipping into Fryer, Stove, Fridge, PrepTable, or Sink while maximizing walkable aisle space.
+            foreach (var machineName in new[] { "Fryer", "Stove", "Fridge", "PrepTable", "Sink" })
+            {
+                var target = GameObject.Find(machineName);
+                if (target == null) continue;
+                var b = MeasureMeshBounds(target);
+                if (b.size.sqrMagnitude < 0.001f) continue;
+                CreateBox(root.transform, $"Blocker_{machineName}", b.center, b.size, ignoreRaycastLayer);
+            }
+        }
+
+        static Bounds MeasureMeshBounds(GameObject go)
+        {
+            if (go == null) return new Bounds(Vector3.zero, Vector3.zero);
+            var renderers = go.GetComponentsInChildren<Renderer>(true)
+                .Where(r => r is MeshRenderer || r is SkinnedMeshRenderer)
+                .ToArray();
+            if (renderers.Length == 0) return new Bounds(go.transform.position, Vector3.zero);
+            Bounds b = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+            return b;
+        }
+
+        static void BuildHollowCardboardBody(Transform parent, float w, float h, float d)
+        {
+            const string cardboardMatPath = MatDir + "M_SupplyBox_Cardboard.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(cardboardMatPath);
+            if (mat == null)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                mat = new Material(shader);
+                mat.SetColor("_BaseColor", new Color(0.68f, 0.52f, 0.35f));
+                mat.SetFloat("_Smoothness", 0.12f);
+                AssetDatabase.CreateAsset(mat, cardboardMatPath);
+            }
+
+            var body = new GameObject("BoxBody");
+            body.transform.SetParent(parent, false);
+            float t = 0.014f;
+
+            void Wall(string name, Vector3 pos, Vector3 scale)
+            {
+                var p = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                p.name = name;
+                p.transform.SetParent(body.transform, false);
+                p.transform.localPosition = pos;
+                p.transform.localScale = scale;
+                Object.DestroyImmediate(p.GetComponent<Collider>());
+                p.GetComponent<Renderer>().sharedMaterial = mat;
+            }
+
+            Wall("Bottom", new Vector3(0f, t * 0.5f, 0f), new Vector3(w, t, d));
+            Wall("Wall_Front", new Vector3(0f, h * 0.5f, d * 0.5f - t * 0.5f), new Vector3(w, h, t));
+            Wall("Wall_Back", new Vector3(0f, h * 0.5f, -d * 0.5f + t * 0.5f), new Vector3(w, h, t));
+            Wall("Wall_Left", new Vector3(-w * 0.5f + t * 0.5f, h * 0.5f, 0f), new Vector3(t, h, d));
+            Wall("Wall_Right", new Vector3(w * 0.5f - t * 0.5f, h * 0.5f, 0f), new Vector3(t, h, d));
         }
 
         static void EnsureEventSystem()
@@ -429,9 +599,10 @@ namespace FoodTruckHustle.EditorTools
 
         // ---------------------------------------------------------------- Helpers
 
-        static void CreateBox(Transform parent, string name, Vector3 pos, Vector3 size)
+        static void CreateBox(Transform parent, string name, Vector3 pos, Vector3 size, int layer = 0)
         {
             var go = new GameObject(name);
+            go.layer = layer;
             go.transform.SetParent(parent, false);
             go.transform.position = pos;
             var col = go.AddComponent<BoxCollider>();
