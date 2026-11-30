@@ -1,0 +1,22 @@
+# Blender 5.2.3 LTS MTL File: 'FD_Food_And_KFC_Textured.blend'
+# www.blender.org
+
+newmtl MAT_FD09_Egg_White
+Ns 810.000000
+Ka 0.050000 0.050000 0.050000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+illum 3
+map_Kd textures/TEX_FD09_Egg_White.png
+map_d textures/TEX_FD09_Egg_White.png
+
+newmtl MAT_FD09_Egg_Yolk
+Ns 722.500000
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd textures/TEX_FD09_Egg_Yolk.png

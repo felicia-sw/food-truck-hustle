@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19f768fe8c2306442ac9f51cea99e964, type: 3}
+  m_Name: Recipe_Wings
+  m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.MenuRecipe
+  displayName: Box Sayap
+  packagedItem: {fileID: 11400000, guid: 8f754cac6eb884f48badd32f4490b352, type: 2}
+  ingredients:
+  - item: {fileID: 11400000, guid: 1ca193d11da7c434fa9759ae05118ab6, type: 2}
+    count: 2
