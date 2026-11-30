@@ -1,0 +1,56 @@
+using UnityEngine;
+
+namespace FoodTruckHustle
+{
+    /// <summary>
+    /// Coordinates visibility of MainMenu, In-Game HUD, PauseMenu, and DailyRecap panels
+    /// in response to GameEvents.OnGameStateChanged.
+    /// </summary>
+    public class UIManager : MonoBehaviour
+    {
+        [SerializeField] GameObject mainMenuPanel;
+        [SerializeField] GameObject hudPanel;
+        [SerializeField] GameObject pausePanel;
+        [SerializeField] GameObject dailyRecapPanel;
+        [SerializeField] DailyRecapUI dailyRecapUI;
+
+        public void Configure(GameObject mainMenu, GameObject hud, GameObject pause, GameObject recap, DailyRecapUI recapUI)
+        {
+            mainMenuPanel = mainMenu;
+            hudPanel = hud;
+            pausePanel = pause;
+            dailyRecapPanel = recap;
+            dailyRecapUI = recapUI;
+        }
+
+        void OnEnable()
+        {
+            GameEvents.OnGameStateChanged += HandleGameStateChanged;
+        }
+
+        void OnDisable()
+        {
+            GameEvents.OnGameStateChanged -= HandleGameStateChanged;
+        }
+
+        void Start()
+        {
+            if (GameManager.Instance != null)
+                HandleGameStateChanged(GameManager.Instance.CurrentState);
+        }
+
+        void HandleGameStateChanged(GameState state)
+        {
+            if (mainMenuPanel != null) mainMenuPanel.SetActive(state == GameState.MainMenu);
+            if (hudPanel != null) hudPanel.SetActive(state == GameState.Prep || state == GameState.Open || state == GameState.Paused);
+            if (pausePanel != null) pausePanel.SetActive(state == GameState.Paused);
+            if (dailyRecapPanel != null)
+            {
+                bool showRecap = state == GameState.DayEnd;
+                dailyRecapPanel.SetActive(showRecap);
+                if (showRecap && dailyRecapUI != null && GameManager.Instance != null)
+                    dailyRecapUI.Show(GameManager.Instance.LastRecap);
+            }
+        }
+    }
+}
