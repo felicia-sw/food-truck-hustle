@@ -5,29 +5,34 @@ using UnityEngine.UI;
 namespace FoodTruckHustle
 {
     /// <summary>
-    /// Pause menu with keyboard/gamepad focus, live accessibility toggles (Volume, Colorblind Mode),
-    /// and a confirmation prompt before returning to Main Menu.
+    /// Clean Pause menu with Resume, Restart Day, Main Menu (+ confirmation dialog),
+    /// and a compact corner Volume icon + slider (with mute toggle).
     /// </summary>
     public class PauseMenuUI : MonoBehaviour
     {
         [SerializeField] Button resumeButton;
         [SerializeField] Button restartDayButton;
         [SerializeField] Button mainMenuButton;
+        [SerializeField] Button muteButton;
+        [SerializeField] Text muteIconText;
         [SerializeField] Slider volumeSlider;
-        [SerializeField] Toggle colorblindToggle;
         [SerializeField] GameObject confirmQuitPanel;
         [SerializeField] Button confirmYesButton;
         [SerializeField] Button confirmNoButton;
 
+        float volumeBeforeMute = 0.8f;
+
         public void Configure(
-            Button resume, Button restartDay, Button mainMenu, Slider volume,
-            Toggle colorblind = null, GameObject confirmPanel = null, Button confirmYes = null, Button confirmNo = null)
+            Button resume, Button restartDay, Button mainMenu,
+            Button mute, Text muteIcon, Slider volume,
+            GameObject confirmPanel = null, Button confirmYes = null, Button confirmNo = null)
         {
             resumeButton = resume;
             restartDayButton = restartDay;
             mainMenuButton = mainMenu;
+            muteButton = mute;
+            muteIconText = muteIcon;
             volumeSlider = volume;
-            colorblindToggle = colorblind;
             confirmQuitPanel = confirmPanel;
             confirmYesButton = confirmYes;
             confirmNoButton = confirmNo;
@@ -38,8 +43,8 @@ namespace FoodTruckHustle
             if (resumeButton != null) resumeButton.onClick.AddListener(OnResumeClicked);
             if (restartDayButton != null) restartDayButton.onClick.AddListener(OnRestartDayClicked);
             if (mainMenuButton != null) mainMenuButton.onClick.AddListener(OnMainMenuClicked);
+            if (muteButton != null) muteButton.onClick.AddListener(OnMuteToggle);
             if (volumeSlider != null) volumeSlider.onValueChanged.AddListener(OnVolumeChanged);
-            if (colorblindToggle != null) colorblindToggle.onValueChanged.AddListener(OnColorblindChanged);
             if (confirmYesButton != null) confirmYesButton.onClick.AddListener(OnConfirmMainMenuYes);
             if (confirmNoButton != null) confirmNoButton.onClick.AddListener(OnConfirmMainMenuNo);
         }
@@ -47,10 +52,9 @@ namespace FoodTruckHustle
         void OnEnable()
         {
             if (confirmQuitPanel != null) confirmQuitPanel.SetActive(false);
-            if (volumeSlider != null && AudioManager.Instance != null)
-                volumeSlider.SetValueWithoutNotify(AudioManager.Instance.MasterVolume);
-            if (colorblindToggle != null && HUDController.Instance != null)
-                colorblindToggle.SetIsOnWithoutNotify(HUDController.Instance.ColorblindMode);
+            float vol = AudioManager.Instance != null ? AudioManager.Instance.MasterVolume : GameSettings.MasterVolume;
+            if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(vol);
+            RefreshMuteIcon(vol);
 
             if (resumeButton != null && EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(resumeButton.gameObject);
@@ -97,16 +101,37 @@ namespace FoodTruckHustle
                 EventSystem.current.SetSelectedGameObject(resumeButton.gameObject);
         }
 
-        public void OnVolumeChanged(float value)
+        public void OnMuteToggle()
         {
-            if (AudioManager.Instance != null)
-                AudioManager.Instance.MasterVolume = value;
+            float cur = volumeSlider != null ? volumeSlider.value : GameSettings.MasterVolume;
+            if (cur > 0.01f)
+            {
+                volumeBeforeMute = cur;
+                SetVolume(0f);
+            }
+            else
+            {
+                SetVolume(volumeBeforeMute > 0.05f ? volumeBeforeMute : 0.8f);
+            }
         }
 
-        public void OnColorblindChanged(bool enabled)
+        public void OnVolumeChanged(float value)
         {
-            if (HUDController.Instance != null)
-                HUDController.Instance.ColorblindMode = enabled;
+            GameSettings.MasterVolume = value;
+            RefreshMuteIcon(value);
+        }
+
+        void SetVolume(float value)
+        {
+            GameSettings.MasterVolume = value;
+            if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(value);
+            RefreshMuteIcon(value);
+        }
+
+        void RefreshMuteIcon(float vol)
+        {
+            if (muteIconText != null)
+                muteIconText.text = vol <= 0.01f ? "MUTE" : "VOL";
         }
     }
 }

@@ -5,50 +5,40 @@ using UnityEngine.UI;
 namespace FoodTruckHustle
 {
     /// <summary>
-    /// Main Menu with keyboard/gamepad auto-focus, Settings sub-panel (Master Volume, HUD Scale, Colorblind Mode).
+    /// Clean Main Menu with Play, Quit, and a compact corner Volume icon + slider (with mute toggle).
     /// </summary>
     public class MainMenuUI : MonoBehaviour
     {
         [SerializeField] Button playButton;
-        [SerializeField] Button settingsButton;
         [SerializeField] Button quitButton;
-        [SerializeField] GameObject settingsSubPanel;
+        [SerializeField] Button muteButton;
+        [SerializeField] Text muteIconText;
         [SerializeField] Slider volumeSlider;
-        [SerializeField] Slider hudScaleSlider;
-        [SerializeField] Toggle colorblindToggle;
 
-        public void Configure(
-            Button play, Button settings, Button quit, GameObject settingsPanel,
-            Slider volume, Slider hudScale = null, Toggle colorblind = null)
+        float volumeBeforeMute = 0.8f;
+
+        public void Configure(Button play, Button quit, Button mute, Text muteIcon, Slider volume)
         {
             playButton = play;
-            settingsButton = settings;
             quitButton = quit;
-            settingsSubPanel = settingsPanel;
+            muteButton = mute;
+            muteIconText = muteIcon;
             volumeSlider = volume;
-            hudScaleSlider = hudScale;
-            colorblindToggle = colorblind;
         }
 
         void Awake()
         {
             if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
-            if (settingsButton != null) settingsButton.onClick.AddListener(OnSettingsClicked);
             if (quitButton != null) quitButton.onClick.AddListener(OnQuitClicked);
+            if (muteButton != null) muteButton.onClick.AddListener(OnMuteToggle);
             if (volumeSlider != null) volumeSlider.onValueChanged.AddListener(OnVolumeChanged);
-            if (hudScaleSlider != null) hudScaleSlider.onValueChanged.AddListener(OnHudScaleChanged);
-            if (colorblindToggle != null) colorblindToggle.onValueChanged.AddListener(OnColorblindChanged);
         }
 
         void OnEnable()
         {
-            if (settingsSubPanel != null) settingsSubPanel.SetActive(false);
-            if (volumeSlider != null && AudioManager.Instance != null)
-                volumeSlider.SetValueWithoutNotify(AudioManager.Instance.MasterVolume);
-            if (hudScaleSlider != null && HUDController.Instance != null)
-                hudScaleSlider.SetValueWithoutNotify(HUDController.Instance.HudScale);
-            if (colorblindToggle != null && HUDController.Instance != null)
-                colorblindToggle.SetIsOnWithoutNotify(HUDController.Instance.ColorblindMode);
+            float vol = AudioManager.Instance != null ? AudioManager.Instance.MasterVolume : GameSettings.MasterVolume;
+            if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(vol);
+            RefreshMuteIcon(vol);
 
             if (playButton != null && EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(playButton.gameObject);
@@ -60,29 +50,37 @@ namespace FoodTruckHustle
             GameManager.Instance?.StartNewGame();
         }
 
-        public void OnSettingsClicked()
+        public void OnMuteToggle()
         {
-            GameEvents.RaisePlaySfx("click");
-            if (settingsSubPanel != null)
-                settingsSubPanel.SetActive(!settingsSubPanel.activeSelf);
+            float cur = volumeSlider != null ? volumeSlider.value : GameSettings.MasterVolume;
+            if (cur > 0.01f)
+            {
+                volumeBeforeMute = cur;
+                SetVolume(0f);
+            }
+            else
+            {
+                SetVolume(volumeBeforeMute > 0.05f ? volumeBeforeMute : 0.8f);
+            }
         }
 
         public void OnVolumeChanged(float value)
         {
-            if (AudioManager.Instance != null)
-                AudioManager.Instance.MasterVolume = value;
+            GameSettings.MasterVolume = value;
+            RefreshMuteIcon(value);
         }
 
-        public void OnHudScaleChanged(float value)
+        void SetVolume(float value)
         {
-            if (HUDController.Instance != null)
-                HUDController.Instance.HudScale = value;
+            GameSettings.MasterVolume = value;
+            if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(value);
+            RefreshMuteIcon(value);
         }
 
-        public void OnColorblindChanged(bool enabled)
+        void RefreshMuteIcon(float vol)
         {
-            if (HUDController.Instance != null)
-                HUDController.Instance.ColorblindMode = enabled;
+            if (muteIconText != null)
+                muteIconText.text = vol <= 0.01f ? "MUTE" : "VOL";
         }
 
         public void OnQuitClicked()

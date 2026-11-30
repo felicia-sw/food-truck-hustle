@@ -1,10 +1,11 @@
 using System;
+using UnityEngine;
 
 namespace FoodTruckHustle
 {
     /// <summary>
-    /// Represents a street district where the player can park the food truck for the next day.
-    /// Influences which menu item customers order most frequently, customer patience, and daily rent.
+    /// Indonesian city/region option for the Overcooked-style Food Truck map selector.
+    /// Determines local popular menu weighting, customer patience, and daily parking rent.
     /// </summary>
     [Serializable]
     public struct DistrictOption
@@ -18,44 +19,61 @@ namespace FoodTruckHustle
         public string trafficLabel;
         public float patienceMultiplier;
         public int rentCost;
+        public Vector2 mapNormalizedPos; // 0..1 coordinates on the Overworld Map
 
         public static DistrictOption[] DefaultDistricts => new[]
         {
             new DistrictOption
             {
-                districtId = "campus",
-                displayName = "Area Kampus & Kosan",
-                vibeDescription = "Mahasiswa ramai & santai, suka porsi hemat cepat.",
+                districtId = "yogyakarta",
+                displayName = "Yogyakarta",
+                vibeDescription = "Ramai mahasiswa & wisatawan, suka porsi klasik yang ramah kantong.",
                 popularMenuItemId = "box_drumstick",
                 popularMenuLabel = "Box Drumstick ($15)",
                 ingredientTip = "Siapkan banyak potongan Drumstick",
                 trafficLabel = "Ramai • Sabar",
                 patienceMultiplier = 1.15f,
-                rentCost = 0
+                rentCost = 0,
+                mapNormalizedPos = new Vector2(0.55f, 0.34f)
             },
             new DistrictOption
             {
-                districtId = "office",
-                displayName = "Distrik Perkantoran",
-                vibeDescription = "Jam makan siang sibuk, butuh praktis tanpa tulang.",
+                districtId = "bandung",
+                displayName = "Bandung",
+                vibeDescription = "Anak muda nongkrong sore, paling doyan ngemil sayap crispy.",
+                popularMenuItemId = "box_wings",
+                popularMenuLabel = "Box Sayap ($16)",
+                ingredientTip = "Stok ekstra potongan Sayap",
+                trafficLabel = "Santai • Sabar",
+                patienceMultiplier = 1.10f,
+                rentCost = 10,
+                mapNormalizedPos = new Vector2(0.32f, 0.44f)
+            },
+            new DistrictOption
+            {
+                districtId = "jakarta",
+                displayName = "Jakarta",
+                vibeDescription = "Pekerja kantoran super sibuk, cari ayam boneless praktis tanpa tulang.",
                 popularMenuItemId = "box_boneless",
                 popularMenuLabel = "Box Boneless ($18)",
-                ingredientTip = "Stok ekstra potongan Boneless",
+                ingredientTip = "Perbanyak potongan Boneless",
                 trafficLabel = "Sangat Ramai • Terburu-buru",
                 patienceMultiplier = 0.85f,
-                rentCost = 15
+                rentCost = 20,
+                mapNormalizedPos = new Vector2(0.18f, 0.68f)
             },
             new DistrictOption
             {
-                districtId = "park",
-                displayName = "Taman Kota & Keluarga",
-                vibeDescription = "Keluarga & rombongan, sering pesan paket lengkap.",
+                districtId = "surabaya",
+                displayName = "Surabaya",
+                vibeDescription = "Kota Pahlawan! Pembeli suka porsi rame-rame & paket lengkap puas.",
                 popularMenuItemId = "box_combo",
                 popularMenuLabel = "Box Combo ($25)",
                 ingredientTip = "Siapkan Drumstick + Sayap + Boneless seimbang",
-                trafficLabel = "Sedang • Tip Besar",
-                patienceMultiplier = 1.10f,
-                rentCost = 25
+                trafficLabel = "Ramai • Tip Besar",
+                patienceMultiplier = 1.00f,
+                rentCost = 25,
+                mapNormalizedPos = new Vector2(0.80f, 0.56f)
             }
         };
     }

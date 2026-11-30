@@ -334,36 +334,46 @@ namespace FoodTruckHustle.EditorTools
             var nextDayBtn = CreateButton(rCard.transform, "NextDayButton", "PILIH DAERAH BESOK →", font, gochujang, new Vector2(-135f, -195f), new Vector2(265f, 56f));
             var rMenuBtn = CreateButton(rCard.transform, "RecapMainMenuButton", "MAIN MENU", font, crispy, new Vector2(145f, -195f), new Vector2(225f, 56f), ink);
 
-            // --- Location / District Selection Panel (Post-Recap) ---
+            // --- Overcooked-Style Drivable Food Truck Regional Map Panel ---
             var locPanel = new GameObject("LocationSelect_Panel", typeof(RectTransform), typeof(Image));
             locPanel.transform.SetParent(canvasGo.transform, false);
             Stretch(locPanel);
-            locPanel.GetComponent<Image>().color = new Color(0.14f, 0.08f, 0.05f, 0.82f);
+            locPanel.GetComponent<Image>().color = new Color(0.14f, 0.08f, 0.05f, 0.84f);
             locPanel.SetActive(false);
             var locCtrl = locPanel.AddComponent<LocationSelectUI>();
 
-            var locCard = CreatePanel(locPanel.transform, "LocationBoard", Color.white);
-            AnchorRect(locCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 540f));
+            var locCard = CreatePanel(locPanel.transform, "LocationMapBoard", Color.white);
+            AnchorRect(locCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1040f, 620f));
             var locAwning = CreateSpritePanel(locCard.transform, "Awning", "UI_AwningStripe.png", Color.white);
-            AnchorRect(locAwning, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(-8f, 36f));
-            var locHeader = CreateText(locCard.transform, "LocationHeader", "PILIH DAERAH JUALAN — HARI KE-2", font, 30, TextAnchor.MiddleCenter, ink);
+            AnchorRect(locAwning, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(-8f, 34f));
+            var locHeader = CreateText(locCard.transform, "LocationHeader", "PILIH WILAYAH JUALAN (WASD / Klik Kota)", font, 24, TextAnchor.MiddleCenter, ink);
             locHeader.fontStyle = FontStyle.Bold;
-            AnchorRect(locHeader.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(880f, 44f));
+            AnchorRect(locHeader.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -48f), new Vector2(960f, 36f));
 
-            var distButtons = new Button[3];
-            var distLabels = new Text[3];
-            float[] xs = { -290f, 0f, 290f };
-            Color[] cardCols = { new Color(0.99f, 0.94f, 0.84f), new Color(0.98f, 0.92f, 0.80f), new Color(0.96f, 0.95f, 0.86f) };
-            for (int i = 0; i < 3; i++)
+            var mapAreaGo = CreatePanel(locCard.transform, "MapArea", new Color(0.76f, 0.88f, 0.68f, 1f));
+            AnchorRect(mapAreaGo, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(960f, 360f));
+            var mapRect = mapAreaGo.GetComponent<RectTransform>();
+
+            var presets = DistrictOption.DefaultDistricts;
+            var pinButtons = new Button[presets.Length];
+            for (int i = 0; i < presets.Length; i++)
             {
-                var btn = CreateButton(locCard.transform, $"DistrictBtn_{i}", "", font, cardCols[i], new Vector2(xs[i], -30f), new Vector2(265f, 340f), ink);
-                var lbl = btn.GetComponentInChildren<Text>();
-                lbl.fontSize = 18;
-                lbl.alignment = TextAnchor.MiddleCenter;
-                distButtons[i] = btn;
-                distLabels[i] = lbl;
+                var p = presets[i];
+                Vector2 pinPos = new Vector2(Mathf.Lerp(-410f, 410f, p.mapNormalizedPos.x), Mathf.Lerp(-130f, 130f, p.mapNormalizedPos.y));
+                var pinBtn = CreateButton(mapAreaGo.transform, $"CityPin_{p.districtId}", p.displayName, font, crispy, pinPos, new Vector2(150f, 42f), ink);
+                pinButtons[i] = pinBtn;
             }
-            locCtrl.Configure(locHeader, distButtons, distLabels);
+
+            var truckMarker = CreateIcon(mapAreaGo.transform, "DrivableFoodTruck", "UI_Icon_Truck.png", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56f, 56f));
+
+            var infoBanner = CreateSpritePanel(locCard.transform, "CityInfoBanner", "UI_WoodBadge.png", Color.white);
+            AnchorRect(infoBanner, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(-60f, 88f));
+            var cityInfoText = CreateText(infoBanner.transform, "CityInfoText", "Pilih wilayah...", font, 17, TextAnchor.MiddleLeft, paper);
+            cityInfoText.fontStyle = FontStyle.Bold;
+            AnchorRect(cityInfoText.gameObject, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(24f, 0f), new Vector2(-260f, 0f));
+            var confirmCityBtn = CreateButton(infoBanner.transform, "ConfirmCityButton", "MANGKAL DI SINI!", font, gochujang, new Vector2(360f, 0f), new Vector2(215f, 52f));
+
+            locCtrl.Configure(mapRect, truckMarker.GetComponent<RectTransform>(), locHeader, cityInfoText, confirmCityBtn, pinButtons);
 
             recapCtrl.Configure(rTitle, rSummary, nextDayBtn, rMenuBtn, stampText,
                 rCard.GetComponent<RectTransform>(), stamp.GetComponent<RectTransform>(), locCtrl);
@@ -594,6 +604,24 @@ namespace FoodTruckHustle.EditorTools
             txt.alignment = align;
             txt.color = color;
             return txt;
+        }
+
+        static GameObject CreateCornerVolumeWidget(Transform parent, string name, Font font, Color textColor, out Button muteBtn, out Text muteTxt, out Slider slider)
+        {
+            var bar = CreateSpritePanel(parent, name, "UI_WoodBadge.png", Color.white);
+            AnchorRect(bar, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-28f, 28f), new Vector2(260f, 52f));
+
+            var btnGo = CreatePanel(bar.transform, "MuteBtn", new Color(0.96f, 0.62f, 0.04f, 1f));
+            AnchorRect(btnGo, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(56f, 34f));
+            muteBtn = btnGo.AddComponent<Button>();
+            muteTxt = CreateText(btnGo.transform, "MuteLabel", "VOL", font, 14, TextAnchor.MiddleCenter, new Color(0.23f, 0.14f, 0.08f));
+            muteTxt.fontStyle = FontStyle.Bold;
+            Stretch(muteTxt.gameObject);
+
+            slider = CreateSlider(bar.transform, "CornerVolumeSlider", new Vector2(36f, 0f));
+            var srt = slider.GetComponent<RectTransform>();
+            srt.sizeDelta = new Vector2(158f, 20f);
+            return bar;
         }
 
         static GameObject CreateSpritePanel(Transform parent, string name, string spriteFile, Color color)
