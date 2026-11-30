@@ -1,0 +1,161 @@
+using UnityEngine;
+
+namespace FoodTruckHustle
+{
+    /// <summary>
+    /// Implements IPlayerHand on PF_PlayerFPS.
+    /// Carries either a Core ItemInstance (packaged meal, empty supply box, trash) OR a Person 2 FoodItem
+    /// (whole chicken, drumstick, wing, boneless), anchoring it cleanly in front of the FPS camera and
+    /// triggering ChefHandsAnimator poses.
+    /// </summary>
+    public class PlayerHand : MonoBehaviour, IPlayerHand
+    {
+        [SerializeField] Transform holdAnchor;
+        [SerializeField] ChefHandsAnimator handsAnimator;
+
+        ItemInstance heldItem;
+        FoodItem heldFood;
+
+        public ItemInstance HeldItem => heldItem;
+        public FoodItem HeldFood => heldFood;
+        public bool HasItem => heldItem != null || heldFood != null;
+
+        public GameObject HeldObject
+        {
+            get
+            {
+                if (heldItem != null) return heldItem.gameObject;
+                if (heldFood != null) return heldFood.gameObject;
+                return null;
+            }
+        }
+
+        public string HeldDisplayName
+        {
+            get
+            {
+                if (heldFood != null) return $"{heldFood.DisplayName} ({heldFood.State})";
+                if (heldItem != null)
+                {
+                    string baseName = heldItem.data != null && !string.IsNullOrEmpty(heldItem.data.displayName)
+                        ? heldItem.data.displayName
+                        : heldItem.name;
+                    return heldItem.isPackaged ? $"{baseName} [Packaged]" : baseName;
+                }
+                return string.Empty;
+            }
+        }
+
+        public ChefHandsAnimator HandsAnimator => handsAnimator;
+
+        void Awake()
+        {
+            if (handsAnimator == null)
+                handsAnimator = GetComponentInChildren<ChefHandsAnimator>(true);
+        }
+
+        public bool TryGiveItem(ItemInstance item)
+        {
+            if (item == null || HasItem) return false;
+
+            heldItem = item;
+            heldFood = item.GetComponent<FoodItem>();
+            AttachToHand(item.transform);
+            SetPhysicsActive(item.gameObject, false);
+
+            if (handsAnimator != null) handsAnimator.Pickup();
+            return true;
+        }
+
+        public ItemInstance TakeItem()
+        {
+            if (heldItem == null) return null;
+
+            var item = heldItem;
+            heldItem = null;
+            heldFood = null;
+            item.transform.SetParent(null, true);
+            SetPhysicsActive(item.gameObject, true);
+
+            if (handsAnimator != null) handsAnimator.Place();
+            return item;
+        }
+
+        public void ClearItem()
+        {
+            if (heldItem != null)
+            {
+                var go = heldItem.gameObject;
+                heldItem = null;
+                heldFood = null;
+                Destroy(go);
+                return;
+            }
+
+            if (heldFood != null)
+            {
+                var go = heldFood.gameObject;
+                heldFood = null;
+                Destroy(go);
+            }
+        }
+
+        /// <summary>Picks up a Person 2 FoodItem (detaching it from its current ItemHolder if any).</summary>
+        public bool TryGiveFood(FoodItem food)
+        {
+            if (food == null || HasItem) return false;
+
+            if (food.Holder != null)
+                food.Holder.Remove(food);
+
+            if (food.State == FoodState.Raw)
+                HandHygiene.MarkDirty();
+
+            heldFood = food;
+            heldItem = food.GetComponent<ItemInstance>();
+            AttachToHand(food.transform);
+            SetPhysicsActive(food.gameObject, false);
+
+            if (handsAnimator != null)
+            {
+                if (food.State == FoodState.Cooked || food.State == FoodState.Burnt)
+                    handsAnimator.TongsGrab();
+                else
+                    handsAnimator.Pickup();
+            }
+
+            return true;
+        }
+
+        /// <summary>Releases the currently carried FoodItem so it can be placed into an ItemHolder.</summary>
+        public FoodItem TakeFood()
+        {
+            if (heldFood == null) return null;
+
+            var food = heldFood;
+            heldFood = null;
+            heldItem = null;
+            food.transform.SetParent(null, true);
+            SetPhysicsActive(food.gameObject, true);
+
+            if (handsAnimator != null) handsAnimator.Place();
+            return food;
+        }
+
+        void AttachToHand(Transform target)
+        {
+            var anchor = holdAnchor != null ? holdAnchor : transform;
+            target.SetParent(anchor, false);
+            target.localPosition = Vector3.zero;
+            target.localRotation = Quaternion.identity;
+        }
+
+        static void SetPhysicsActive(GameObject go, bool active)
+        {
+            foreach (var col in go.GetComponentsInChildren<Collider>(true))
+                col.enabled = active;
+            foreach (var rb in go.GetComponentsInChildren<Rigidbody>(true))
+                rb.isKinematic = !active;
+        }
+    }
+}
