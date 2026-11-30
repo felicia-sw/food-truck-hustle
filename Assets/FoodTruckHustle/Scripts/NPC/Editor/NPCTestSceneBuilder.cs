@@ -231,7 +231,7 @@ namespace FoodTruckHustle.EditorTools
             // Bottom-Left Keycap Shortcut Strip
             var keyHintBar = CreateSpritePanel(safeZone.transform, "KeycapHintBar", "UI_WoodBadge.png", new Color(1f, 1f, 1f, 0.92f));
             AnchorRect(keyHintBar, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 8f), new Vector2(390f, 38f));
-            var keyHintText = CreateText(keyHintBar.transform, "KeyHintText", "[E] Interaksi   •   [Tab] HP Supplier   •   [ESC] Pause", font, 14, TextAnchor.MiddleCenter, paper);
+            var keyHintText = CreateText(keyHintBar.transform, "KeyHintText", "[E] Interaksi / Kasir POS   •   [ESC] Pause", font, 14, TextAnchor.MiddleCenter, paper);
             keyHintText.fontStyle = FontStyle.Bold;
             Stretch(keyHintText.gameObject);
 
@@ -434,6 +434,23 @@ namespace FoodTruckHustle.EditorTools
 
             var spawner = queueRoot.AddComponent<CustomerSpawner>();
             spawner.Configure(customerPrefab.GetComponent<CustomerAI>(), qm);
+
+            // Instantiate 3D Textured POS Counter next to Serving Window (opens Supplier & Upgrade UI)
+            var posAsset = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + "EQP-15_POS_Counter.obj");
+            if (posAsset != null)
+            {
+                var posGo = (GameObject)PrefabUtility.InstantiatePrefab(posAsset);
+                posGo.name = "EQP-15_POS_Counter";
+                posGo.transform.position = new Vector3(0.75f, 0f, -0.95f);
+                posGo.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+                var posCol = posGo.AddComponent<BoxCollider>();
+                posCol.center = new Vector3(0f, 0.7f, 0f);
+                posCol.size = new Vector3(0.65f, 1.4f, 0.55f);
+                var posVis = posGo.AddComponent<POSCounterVisual>();
+                Set(posVis, "screenOnTexture", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/FoodTruckHustle/Materials/POS/TEX_EQP15_POS_Screen_On.png"));
+                Set(posVis, "screenOffTexture", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/FoodTruckHustle/Materials/POS/TEX_EQP15_POS_Screen_Off.png"));
+                posGo.AddComponent<POSCounterInteractable>();
+            }
 
             // Instantiate Person 3 Prefabs
             var windowInst = (GameObject)PrefabUtility.InstantiatePrefab(servingWindowPrefab);
