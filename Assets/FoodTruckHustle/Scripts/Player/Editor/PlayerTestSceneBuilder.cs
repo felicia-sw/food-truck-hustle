@@ -1,0 +1,641 @@
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace FoodTruckHustle.EditorTools
+{
+    /// <summary>
+    /// Menu: Food Truck Hustle > Build Player Test Scene &amp; Prefabs.
+    /// Creates all Person 1 deliverable prefabs in Assets/FoodTruckHustle/Prefabs/:
+    /// - PF_PlayerFPS
+    /// - PF_SupplyBox_S, PF_SupplyBox_M, PF_SupplyBox_L
+    /// - PF_TrashBin
+    /// - PF_UpgradeSystem
+    /// - PF_SupplierUI
+    /// Then builds Scenes/Test_Player.unity from Test_Cooking.unity with floor/wall colliders,
+    /// station interaction colliders, ChefHandsAnimator wiring, and PlayerTestSandboxHUD.
+    /// Safe to re-run at any time.
+    /// </summary>
+    public static class PlayerTestSceneBuilder
+    {
+        const string Root = "Assets/FoodTruckHustle/";
+        const string ModelDir = Root + "Models/";
+        const string ClipDir = Root + "Animations/";
+        const string MatDir = Root + "Materials/";
+        const string PrefabDir = Root + "Prefabs/";
+        const string SourceScene = Root + "Scenes/Test_Cooking.unity";
+        const string TargetScene = Root + "Scenes/Test_Player.unity";
+        const string InputActionsPath = "Assets/InputSystem_Actions.inputactions";
+        const string WholeChickenItemPath = Root + "Data/Items/Item_WholeChicken.asset";
+        const string WholeChickenPrefabPath = Root + "Prefabs/Food/Food_WholeChicken.prefab";
+
+        [MenuItem("Food Truck Hustle/Build Player Test Scene & Prefabs")]
+        public static void BuildAll()
+        {
+            Directory.CreateDirectory(PrefabDir);
+
+            // 1. Build standalone deliverable prefabs first in a temporary clean scene so no scene refs leak.
+            var scratch = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var boxS = BuildSupplyBoxPrefab("PF_SupplyBox_S", "S", Vector3.zero, 2);
+            var boxM = BuildSupplyBoxPrefab("PF_SupplyBox_M", "M", new Vector3(-0.8f, 0f, 0f), 4);
+            var boxL = BuildSupplyBoxPrefab("PF_SupplyBox_L", "L", new Vector3(-1.8f, 0f, 0f), 6);
+            var trashBin = BuildTrashBinPrefab();
+            var playerPrefab = BuildPlayerFPSPrefab();
+            var upgradePrefab = BuildUpgradeSystemPrefab();
+            var supplierPrefab = BuildSupplierUIPrefab(boxS, boxM, boxL);
+            AssetDatabase.SaveAssets();
+
+            // 2. Build Test_Player.unity from Person 2's Test_Cooking.unity so every real station is testable in FPS.
+            if (!File.Exists(SourceScene))
+            {
+                Debug.LogError($"[PlayerTestSceneBuilder] Missing source scene: {SourceScene}");
+                return;
+            }
+
+            FileUtil.ReplaceFile(SourceScene, TargetScene);
+            AssetDatabase.ImportAsset(TargetScene);
+            var scene = EditorSceneManager.OpenScene(TargetScene, OpenSceneMode.Single);
+
+            // Remove Person 2's static overview cameras & dummy keyboard panel.
+            DestroyByName("Main Camera");
+            DestroyByName("Hands_Camera");
+            DestroyByName("CookingTestPanel");
+
+            // Replace raw scene TrashBin & SupplyBox_S/M/L with Person 1 deliverable prefabs.
+            ReplaceWithPrefab("TrashBin", trashBin, new Vector3(1.22f, 0f, 1.02f), Quaternion.Euler(0f, -90f, 0f));
+            ReplaceWithPrefab("SupplyBox_S", boxS, new Vector3(-1.25f, 0.9f, 0.5f), Quaternion.Euler(0f, 90f, 0f));
+            DestroyByName("SupplyBox_M");
+            DestroyByName("SupplyBox_L");
+
+            // Spawn Person 1 prefabs into the kitchen.
+            var playerInstance = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
+            playerInstance.name = "PF_PlayerFPS";
+            playerInstance.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, 0.05f), Quaternion.Euler(0f, -65f, 0f));
+
+            var upgradeInstance = (GameObject)PrefabUtility.InstantiatePrefab(upgradePrefab);
+            upgradeInstance.name = "PF_UpgradeSystem";
+
+            var deliveryPoint = new GameObject("SupplyDeliveryPoint");
+            deliveryPoint.transform.position = new Vector3(0.25f, 0.02f, 0.45f);
+
+            var supplierInstance = (GameObject)PrefabUtility.InstantiatePrefab(supplierPrefab);
+            supplierInstance.name = "PF_SupplierUI";
+            var supplierCtrl = supplierInstance.GetComponent<SupplierUIController>();
+            Set(supplierCtrl, "playerController", playerInstance.GetComponent<PlayerFPSController>());
+            Set(supplierCtrl, "upgradeSystem", upgradeInstance.GetComponent<UpgradeSystemController>());
+            Set(supplierCtrl, "deliveryPoint", deliveryPoint.transform);
+
+            // Wire Person 2 stations' ChefHandsAnimator to PF_PlayerFPS's hands & ensure all stations have colliders for FPS raycast.
+            var playerHandsAnim = playerInstance.GetComponentInChildren<ChefHandsAnimator>(true);
+            WireStationsForFPS(playerHandsAnim);
+
+            // Add solid floor & truck wall colliders so CharacterController stays cleanly inside the food truck.
+            BuildTruckColliders();
+
+            // EventSystem using Unity 6 InputSystemUIInputModule so Phone UI buttons work immediately.
+            EnsureEventSystem();
+
+            // Lightweight sandbox HUD (only in Test_Player.unity, never inside deliverable prefabs).
+            new GameObject("PlayerTestSandboxHUD").AddComponent<PlayerTestSandboxHUD>();
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, TargetScene);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log($"[PlayerTestSceneBuilder] Built all 7 Person 1 prefabs and saved {TargetScene}");
+        }
+
+        // ---------------------------------------------------------------- Prefab Builders
+
+        static GameObject BuildPlayerFPSPrefab()
+        {
+            var root = new GameObject("PF_PlayerFPS");
+
+            var cc = root.AddComponent<CharacterController>();
+            cc.height = 1.68f;
+            cc.radius = 0.24f;
+            cc.center = new Vector3(0f, 0.84f, 0f);
+            cc.stepOffset = 0.25f;
+            cc.skinWidth = 0.03f;
+
+            var pivot = new GameObject("CameraPivot");
+            pivot.transform.SetParent(root.transform, false);
+            pivot.transform.localPosition = new Vector3(0f, 1.52f, 0f);
+
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            camGo.transform.SetParent(pivot.transform, false);
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 62f;
+            cam.nearClipPlane = 0.03f;
+            camGo.AddComponent<AudioListener>();
+
+            var holdAnchor = new GameObject("HoldAnchor");
+            holdAnchor.transform.SetParent(camGo.transform, false);
+            holdAnchor.transform.localPosition = new Vector3(0.20f, -0.20f, 0.48f);
+
+            // First-person chef hands posed identically to Blender's FP_Camera from AnimationTestSceneBuilder.
+            var hands = SpawnUnpacked("CHR_FP_Hands_Tools_Animated");
+            var authoredCamRot = Quaternion.LookRotation(new Vector3(0f, -0.4067f, 0.9135f), new Vector3(0f, 0.9135f, 0.4067f));
+            var authoredCamPos = new Vector3(0f, 1.55f, -0.15f);
+            hands.transform.SetParent(camGo.transform, false);
+            hands.transform.localRotation = Quaternion.Inverse(authoredCamRot);
+            hands.transform.localPosition = Quaternion.Inverse(authoredCamRot) * -authoredCamPos;
+
+            var fbxCam = hands.transform.Find("FP_Camera");
+            if (fbxCam != null) Object.DestroyImmediate(fbxCam.gameObject);
+
+            var skinMat = AssetDatabase.LoadAssetAtPath<Material>(MatDir + "M_FP_Skin.mat");
+            var sleeveMat = AssetDatabase.LoadAssetAtPath<Material>(MatDir + "M_FP_ChefSleeve.mat");
+            foreach (var r in hands.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (skinMat != null && r.name.StartsWith("FP_Skin")) r.sharedMaterial = skinMat;
+                if (sleeveMat != null && r.name.StartsWith("FP_Sleeve")) r.sharedMaterial = sleeveMat;
+            }
+
+            var cha = hands.AddComponent<ChefHandsAnimator>();
+            Set(cha, "player", EnsureClipPlayer(Child(hands, "FP_Hands_Rig")));
+            Set(cha, "idle", Clip("FP_Hands_Rig__Hands_Idle"));
+            Set(cha, "pickup", Clip("FP_Hands_Rig__Hands_Pickup"));
+            Set(cha, "place", Clip("FP_Hands_Rig__Hands_Place"));
+            Set(cha, "knifeChop", Clip("FP_Hands_Rig__Hands_Knife_Chop"));
+            Set(cha, "tongsGrab", Clip("FP_Hands_Rig__Hands_Tongs_Grab"));
+            Set(cha, "basketLiftShake", Clip("FP_Hands_Rig__Hands_Basket_Lift_Shake"));
+            Set(cha, "knife", Child(hands, "PRP-08_Chef_Knife"));
+            Set(cha, "tongs", Child(hands, "PRP-07_Tongs"));
+
+            var inputAsset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
+
+            var fps = root.AddComponent<PlayerFPSController>();
+            Set(fps, "inputActions", inputAsset);
+            Set(fps, "cameraPivot", pivot.transform);
+
+            var hand = root.AddComponent<PlayerHand>();
+            Set(hand, "holdAnchor", holdAnchor.transform);
+            Set(hand, "handsAnimator", cha);
+
+            var interactor = root.AddComponent<PlayerInteractor>();
+            Set(interactor, "playerCamera", cam);
+            Set(interactor, "inputActions", inputAsset);
+            Set(interactor, "playerHand", hand);
+            Set(interactor, "fpsController", fps);
+
+            return SaveAndDestroyPrefab(root, PrefabDir + "PF_PlayerFPS.prefab");
+        }
+
+        static GameObject BuildSupplyBoxPrefab(string prefabName, string size, Vector3 fbxOffset, int count)
+        {
+            var props = SpawnUnpacked("PRP_Props_Animated");
+            var root = new GameObject(prefabName);
+            var inner = new GameObject("Visual");
+            inner.transform.SetParent(root.transform, false);
+            inner.transform.localPosition = -fbxOffset;
+
+            string prefix = $"PRP-02_Box_{size}";
+            foreach (var child in props.transform.Cast<Transform>().Where(t => t.name.StartsWith(prefix)).ToList())
+                child.SetParent(inner.transform, false);
+            Object.DestroyImmediate(props);
+
+            var rig = Child(root, $"PRP-02_Box_{size}_Rig");
+            var oc = AddOpenClose(rig, Clip($"PRP-02_Box_{size}_Rig__Box_{size}_Unpack"), null, false);
+
+            var clutter = root.AddComponent<ClutterItem>();
+            Set(clutter, "box", oc);
+
+            var itemInst = root.AddComponent<ItemInstance>();
+            var chickenItem = AssetDatabase.LoadAssetAtPath<ItemData>(WholeChickenItemPath);
+            var chickenGo = AssetDatabase.LoadAssetAtPath<GameObject>(WholeChickenPrefabPath);
+            itemInst.data = chickenItem;
+            itemInst.foodState = FoodState.Raw;
+            itemInst.isPackaged = false;
+
+            var interactable = root.AddComponent<SupplyBoxInteractable>();
+            Set(interactable, "boxLabel", $"Supply Box ({size})");
+            Set(interactable, "boxAnimator", oc);
+            Set(interactable, "clutterItem", clutter);
+            Set(interactable, "contentsItem", chickenItem);
+            if (chickenGo != null) Set(interactable, "foodPrefab", chickenGo.GetComponent<FoodItem>());
+            SetInt(interactable, "initialCount", count);
+
+            AddFittedBoxCollider(root, 0.25f);
+            return SaveAndDestroyPrefab(root, PrefabDir + prefabName + ".prefab");
+        }
+
+        static GameObject BuildTrashBinPrefab()
+        {
+            var props = SpawnUnpacked("PRP_Props_Animated");
+            var root = new GameObject("PF_TrashBin");
+            var inner = new GameObject("Visual");
+            inner.transform.SetParent(root.transform, false);
+            inner.transform.localPosition = new Vector3(-0.9f, 0f, 0f);
+
+            foreach (var child in props.transform.Cast<Transform>().Where(t => t.name.StartsWith("PRP-13_")).ToList())
+                child.SetParent(inner.transform, false);
+            Object.DestroyImmediate(props);
+
+            var rig = Child(root, "PRP-13_TrashBin_Rig");
+            var oc = AddOpenClose(rig,
+                Clip("PRP-13_TrashBin_Rig__TrashBin_Open"),
+                Clip("PRP-13_TrashBin_Rig__TrashBin_Close"),
+                false);
+
+            var bin = root.AddComponent<TrashBinInteractable>();
+            Set(bin, "lidAnimator", oc);
+
+            AddFittedBoxCollider(root, 0.35f);
+            return SaveAndDestroyPrefab(root, PrefabDir + "PF_TrashBin.prefab");
+        }
+
+        static GameObject BuildUpgradeSystemPrefab()
+        {
+            var root = new GameObject("PF_UpgradeSystem");
+            root.AddComponent<PlayerEconomyBridge>();
+            root.AddComponent<UpgradeSystemController>();
+            return SaveAndDestroyPrefab(root, PrefabDir + "PF_UpgradeSystem.prefab");
+        }
+
+        static GameObject BuildSupplierUIPrefab(GameObject boxS, GameObject boxM, GameObject boxL)
+        {
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+            var root = new GameObject("PF_SupplierUI");
+            var canvas = root.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 50;
+
+            var scaler = root.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            root.AddComponent<GraphicRaycaster>();
+
+            var ctrl = root.AddComponent<SupplierUIController>();
+            Set(ctrl, "inputActions", AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath));
+            Set(ctrl, "supplyBoxSmallPrefab", boxS);
+            Set(ctrl, "supplyBoxMediumPrefab", boxM);
+            Set(ctrl, "supplyBoxLargePrefab", boxL);
+
+            // Phone container panel (centered dark slate tablet/phone)
+            var phone = CreatePanel(root.transform, "PhonePanel", new Vector2(680f, 700f), new Color(0.11f, 0.13f, 0.17f, 0.96f));
+
+            // Header bar
+            var header = CreateChildRect(phone.transform, "Header", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -86f), new Vector2(0f, 0f));
+            header.gameObject.AddComponent<Image>().color = new Color(0.17f, 0.21f, 0.28f, 1f);
+
+            var title = CreateText(header, "Title", "KFC TRUCK PHONE", font, 26, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
+            SetAnchored(title.rectTransform, new Vector2(0f, 0f), new Vector2(0.55f, 1f), new Vector2(24f, 0f), new Vector2(0f, 0f));
+
+            var moneyText = CreateText(header, "MoneyText", "Balance: $200", font, 24, FontStyle.Bold, new Color(0.42f, 0.95f, 0.55f), TextAnchor.MiddleRight);
+            SetAnchored(moneyText.rectTransform, new Vector2(0.50f, 0f), new Vector2(0.84f, 1f), new Vector2(0f, 0f), new Vector2(-10f, 0f));
+
+            var (closeBtn, _) = CreateButton(header, "CloseButton", "X", font, 22, new Color(0.75f, 0.24f, 0.24f, 1f));
+            SetAnchored((RectTransform)closeBtn.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-68f, -24f), new Vector2(-18f, 24f));
+
+            // Tab row
+            var tabBar = CreateChildRect(phone.transform, "TabBar", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -150f), new Vector2(-20f, -98f));
+            var (supplierTabBtn, _) = CreateButton(tabBar, "SupplierTabBtn", "SUPPLIER (ORDER STOCK)", font, 19, new Color(0.24f, 0.45f, 0.78f, 1f));
+            SetAnchored((RectTransform)supplierTabBtn.transform, new Vector2(0f, 0f), new Vector2(0.49f, 1f), Vector2.zero, Vector2.zero);
+
+            var (upgradesTabBtn, _) = CreateButton(tabBar, "UpgradesTabBtn", "UPGRADES & CLEANING", font, 19, new Color(0.24f, 0.55f, 0.44f, 1f));
+            SetAnchored((RectTransform)upgradesTabBtn.transform, new Vector2(0.51f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
+
+            // Content area
+            var supplierContent = CreateChildRect(phone.transform, "SupplierTabContent", new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(24f, 74f), new Vector2(-24f, -166f));
+            var (buySBtn, _) = CreateButton(supplierContent, "BuySmallBoxBtn", "Order Small Box  —  2x Ayam Utuh  —  $22", font, 21, new Color(0.20f, 0.26f, 0.35f, 1f));
+            SetAnchored((RectTransform)buySBtn.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -92f), new Vector2(0f, -12f));
+
+            var (buyMBtn, _) = CreateButton(supplierContent, "BuyMediumBoxBtn", "Order Medium Box  —  4x Ayam Utuh  —  $40", font, 21, new Color(0.20f, 0.26f, 0.35f, 1f));
+            SetAnchored((RectTransform)buyMBtn.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -190f), new Vector2(0f, -110f));
+
+            var (buyLBtn, _) = CreateButton(supplierContent, "BuyLargeBoxBtn", "Order Large Box  —  6x Ayam Utuh  —  $56", font, 21, new Color(0.20f, 0.26f, 0.35f, 1f));
+            SetAnchored((RectTransform)buyLBtn.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -288f), new Vector2(0f, -208f));
+
+            var tipText = CreateText(supplierContent, "SupplierTip",
+                "Boxes spawn at the Delivery Point inside the truck.\nHold [E] on a box to unpack, store chicken in the Fridge,\nand toss empty boxes in the Trash Bin to avoid hygiene penalties!",
+                font, 16, FontStyle.Normal, new Color(0.75f, 0.80f, 0.86f), TextAnchor.MiddleCenter);
+            SetAnchored(tipText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 20f), new Vector2(0f, 120f));
+
+            // Upgrades tab content
+            var upgradesContent = CreateChildRect(phone.transform, "UpgradesTabContent", new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(24f, 74f), new Vector2(-24f, -166f));
+            var (cleanBtn, cleanLbl) = CreateButton(upgradesContent, "CleanExteriorBtn", "Clean Truck Exterior (+15 Hygiene & Tips)  —  $60", font, 19, new Color(0.18f, 0.42f, 0.36f, 1f));
+            SetAnchored((RectTransform)cleanBtn.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -90f), new Vector2(0f, -12f));
+
+            var (bootsBtn, bootsLbl) = CreateButton(upgradesContent, "SpeedBootsBtn", "Non-Slip Chef Boots (+25% Speed)  —  $45", font, 19, new Color(0.20f, 0.26f, 0.35f, 1f));
+            SetAnchored((RectTransform)bootsBtn.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -184f), new Vector2(0f, -106f));
+
+            var (reachBtn, reachLbl) = CreateButton(upgradesContent, "ExtendedReachBtn", "Extended Reach Tongs (3.5m)  —  $50", font, 19, new Color(0.20f, 0.26f, 0.35f, 1f));
+            SetAnchored((RectTransform)reachBtn.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -278f), new Vector2(0f, -200f));
+
+            var (sanBtn, sanLbl) = CreateButton(upgradesContent, "DeepSanitizerBtn", "Deep-Clean Sanitizer (+25 Hygiene)  —  $35", font, 19, new Color(0.20f, 0.26f, 0.35f, 1f));
+            SetAnchored((RectTransform)sanBtn.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -372f), new Vector2(0f, -294f));
+
+            // Status footer
+            var footer = CreateChildRect(phone.transform, "Footer", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(0f, 58f));
+            footer.gameObject.AddComponent<Image>().color = new Color(0.08f, 0.09f, 0.12f, 1f);
+            var statusText = CreateText(footer, "StatusText", "Press Tab or P anytime to close phone.", font, 17, FontStyle.Italic, new Color(0.95f, 0.85f, 0.45f), TextAnchor.MiddleCenter);
+            SetAnchored(statusText.rectTransform, Vector2.zero, Vector2.one, new Vector2(16f, 0f), new Vector2(-16f, 0f));
+
+            // Wire SupplierUIController references
+            Set(ctrl, "phonePanel", phone);
+            Set(ctrl, "moneyText", moneyText);
+            Set(ctrl, "statusText", statusText);
+            Set(ctrl, "supplierTabContent", supplierContent.gameObject);
+            Set(ctrl, "upgradesTabContent", upgradesContent.gameObject);
+            Set(ctrl, "supplierTabButton", supplierTabBtn);
+            Set(ctrl, "upgradesTabButton", upgradesTabBtn);
+            Set(ctrl, "closeButton", closeBtn);
+            Set(ctrl, "buySmallBoxButton", buySBtn);
+            Set(ctrl, "buyMediumBoxButton", buyMBtn);
+            Set(ctrl, "buyLargeBoxButton", buyLBtn);
+            Set(ctrl, "cleanExteriorButton", cleanBtn);
+            Set(ctrl, "cleanExteriorLabel", cleanLbl);
+            Set(ctrl, "speedBootsButton", bootsBtn);
+            Set(ctrl, "speedBootsLabel", bootsLbl);
+            Set(ctrl, "extendedReachButton", reachBtn);
+            Set(ctrl, "extendedReachLabel", reachLbl);
+            Set(ctrl, "deepSanitizerButton", sanBtn);
+            Set(ctrl, "deepSanitizerLabel", sanLbl);
+
+            return SaveAndDestroyPrefab(root, PrefabDir + "PF_SupplierUI.prefab");
+        }
+
+        // ---------------------------------------------------------------- Scene Wiring
+
+        static void WireStationsForFPS(ChefHandsAnimator playerHands)
+        {
+            foreach (var mb in Object.FindObjectsByType<MonoBehaviour>())
+            {
+                if (mb == null) continue;
+
+                // Connect Person 2 station animations to PF_PlayerFPS's ChefHandsAnimator.
+                if (playerHands != null && (mb is CuttingStation || mb is FryerStation || mb is StoveStation || mb is AssemblyStation || mb is SinkStation))
+                {
+                    var so = new SerializedObject(mb);
+                    var handsProp = so.FindProperty("hands");
+                    if (handsProp != null)
+                    {
+                        handsProp.objectReferenceValue = playerHands;
+                        so.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                }
+
+                // Ensure every Person 2 IInteractable & ItemHolder has a collider for FPS raycasting.
+                if (mb is IInteractable || mb is ItemHolder)
+                {
+                    if (mb.GetComponentInChildren<Collider>(true) == null)
+                        AddFittedBoxCollider(mb.gameObject, 0.35f);
+                }
+            }
+        }
+
+        static void BuildTruckColliders()
+        {
+            var root = new GameObject("TruckColliders");
+
+            // Solid interior floor at y = 0
+            CreateBox(root.transform, "FloorCollider", new Vector3(0f, -0.05f, 0f), new Vector3(4.0f, 0.1f, 4.0f));
+
+            // Perimeter walls keeping CharacterController cleanly inside the kitchen aisle
+            CreateBox(root.transform, "Wall_Back_ServingWindow", new Vector3(0f, 1.1f, -1.35f), new Vector3(3.6f, 2.4f, 0.12f));
+            CreateBox(root.transform, "Wall_Front_Sink", new Vector3(0f, 1.1f, 1.25f), new Vector3(3.6f, 2.4f, 0.12f));
+            CreateBox(root.transform, "Wall_Left_PrepFridge", new Vector3(-1.55f, 1.1f, 0f), new Vector3(0.12f, 2.4f, 3.0f));
+            CreateBox(root.transform, "Wall_Right_FryerStove", new Vector3(1.55f, 1.1f, 0f), new Vector3(0.12f, 2.4f, 3.0f));
+
+            // Countertop / equipment blockers so player walks in the center aisle without clipping through fryer/prep tables
+            CreateBox(root.transform, "Blocker_LeftCounters", new Vector3(-1.25f, 0.45f, 0f), new Vector3(0.62f, 0.90f, 2.2f));
+            CreateBox(root.transform, "Blocker_RightCounters", new Vector3(1.12f, 0.45f, -0.10f), new Vector3(0.62f, 0.90f, 2.0f));
+            CreateBox(root.transform, "Blocker_Sink", new Vector3(-0.10f, 0.45f, 1.02f), new Vector3(0.85f, 0.90f, 0.55f));
+        }
+
+        static void EnsureEventSystem()
+        {
+            var existing = Object.FindAnyObjectByType<EventSystem>();
+            GameObject go = existing != null ? existing.gameObject : new GameObject("EventSystem");
+            if (existing == null) go.AddComponent<EventSystem>();
+
+            var standalone = go.GetComponent<StandaloneInputModule>();
+            if (standalone != null) Object.DestroyImmediate(standalone);
+
+            if (go.GetComponent<InputSystemUIInputModule>() == null)
+                go.AddComponent<InputSystemUIInputModule>();
+        }
+
+        // ---------------------------------------------------------------- Helpers
+
+        static void CreateBox(Transform parent, string name, Vector3 pos, Vector3 size)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            var col = go.AddComponent<BoxCollider>();
+            col.size = size;
+        }
+
+        static void DestroyByName(string name)
+        {
+            var go = GameObject.Find(name);
+            if (go != null) Object.DestroyImmediate(go);
+        }
+
+        static void ReplaceWithPrefab(string existingName, GameObject prefab, Vector3 fallbackPos, Quaternion fallbackRot)
+        {
+            var existing = GameObject.Find(existingName);
+            Vector3 pos = fallbackPos;
+            Quaternion rot = fallbackRot;
+            if (existing != null)
+            {
+                var r = existing.GetComponentInChildren<Renderer>();
+                if (r != null)
+                {
+                    var b = r.bounds;
+                    pos = new Vector3(b.center.x, b.min.y, b.center.z);
+                }
+                else
+                {
+                    pos = existing.transform.position;
+                }
+                rot = existing.transform.rotation;
+                Object.DestroyImmediate(existing);
+            }
+
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            inst.name = prefab.name;
+            inst.transform.SetPositionAndRotation(pos, rot);
+        }
+
+        static GameObject SaveAndDestroyPrefab(GameObject root, string path)
+        {
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        static void AddFittedBoxCollider(GameObject go, float minSize)
+        {
+            var renderers = go.GetComponentsInChildren<Renderer>(true);
+            var col = go.GetComponent<BoxCollider>();
+            if (col == null) col = go.AddComponent<BoxCollider>();
+
+            if (renderers.Length == 0)
+            {
+                col.center = new Vector3(0f, minSize * 0.5f, 0f);
+                col.size = Vector3.one * minSize;
+                return;
+            }
+
+            Bounds worldBounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                worldBounds.Encapsulate(renderers[i].bounds);
+
+            col.center = go.transform.InverseTransformPoint(worldBounds.center);
+            Vector3 localSize = new Vector3(
+                Mathf.Max(minSize, worldBounds.size.x),
+                Mathf.Max(minSize, worldBounds.size.y),
+                Mathf.Max(minSize, worldBounds.size.z));
+            col.size = localSize;
+        }
+
+        static GameObject SpawnUnpacked(string fbxName)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + fbxName + ".fbx");
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(asset);
+            PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, UnityEditor.InteractionMode.AutomatedAction);
+            go.name = fbxName;
+            return go;
+        }
+
+        static GameObject Child(GameObject root, string childName)
+        {
+            var t = root.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == childName);
+            if (t == null) throw new System.InvalidOperationException($"'{childName}' not found under '{root.name}'");
+            return t.gameObject;
+        }
+
+        static ClipPlayer EnsureClipPlayer(GameObject go)
+        {
+            var cp = go.GetComponent<ClipPlayer>();
+            return cp != null ? cp : go.AddComponent<ClipPlayer>();
+        }
+
+        static OpenCloseAnimator AddOpenClose(GameObject go, AnimationClip open, AnimationClip close, bool startsOpen)
+        {
+            EnsureClipPlayer(go);
+            var oc = go.GetComponent<OpenCloseAnimator>();
+            if (oc == null) oc = go.AddComponent<OpenCloseAnimator>();
+            Set(oc, "openClip", open);
+            Set(oc, "closeClip", close);
+            var so = new SerializedObject(oc);
+            so.FindProperty("startsOpen").boolValue = startsOpen;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return oc;
+        }
+
+        static AnimationClip Clip(string clipName) =>
+            AssetDatabase.LoadAssetAtPath<AnimationClip>(ClipDir + clipName + ".anim");
+
+        static void Set(Object target, string field, Object value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop != null)
+            {
+                prop.objectReferenceValue = value;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        static void Set(Object target, string field, string value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop != null)
+            {
+                prop.stringValue = value;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        static void SetInt(Object target, string field, int value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop != null)
+            {
+                prop.intValue = value;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        static GameObject CreatePanel(Transform parent, string name, Vector2 size, Color color)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = size;
+            rt.anchoredPosition = Vector2.zero;
+            go.AddComponent<Image>().color = color;
+            return go;
+        }
+
+        static RectTransform CreateChildRect(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            SetAnchored(rt, anchorMin, anchorMax, offsetMin, offsetMax);
+            return rt;
+        }
+
+        static void SetAnchored(RectTransform rt, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
+        }
+
+        static Text CreateText(Transform parent, string name, string content, Font font, int size, FontStyle style, Color color, TextAnchor align)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var t = go.AddComponent<Text>();
+            t.text = content;
+            t.font = font;
+            t.fontSize = size;
+            t.fontStyle = style;
+            t.color = color;
+            t.alignment = align;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            return t;
+        }
+
+        static (Button, Text) CreateButton(Transform parent, string name, string label, Font font, int fontSize, Color bgColor)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<RectTransform>();
+            var img = go.AddComponent<Image>();
+            img.color = bgColor;
+            var btn = go.AddComponent<Button>();
+            var colors = btn.colors;
+            colors.highlightedColor = bgColor * 1.18f;
+            colors.pressedColor = bgColor * 0.85f;
+            colors.disabledColor = new Color(0.28f, 0.30f, 0.33f, 0.7f);
+            btn.colors = colors;
+
+            var txt = CreateText(go.transform, "Label", label, font, fontSize, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            SetAnchored(txt.rectTransform, Vector2.zero, Vector2.one, new Vector2(14f, 4f), new Vector2(-14f, -4f));
+            return (btn, txt);
+        }
+    }
+}
