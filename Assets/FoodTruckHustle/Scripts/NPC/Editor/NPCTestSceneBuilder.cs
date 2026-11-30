@@ -28,6 +28,7 @@ namespace FoodTruckHustle.EditorTools
         {
             Directory.CreateDirectory(PrefabDir);
             ClipSplitter.SplitAll();
+            UIGraphicGenerator.EnsureAllSprites();
 
             var customerPrefab = BuildCustomerPrefab();
             var servingWindowPrefab = BuildServingWindowPrefab();
@@ -141,27 +142,33 @@ namespace FoodTruckHustle.EditorTools
             var topBar = CreatePanel(hud.transform, "TopBar", new Color(0.06f, 0.09f, 0.14f, 0.82f));
             AnchorRect(topBar, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(-24f, 76f));
 
+            var moneyIcon = CreateIcon(topBar.transform, "CoinIcon", "UI_Icon_Coin.png", new Vector2(0f, 0.5f), new Vector2(28f, 0f), new Vector2(36f, 36f));
             var moneyText = CreateText(topBar.transform, "MoneyText", "$200", font, 30, TextAnchor.MiddleLeft, new Color(0.45f, 0.96f, 0.56f));
-            AnchorRect(moneyText.gameObject, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(24f, 0f), new Vector2(220f, 0f));
+            moneyText.fontStyle = FontStyle.Bold;
+            AnchorRect(moneyText.gameObject, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(68f, 0f), new Vector2(200f, 0f));
 
+            CreateIcon(topBar.transform, "ClockIcon", "UI_Icon_Clock.png", new Vector2(0.5f, 0.5f), new Vector2(-130f, 12f), new Vector2(28f, 28f));
             var clockText = CreateText(topBar.transform, "ClockText", "Hari 1  •  11:00", font, 24, TextAnchor.MiddleCenter, Color.white);
-            AnchorRect(clockText.gameObject, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(360f, 34f));
+            clockText.fontStyle = FontStyle.Bold;
+            AnchorRect(clockText.gameObject, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(10f, 12f), new Vector2(320f, 34f));
 
-            var phaseText = CreateText(topBar.transform, "PhaseText", "PREP", font, 18, TextAnchor.MiddleCenter, new Color(0.99f, 0.78f, 0.35f));
-            AnchorRect(phaseText.gameObject, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -18f), new Vector2(460f, 28f));
+            var phaseText = CreateText(topBar.transform, "PhaseText", "PREP", font, 17, TextAnchor.MiddleCenter, new Color(0.99f, 0.78f, 0.35f));
+            AnchorRect(phaseText.gameObject, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -18f), new Vector2(460f, 26f));
 
+            CreateIcon(topBar.transform, "HygieneIcon", "UI_Icon_Hygiene.png", new Vector2(1f, 0.5f), new Vector2(-276f, 10f), new Vector2(26f, 26f));
             var hygBg = CreatePanel(topBar.transform, "HygieneBarBG", new Color(0.2f, 0.24f, 0.3f, 0.9f));
             AnchorRect(hygBg, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-24f, 10f), new Vector2(240f, 22f));
             var hygFill = CreateFilledImage(hygBg.transform, "HygieneFill", new Color(0.18f, 0.78f, 0.35f));
             var hygText = CreateText(hygBg.transform, "HygieneText", "Hygiene 100%", font, 15, TextAnchor.MiddleCenter, Color.white);
+            hygText.fontStyle = FontStyle.Bold;
             Stretch(hygText.gameObject);
 
+            CreateIcon(topBar.transform, "TruckIcon", "UI_Icon_Truck.png", new Vector2(1f, 0.5f), new Vector2(-150f, -18f), new Vector2(22f, 22f));
             var truckText = CreateText(topBar.transform, "TruckStatusText", "Truk: Kusam", font, 16, TextAnchor.MiddleRight, new Color(0.98f, 0.76f, 0.42f));
-            AnchorRect(truckText.gameObject, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-24f, -18f), new Vector2(240f, 24f));
+            AnchorRect(truckText.gameObject, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-24f, -18f), new Vector2(180f, 24f));
 
-            // Crosshair + Prompt
-            var crosshair = CreatePanel(hud.transform, "Crosshair", Color.white);
-            AnchorRect(crosshair, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8f, 8f));
+            // Crosshair Ring + Prompt
+            var crosshair = CreateIcon(hud.transform, "Crosshair", "UI_CrosshairRing.png", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24f, 24f));
 
             var promptBox = CreatePanel(hud.transform, "PromptBox", new Color(0.06f, 0.09f, 0.14f, 0.85f));
             AnchorRect(promptBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -54f), new Vector2(480f, 44f));
@@ -415,7 +422,25 @@ namespace FoodTruckHustle.EditorTools
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
-            go.GetComponent<Image>().color = color;
+            var img = go.GetComponent<Image>();
+            var rounded = UIGraphicGenerator.Load("UI_CardRounded.png");
+            if (rounded != null && color.a > 0.01f)
+            {
+                img.sprite = rounded;
+                img.type = Image.Type.Sliced;
+            }
+            img.color = color;
+            return go;
+        }
+
+        static GameObject CreateIcon(Transform parent, string name, string spriteFile, Vector2 anchor, Vector2 pos, Vector2 size)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = UIGraphicGenerator.Load(spriteFile);
+            img.preserveAspect = true;
+            AnchorRect(go, anchor, anchor, new Vector2(0.5f, 0.5f), pos, size);
             return go;
         }
 
@@ -451,8 +476,12 @@ namespace FoodTruckHustle.EditorTools
         {
             var go = CreatePanel(parent, name, bg);
             AnchorRect(go, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size ?? new Vector2(300f, 56f));
+            var shadow = go.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.45f);
+            shadow.effectDistance = new Vector2(0f, -4f);
             var btn = go.AddComponent<Button>();
             var txt = CreateText(go.transform, "Label", label, font, 22, TextAnchor.MiddleCenter, Color.white);
+            txt.fontStyle = FontStyle.Bold;
             Stretch(txt.gameObject);
             return btn;
         }
