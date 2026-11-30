@@ -313,10 +313,15 @@ namespace FoodTruckHustle.EditorTools
             var recapCtrl = recapPanel.AddComponent<DailyRecapUI>();
 
             var rCard = CreatePanel(recapPanel.transform, "RecapReceipt", Color.white);
-            AnchorRect(rCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640f, 540f));
-            var rTitle = CreateText(rCard.transform, "RecapTitle", "REKAP HARI KE-1", font, 34, TextAnchor.MiddleLeft, ink);
+            AnchorRect(rCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(640f, 540f));
+            var rZigzag = CreateSpritePanel(rCard.transform, "ReceiptZigzagBottom", "UI_ReceiptZigzag.png", Color.white);
+            AnchorRect(rZigzag, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, 2f), new Vector2(0f, 22f));
+            var rEyebrow = CreateText(rCard.transform, "RecapEyebrow", "STRUK HARIAN  •  FOOD TRUCK HUSTLE", font, 14, TextAnchor.MiddleLeft, gochujang);
+            rEyebrow.fontStyle = FontStyle.Bold;
+            AnchorRect(rEyebrow.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(32f, -14f), new Vector2(-180f, 24f));
+            var rTitle = CreateText(rCard.transform, "RecapTitle", "REKAP HARI KE-1", font, 32, TextAnchor.MiddleLeft, ink);
             rTitle.fontStyle = FontStyle.Bold;
-            AnchorRect(rTitle.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(32f, -26f), new Vector2(-180f, 48f));
+            AnchorRect(rTitle.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(32f, -38f), new Vector2(-180f, 44f));
 
             var stamp = CreateIcon(rCard.transform, "GradeStamp", "UI_BadgeCircle.png", new Vector2(1f, 1f), new Vector2(-78f, -72f), new Vector2(104f, 104f));
             stamp.transform.localRotation = Quaternion.Euler(0f, 0f, -12f);

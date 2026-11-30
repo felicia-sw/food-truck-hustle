@@ -26,6 +26,7 @@ namespace FoodTruckHustle.EditorTools
             SaveSprite("UI_WoodBadge.png", BuildBeveledPanel(128, 64, 14, 4, WoodDark, InkDark, InkDark), new Vector4(20, 18, 20, 18));
             SaveSprite("UI_ButtonBevel.png", BuildBeveledPanel(128, 64, 14, 4, Color.white, new Color(0.75f, 0.75f, 0.75f, 1f), InkDark), new Vector4(20, 18, 20, 18));
             SaveSprite("UI_AwningStripe.png", BuildAwningStripe(128, 32), Vector4.zero);
+            SaveSprite("UI_ReceiptZigzag.png", BuildReceiptZigzag(128, 20), Vector4.zero);
             SaveSprite("UI_CrosshairRing.png", BuildRing(64, 18f, 4f, PaperCream, InkDark), Vector4.zero);
             SaveSprite("UI_BadgeCircle.png", BuildCircle(128, 56f, PaperCream, 6f, new Color(0.85f, 0.22f, 0.12f, 1f)), Vector4.zero);
             SaveSprite("UI_Icon_Coin.png", BuildCircle(64, 26f, new Color(1f, 0.80f, 0.18f), 5f, InkDark), Vector4.zero);
@@ -80,6 +81,29 @@ namespace FoodTruckHustle.EditorTools
                         bool isLip = !isBorder && y < borderPx + 7;
                         tex.SetPixel(x, y, isBorder ? borderCol : (isLip ? bottomLip : fill));
                     }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        static Texture2D BuildReceiptZigzag(int w, int h)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            const int toothW = 16;
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float local = (x % toothW) / (float)toothW;
+                    float tri = 1f - Mathf.Abs(local * 2f - 1f); // 0 at edges, 1 at peak
+                    float edgeY = tri * (h - 4);
+                    if (y < edgeY)
+                        tex.SetPixel(x, y, Color.clear);
+                    else if (y < edgeY + 3f)
+                        tex.SetPixel(x, y, InkDark);
+                    else
+                        tex.SetPixel(x, y, PaperCream);
                 }
             }
             tex.Apply();
