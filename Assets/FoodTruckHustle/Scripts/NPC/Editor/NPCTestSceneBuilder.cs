@@ -154,7 +154,7 @@ namespace FoodTruckHustle.EditorTools
             szRt.offsetMin = Vector2.zero;
             szRt.offsetMax = Vector2.zero;
 
-            // Top-Left: Detached Cash Tag + Wooden Clock/Phase Sign
+            // Top-Left: Detached Cash Tag (+ floating delta) + Wooden Clock/Shift Progress Sign
             var cashCard = CreatePanel(safeZone.transform, "CashTag", Color.white);
             AnchorRect(cashCard, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(210f, 68f));
             CreateIcon(cashCard.transform, "CoinIcon", "UI_Icon_Coin.png", new Vector2(0f, 0.5f), new Vector2(36f, 2f), new Vector2(40f, 40f));
@@ -162,45 +162,59 @@ namespace FoodTruckHustle.EditorTools
             moneyText.fontStyle = FontStyle.Bold;
             AnchorRect(moneyText.gameObject, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(68f, 2f), new Vector2(-76f, 0f));
 
+            var moneyDelta = CreateText(safeZone.transform, "MoneyDeltaPopup", "+$25", font, 24, TextAnchor.MiddleLeft, scallion);
+            moneyDelta.fontStyle = FontStyle.Bold;
+            AnchorRect(moneyDelta.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(72f, -72f), new Vector2(140f, 32f));
+
             var clockSign = CreateSpritePanel(safeZone.transform, "ClockSign", "UI_WoodBadge.png", Color.white);
-            AnchorRect(clockSign, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(224f, 0f), new Vector2(280f, 68f));
-            CreateIcon(clockSign.transform, "ClockIcon", "UI_Icon_Clock.png", new Vector2(0f, 0.5f), new Vector2(34f, 2f), new Vector2(34f, 34f));
+            AnchorRect(clockSign, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(224f, 0f), new Vector2(290f, 74f));
+            CreateIcon(clockSign.transform, "ClockIcon", "UI_Icon_Clock.png", new Vector2(0f, 0.5f), new Vector2(34f, 6f), new Vector2(34f, 34f));
             var clockText = CreateText(clockSign.transform, "ClockText", "HARI 1 • 11:00", font, 20, TextAnchor.MiddleLeft, paper);
             clockText.fontStyle = FontStyle.Bold;
-            AnchorRect(clockText.gameObject, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(62f, -2f), new Vector2(-70f, 0f));
-            var phaseText = CreateText(clockSign.transform, "PhaseText", "BUKA", font, 15, TextAnchor.MiddleLeft, new Color(0.99f, 0.83f, 0.30f));
+            AnchorRect(clockText.gameObject, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(62f, 2f), new Vector2(-70f, 0f));
+            var phaseText = CreateText(clockSign.transform, "PhaseText", "● BUKA", font, 14, TextAnchor.MiddleLeft, new Color(0.99f, 0.83f, 0.30f));
             phaseText.fontStyle = FontStyle.Bold;
-            AnchorRect(phaseText.gameObject, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(62f, 4f), new Vector2(-70f, 0f));
+            AnchorRect(phaseText.gameObject, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(62f, 12f), new Vector2(-70f, 0f));
+            var dayBg = CreatePanel(clockSign.transform, "DayProgressBG", new Color(0.18f, 0.11f, 0.06f, 1f));
+            AnchorRect(dayBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(-24f, 10f));
+            var dayFill = CreateFilledImage(dayBg.transform, "DayProgressFill", new Color(0.24f, 0.72f, 0.96f));
 
-            // Top-Right: Detached Hygiene Meter + Truck Cleanliness Tag
+            // Top-Right: Detached Hygiene Meter + Live Grade Circle + Truck Cleanliness Tag
             var hygCard = CreatePanel(safeZone.transform, "HygieneCard", Color.white);
-            AnchorRect(hygCard, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, 0f), new Vector2(290f, 64f));
-            CreateIcon(hygCard.transform, "HygieneIcon", "UI_Icon_Hygiene.png", new Vector2(0f, 0.5f), new Vector2(32f, 2f), new Vector2(34f, 34f));
+            AnchorRect(hygCard, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, 0f), new Vector2(335f, 68f));
+            CreateIcon(hygCard.transform, "HygieneIcon", "UI_Icon_Hygiene.png", new Vector2(0f, 0.5f), new Vector2(30f, 2f), new Vector2(32f, 32f));
             var hygBg = CreatePanel(hygCard.transform, "HygieneBarBG", new Color(0.85f, 0.76f, 0.65f, 1f));
-            AnchorRect(hygBg, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(22f, 2f), new Vector2(-78f, 30f));
+            AnchorRect(hygBg, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-4f, 2f), new Vector2(-124f, 30f));
             var hygFill = CreateFilledImage(hygBg.transform, "HygieneFill", scallion);
             var hygText = CreateText(hygBg.transform, "HygieneText", "✓ 100%", font, 16, TextAnchor.MiddleCenter, Color.white);
             hygText.fontStyle = FontStyle.Bold;
             Stretch(hygText.gameObject);
+            var gradeCircle = CreateIcon(hygCard.transform, "LiveGradeBadge", "UI_BadgeCircle.png", new Vector2(1f, 0.5f), new Vector2(-34f, 2f), new Vector2(46f, 46f));
+            var hygGradeText = CreateText(gradeCircle.transform, "LiveGradeText", "S", font, 22, TextAnchor.MiddleCenter, gochujang);
+            hygGradeText.fontStyle = FontStyle.Bold;
+            Stretch(hygGradeText.gameObject);
 
             var truckSign = CreateSpritePanel(safeZone.transform, "TruckSign", "UI_WoodBadge.png", Color.white);
-            AnchorRect(truckSign, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, -72f), new Vector2(210f, 38f));
+            AnchorRect(truckSign, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, -74f), new Vector2(235f, 38f));
             CreateIcon(truckSign.transform, "TruckIcon", "UI_Icon_Truck.png", new Vector2(0f, 0.5f), new Vector2(24f, 1f), new Vector2(24f, 24f));
             var truckText = CreateText(truckSign.transform, "TruckStatusText", "TRUK: ! KUSAM", font, 15, TextAnchor.MiddleLeft, new Color(0.99f, 0.83f, 0.30f));
             truckText.fontStyle = FontStyle.Bold;
             AnchorRect(truckText.gameObject, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(44f, 1f), new Vector2(-50f, 0f));
 
-            // Hanging Kitchen Order Ticket (Top-Right below Truck Tag)
+            // Top-Center: Overcooked-style Hanging Order Rail Ticket with Recipe Hint
             var orderCard = CreatePanel(safeZone.transform, "ActiveOrderTicket", Color.white);
-            AnchorRect(orderCard, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, -124f), new Vector2(320f, 128f));
-            CreateIcon(orderCard.transform, "ChickenIcon", "UI_Icon_ChickenBox.png", new Vector2(0f, 0.5f), new Vector2(44f, 10f), new Vector2(54f, 54f));
+            AnchorRect(orderCard, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(360f, 134f));
+            CreateIcon(orderCard.transform, "ChickenIcon", "UI_Icon_ChickenBox.png", new Vector2(0f, 0.5f), new Vector2(46f, 14f), new Vector2(56f, 56f));
             var orderTitle = CreateText(orderCard.transform, "OrderTitle", "Box Combo", font, 22, TextAnchor.MiddleLeft, ink);
             orderTitle.fontStyle = FontStyle.Bold;
-            AnchorRect(orderTitle.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(82f, -18f), new Vector2(-96f, 32f));
-            var orderSub = CreateText(orderCard.transform, "OrderSub", "ORD-001 • $25 • 60d", font, 16, TextAnchor.MiddleLeft, wood);
-            AnchorRect(orderSub.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(82f, -50f), new Vector2(-96f, 26f));
+            AnchorRect(orderTitle.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(84f, -14f), new Vector2(-98f, 30f));
+            var orderSub = CreateText(orderCard.transform, "OrderSub", "ORD-001 • $25 • 60d", font, 15, TextAnchor.MiddleLeft, gochujang);
+            orderSub.fontStyle = FontStyle.Bold;
+            AnchorRect(orderSub.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(84f, -44f), new Vector2(-98f, 24f));
+            var orderRecipeHint = CreateText(orderCard.transform, "OrderRecipeHint", "Isi: Drumstick + Sayap + Boneless", font, 14, TextAnchor.MiddleLeft, wood);
+            AnchorRect(orderRecipeHint.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(84f, -68f), new Vector2(-98f, 22f));
             var patBg = CreatePanel(orderCard.transform, "PatienceBG", new Color(0.85f, 0.76f, 0.65f, 1f));
-            AnchorRect(patBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(-32f, 20f));
+            AnchorRect(patBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(-32f, 20f));
             var patFill = CreateFilledImage(patBg.transform, "PatienceFill", scallion);
 
             // Center Crosshair Ring + High-Contrast Kraft Prompt
@@ -214,15 +228,23 @@ namespace FoodTruckHustle.EditorTools
             AnchorRect(holdBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(-16f, 8f));
             var holdFill = CreateFilledImage(holdBg.transform, "HoldFill", gochujang);
 
+            // Bottom-Left Keycap Shortcut Strip
+            var keyHintBar = CreateSpritePanel(safeZone.transform, "KeycapHintBar", "UI_WoodBadge.png", new Color(1f, 1f, 1f, 0.92f));
+            AnchorRect(keyHintBar, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 8f), new Vector2(390f, 38f));
+            var keyHintText = CreateText(keyHintBar.transform, "KeyHintText", "[E] Interaksi   •   [Tab] HP Supplier   •   [ESC] Pause", font, 14, TextAnchor.MiddleCenter, paper);
+            keyHintText.fontStyle = FontStyle.Bold;
+            Stretch(keyHintText.gameObject);
+
             // Bottom-Center Feedback & Visual Sound Cue Toast
             var fbBox = CreateSpritePanel(safeZone.transform, "FeedbackToast", "UI_WoodBadge.png", Color.white);
-            AnchorRect(fbBox, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(640f, 48f));
-            var fbText = CreateText(fbBox.transform, "FeedbackText", "", font, 19, TextAnchor.MiddleCenter, paper);
+            AnchorRect(fbBox, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(620f, 46f));
+            var fbText = CreateText(fbBox.transform, "FeedbackText", "", font, 18, TextAnchor.MiddleCenter, paper);
             fbText.fontStyle = FontStyle.Bold;
             Stretch(fbText.gameObject);
 
             hudCtrl.Configure(szRt, moneyText, clockText, phaseText, hygText, hygFill, truckText,
-                promptBox, promptText, holdFill, orderCard, orderTitle, orderSub, patFill, fbBox, fbText);
+                promptBox, promptText, holdFill, orderCard, orderTitle, orderSub, patFill, fbBox, fbText,
+                dayFill, moneyDelta, hygGradeText, orderRecipeHint);
 
             // --- Main Menu Panel (Food-Truck Signboard) ---
             var mainMenu = new GameObject("MainMenu_Panel", typeof(RectTransform), typeof(Image));

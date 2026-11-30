@@ -4,11 +4,12 @@ using UnityEngine.UI;
 namespace FoodTruckHustle
 {
     /// <summary>
-    /// In-game HUD designed with Game UI Designer principles:
-    /// - Detached corner badges inside a 90% safe-zone container
-    /// - Colorblind-safe status cues (color + symbol + text label)
-    /// - Dynamic HUD scaling (0.75x .. 1.25x)
-    /// - Contextual crosshair prompt + hold progress bar + visual audio cue toast
+    /// Expressive cozy-cooking In-Game HUD:
+    /// - Top-Left: Wallet + floating +/-$ popup, Clock + Sun-to-Sunset shift progress bar, OPEN/PREP badge
+    /// - Top-Center: Hanging Kitchen Order Rail with recipe ingredients, price ribbon, and urgency pulse
+    /// - Top-Right: Hygiene meter with live S/A/B/C/D grade badge + Truck cleanliness bonus indicator
+    /// - Center: Crosshair ring + contextual [E] prompt + hold progress bar
+    /// - Bottom-Left: Subtle keycap shortcut hints | Bottom-Center: Feedback & visual audio cue toast
     /// </summary>
     public class HUDController : MonoBehaviour
     {
@@ -17,13 +18,16 @@ namespace FoodTruckHustle
         [Header("Safe Zone & Scaling")]
         [SerializeField] RectTransform safeZoneRoot;
 
-        [Header("Top-Left (Cash & Clock)")]
+        [Header("Top-Left (Cash, Popup & Shift Progress)")]
         [SerializeField] Text moneyText;
+        [SerializeField] Text moneyDeltaText;
         [SerializeField] Text clockText;
         [SerializeField] Text phaseText;
+        [SerializeField] Image dayProgressFill;
 
-        [Header("Top-Right (Hygiene & Truck)")]
+        [Header("Top-Right (Hygiene, Grade & Truck)")]
         [SerializeField] Text hygieneText;
+        [SerializeField] Text hygieneGradeText;
         [SerializeField] Image hygieneFill;
         [SerializeField] Text truckStatusText;
 
@@ -32,10 +36,11 @@ namespace FoodTruckHustle
         [SerializeField] GameObject promptContainer;
         [SerializeField] Image holdProgressFill;
 
-        [Header("Hanging Order Ticket")]
+        [Header("Top-Center Order Rail Ticket")]
         [SerializeField] GameObject orderCardContainer;
         [SerializeField] Text orderTitleText;
         [SerializeField] Text orderSubText;
+        [SerializeField] Text orderRecipeHintText;
         [SerializeField] Image orderPatienceFill;
 
         [Header("Feedback & Audio Cue Toast")]
@@ -44,6 +49,8 @@ namespace FoodTruckHustle
 
         string currentClock = "11:00";
         float lastHygieneScore = 100f;
+        int lastMoney = -1;
+        float moneyPopupTimer;
         bool colorblindMode;
         float hudScale = 1f;
 
@@ -74,13 +81,17 @@ namespace FoodTruckHustle
             Text hygiene, Image hygFill, Text truckStatus,
             GameObject promptBox, Text prompt, Image holdFill,
             GameObject orderBox, Text orderTitle, Text orderSub, Image patienceFill,
-            GameObject fbBox, Text fbText)
+            GameObject fbBox, Text fbText,
+            Image dayFill = null, Text moneyDelta = null, Text hygGrade = null, Text recipeHint = null)
         {
             safeZoneRoot = safeZone;
             moneyText = money;
+            moneyDeltaText = moneyDelta;
             clockText = clock;
             phaseText = phase;
+            dayProgressFill = dayFill;
             hygieneText = hygiene;
+            hygieneGradeText = hygGrade;
             hygieneFill = hygFill;
             truckStatusText = truckStatus;
             promptContainer = promptBox;
@@ -89,6 +100,7 @@ namespace FoodTruckHustle
             orderCardContainer = orderBox;
             orderTitleText = orderTitle;
             orderSubText = orderSub;
+            orderRecipeHintText = recipeHint;
             orderPatienceFill = patienceFill;
             feedbackContainer = fbBox;
             feedbackText = fbText;
@@ -128,13 +140,20 @@ namespace FoodTruckHustle
 
         void Start()
         {
-            if (EconomyManager.Instance != null) HandleMoneyChanged(EconomyManager.Instance.Balance);
+            if (EconomyManager.Instance != null)
+            {
+                lastMoney = EconomyManager.Instance.Balance;
+                if (moneyText != null) moneyText.text = $"${lastMoney}";
+            }
+            if (moneyDeltaText != null) moneyDeltaText.gameObject.SetActive(false);
+
             if (HygieneManager.Instance != null)
             {
                 HandleHygieneChanged(HygieneManager.Instance.HygieneScore);
                 HandleTruckCleanlinessChanged(HygieneManager.Instance.IsTruckClean);
             }
             if (GameManager.Instance != null) HandleGameStateChanged(GameManager.Instance.CurrentState);
+            HandleTimeOfDayChanged(0f, "11:00");
             HandleInteractPromptChanged(string.Empty, 0f);
         }
 
@@ -142,17 +161,44 @@ namespace FoodTruckHustle
         {
             RefreshActiveOrder();
             RefreshFeedbackToast();
+            TickMoneyPopup();
         }
 
         void HandleMoneyChanged(int total)
         {
             if (moneyText != null) moneyText.text = $"${total}";
+
+            if (lastMoney >= 0 && total != lastMoney && moneyDeltaText != null)
+            {
+                int delta = total - lastMoney;
+                moneyDeltaText.text = delta > 0 ? $"+${delta}" : $"-${Mathf.Abs(delta)}";
+                moneyDeltaText.color = delta > 0 ? new Color(0.18f, 0.72f, 0.34f) : new Color(0.85f, 0.22f, 0.12f);
+                moneyDeltaText.gameObject.SetActive(true);
+                moneyPopupTimer = 1.6f;
+            }
+            lastMoney = total;
         }
 
-        void HandleTimeOfDayChanged(float _, string clock)
+        void TickMoneyPopup()
+        {
+            if (moneyDeltaText == null || moneyPopupTimer <= 0f) return;
+            moneyPopupTimer -= Time.unscaledDeltaTime;
+            if (moneyPopupTimer <= 0f)
+                moneyDeltaText.gameObject.SetActive(false);
+        }
+
+        void HandleTimeOfDayChanged(float t01, string clock)
         {
             currentClock = string.IsNullOrEmpty(clock) ? "11:00" : clock;
             RefreshClock();
+            if (dayProgressFill != null)
+            {
+                dayProgressFill.fillAmount = Mathf.Clamp01(t01);
+                dayProgressFill.color = Color.Lerp(
+                    new Color(0.24f, 0.72f, 0.96f), // Noon sky blue
+                    new Color(0.95f, 0.45f, 0.14f), // Evening sunset orange
+                    Mathf.Clamp01(t01));
+            }
         }
 
         void HandleGameStateChanged(GameState state)
@@ -162,7 +208,7 @@ namespace FoodTruckHustle
                 phaseText.text = state switch
                 {
                     GameState.Prep => "PERSIAPAN • BUKA SHUTTER",
-                    GameState.Open => "BUKA",
+                    GameState.Open => "● BUKA",
                     GameState.Paused => "DIJEDA",
                     _ => state.ToString().ToUpperInvariant()
                 };
@@ -186,6 +232,9 @@ namespace FoodTruckHustle
             if (hygieneText != null)
                 hygieneText.text = $"{symbol} {Mathf.RoundToInt(score)}%";
 
+            if (hygieneGradeText != null)
+                hygieneGradeText.text = HygieneManager.Instance != null ? HygieneManager.Instance.GetGrade() : "A";
+
             if (hygieneFill != null)
             {
                 hygieneFill.fillAmount = t;
@@ -197,7 +246,7 @@ namespace FoodTruckHustle
         {
             if (truckStatusText != null)
             {
-                truckStatusText.text = isClean ? "TRUK: ✓ BERSIH" : "TRUK: ! KUSAM";
+                truckStatusText.text = isClean ? "TRUK: ✓ BERSIH (+TIP)" : "TRUK: ! KUSAM";
                 truckStatusText.color = isClean
                     ? (colorblindMode ? new Color(0.45f, 0.85f, 1f) : new Color(0.55f, 0.95f, 0.65f))
                     : new Color(0.99f, 0.80f, 0.32f);
@@ -218,7 +267,6 @@ namespace FoodTruckHustle
 
         void HandleOrderCreatedVisualCue(OrderEventData order)
         {
-            // Audio accessibility: visual cue paired with bell SFX
             KitchenFeedback.Say($"[Bel] Pesanan baru: {order.RequestedItem?.displayName ?? "Menu"}");
         }
 
@@ -240,6 +288,8 @@ namespace FoodTruckHustle
             if (orderTitleText != null) orderTitleText.text = $"{first.DisplayName}{urgency}";
             if (orderSubText != null)
                 orderSubText.text = $"{first.OrderId} • ${first.RewardPrice} • {Mathf.CeilToInt(first.RemainingPatience)}d";
+            if (orderRecipeHintText != null)
+                orderRecipeHintText.text = GetRecipeHint(first.ItemId);
 
             if (orderPatienceFill != null)
             {
@@ -247,13 +297,22 @@ namespace FoodTruckHustle
                 Color baseCol = GetStatusColor(p);
                 if (p < 0.25f)
                 {
-                    float pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 10f);
+                    float pulse = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 10f);
                     baseCol *= pulse;
                     baseCol.a = 1f;
                 }
                 orderPatienceFill.color = baseCol;
             }
         }
+
+        static string GetRecipeHint(string itemId) => itemId switch
+        {
+            "box_drumstick" => "Isi: 2x Drumstick Goreng",
+            "box_wings"     => "Isi: 2x Sayap Goreng",
+            "box_boneless"  => "Isi: 2x Boneless Goreng",
+            "box_combo"     => "Isi: Drumstick + Sayap + Boneless",
+            _               => "Kemas di Takeout Box"
+        };
 
         void RefreshFeedbackToast()
         {
@@ -268,15 +327,14 @@ namespace FoodTruckHustle
         {
             if (colorblindMode)
             {
-                // Protanopia/Deuteranopia-safe palette (Blue -> Gold -> Deep Orange)
                 if (t >= 0.55f) return new Color(0.15f, 0.55f, 0.90f);
                 if (t >= 0.25f) return new Color(0.95f, 0.75f, 0.15f);
                 return new Color(0.88f, 0.35f, 0.08f);
             }
 
-            if (t >= 0.55f) return new Color(0.18f, 0.55f, 0.28f); // Scallion green
-            if (t >= 0.25f) return new Color(0.96f, 0.62f, 0.04f); // Crispy amber
-            return new Color(0.85f, 0.22f, 0.12f);                 // Gochujang red
+            if (t >= 0.55f) return new Color(0.18f, 0.55f, 0.28f);
+            if (t >= 0.25f) return new Color(0.96f, 0.62f, 0.04f);
+            return new Color(0.85f, 0.22f, 0.12f);
         }
     }
 }
