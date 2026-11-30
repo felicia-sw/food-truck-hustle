@@ -117,16 +117,17 @@ namespace FoodTruckHustle.EditorTools
         {
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             const int toothW = 16;
+            const int sideBorder = 5;
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
                 {
                     float local = (x % toothW) / (float)toothW;
-                    float tri = 1f - Mathf.Abs(local * 2f - 1f); // 0 at edges, 1 at peak
-                    float edgeY = tri * (h - 4);
+                    float tri = 1f - Mathf.Abs(local * 2f - 1f);
+                    float edgeY = tri * (h - 5);
                     if (y < edgeY)
                         tex.SetPixel(x, y, Color.clear);
-                    else if (y < edgeY + 3f)
+                    else if (y < edgeY + 4f || x < sideBorder || x >= w - sideBorder)
                         tex.SetPixel(x, y, InkDark);
                     else
                         tex.SetPixel(x, y, PaperCream);

@@ -331,11 +331,44 @@ namespace FoodTruckHustle.EditorTools
 
             var rSummary = CreateText(rCard.transform, "RecapSummary", "...", font, 21, TextAnchor.UpperLeft, ink);
             AnchorRect(rSummary.gameObject, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(560f, 270f));
-            var nextDayBtn = CreateButton(rCard.transform, "NextDayButton", "HARI BERIKUTNYA", font, gochujang, new Vector2(-135f, -195f), new Vector2(245f, 56f));
-            var rMenuBtn = CreateButton(rCard.transform, "RecapMainMenuButton", "MAIN MENU", font, crispy, new Vector2(135f, -195f), new Vector2(245f, 56f), ink);
-            recapCtrl.Configure(rTitle, rSummary, nextDayBtn, rMenuBtn, stampText);
+            var nextDayBtn = CreateButton(rCard.transform, "NextDayButton", "PILIH DAERAH BESOK →", font, gochujang, new Vector2(-135f, -195f), new Vector2(265f, 56f));
+            var rMenuBtn = CreateButton(rCard.transform, "RecapMainMenuButton", "MAIN MENU", font, crispy, new Vector2(145f, -195f), new Vector2(225f, 56f), ink);
 
-            uiManager.Configure(mainMenu, hud, pausePanel, recapPanel, recapCtrl);
+            // --- Location / District Selection Panel (Post-Recap) ---
+            var locPanel = new GameObject("LocationSelect_Panel", typeof(RectTransform), typeof(Image));
+            locPanel.transform.SetParent(canvasGo.transform, false);
+            Stretch(locPanel);
+            locPanel.GetComponent<Image>().color = new Color(0.14f, 0.08f, 0.05f, 0.82f);
+            locPanel.SetActive(false);
+            var locCtrl = locPanel.AddComponent<LocationSelectUI>();
+
+            var locCard = CreatePanel(locPanel.transform, "LocationBoard", Color.white);
+            AnchorRect(locCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 540f));
+            var locAwning = CreateSpritePanel(locCard.transform, "Awning", "UI_AwningStripe.png", Color.white);
+            AnchorRect(locAwning, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(-8f, 36f));
+            var locHeader = CreateText(locCard.transform, "LocationHeader", "PILIH DAERAH JUALAN — HARI KE-2", font, 30, TextAnchor.MiddleCenter, ink);
+            locHeader.fontStyle = FontStyle.Bold;
+            AnchorRect(locHeader.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(880f, 44f));
+
+            var distButtons = new Button[3];
+            var distLabels = new Text[3];
+            float[] xs = { -290f, 0f, 290f };
+            Color[] cardCols = { new Color(0.99f, 0.94f, 0.84f), new Color(0.98f, 0.92f, 0.80f), new Color(0.96f, 0.95f, 0.86f) };
+            for (int i = 0; i < 3; i++)
+            {
+                var btn = CreateButton(locCard.transform, $"DistrictBtn_{i}", "", font, cardCols[i], new Vector2(xs[i], -30f), new Vector2(265f, 340f), ink);
+                var lbl = btn.GetComponentInChildren<Text>();
+                lbl.fontSize = 18;
+                lbl.alignment = TextAnchor.MiddleCenter;
+                distButtons[i] = btn;
+                distLabels[i] = lbl;
+            }
+            locCtrl.Configure(locHeader, distButtons, distLabels);
+
+            recapCtrl.Configure(rTitle, rSummary, nextDayBtn, rMenuBtn, stampText,
+                rCard.GetComponent<RectTransform>(), stamp.GetComponent<RectTransform>(), locCtrl);
+
+            uiManager.Configure(mainMenu, hud, pausePanel, recapPanel, recapCtrl, locPanel);
 
             var prefab = SavePrefab(canvasGo, PrefabDir + "PF_MainCanvasUI.prefab");
             Object.DestroyImmediate(canvasGo);

@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -5,23 +6,34 @@ using UnityEngine.UI;
 namespace FoodTruckHustle
 {
     /// <summary>
-    /// End-of-day thermal receipt summary with tilted Grade stamp and keyboard/gamepad auto-focus.
+    /// End-of-day thermal receipt summary with animated receipt print-in,
+    /// rubber-stamp Grade slam effect, and transition to LocationSelectUI for the next day.
     /// </summary>
     public class DailyRecapUI : MonoBehaviour
     {
+        [SerializeField] RectTransform receiptRoot;
+        [SerializeField] RectTransform gradeStampRect;
         [SerializeField] Text titleText;
         [SerializeField] Text summaryText;
         [SerializeField] Text gradeStampText;
         [SerializeField] Button nextDayButton;
         [SerializeField] Button mainMenuButton;
+        [SerializeField] LocationSelectUI locationSelectUI;
 
-        public void Configure(Text title, Text summary, Button nextDay, Button mainMenu, Text gradeStamp = null)
+        Coroutine animRoutine;
+
+        public void Configure(
+            Text title, Text summary, Button nextDay, Button mainMenu, Text gradeStamp = null,
+            RectTransform receipt = null, RectTransform stampRect = null, LocationSelectUI locationUI = null)
         {
             titleText = title;
             summaryText = summary;
             nextDayButton = nextDay;
             mainMenuButton = mainMenu;
             gradeStampText = gradeStamp;
+            receiptRoot = receipt;
+            gradeStampRect = stampRect;
+            locationSelectUI = locationUI;
         }
 
         void Awake()
@@ -56,12 +68,81 @@ namespace FoodTruckHustle
                     $"Pelanggan Marah  : {recap.customersLost}\n" +
                     $"Skor Hygiene     : {Mathf.RoundToInt(recap.finalHygiene)}% (Grade {recap.hygieneGrade})";
             }
+
+            if (animRoutine != null) StopCoroutine(animRoutine);
+            animRoutine = StartCoroutine(PlayReceiptAndStampRoutine());
+        }
+
+        IEnumerator PlayReceiptAndStampRoutine()
+        {
+            // 1. Slide receipt down like printing out of thermal printer
+            Vector2 targetPos = receiptRoot != null ? receiptRoot.anchoredPosition : Vector2.zero;
+            if (receiptRoot != null)
+            {
+                Vector2 startPos = targetPos + new Vector2(0f, 160f);
+                float t = 0f;
+                const float slideDur = 0.35f;
+                while (t < slideDur)
+                {
+                    t += Time.unscaledDeltaTime;
+                    float k = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / slideDur), 3f);
+                    receiptRoot.anchoredPosition = Vector2.Lerp(startPos, targetPos, k);
+                    yield return null;
+                }
+                receiptRoot.anchoredPosition = targetPos;
+            }
+
+            // 2. Rubber-stamp slam for Grade badge
+            if (gradeStampRect != null)
+            {
+                gradeStampRect.gameObject.SetActive(true);
+                gradeStampRect.localScale = Vector3.one * 2.4f;
+                yield return new WaitForSecondsRealtime(0.22f);
+
+                float t = 0f;
+                const float slamDur = 0.16f;
+                while (t < slamDur)
+                {
+                    t += Time.unscaledDeltaTime;
+                    float k = Mathf.Clamp01(t / slamDur);
+                    float scale = Mathf.Lerp(2.4f, 0.88f, k * k);
+                    gradeStampRect.localScale = Vector3.one * scale;
+                    yield return null;
+                }
+
+                GameEvents.RaisePlaySfx("cash");
+
+                // Subtle bounce back to 1.0 + tiny receipt impact jolt
+                t = 0f;
+                const float bounceDur = 0.10f;
+                while (t < bounceDur)
+                {
+                    t += Time.unscaledDeltaTime;
+                    float k = Mathf.Clamp01(t / bounceDur);
+                    gradeStampRect.localScale = Vector3.one * Mathf.Lerp(0.88f, 1f, k);
+                    if (receiptRoot != null)
+                        receiptRoot.anchoredPosition = targetPos + new Vector2(0f, Mathf.Sin(k * Mathf.PI) * -6f);
+                    yield return null;
+                }
+                gradeStampRect.localScale = Vector3.one;
+                if (receiptRoot != null) receiptRoot.anchoredPosition = targetPos;
+            }
+
+            animRoutine = null;
         }
 
         public void OnNextDayClicked()
         {
             GameEvents.RaisePlaySfx("click");
-            GameManager.Instance?.StartNextDay();
+            if (locationSelectUI != null)
+            {
+                gameObject.SetActive(false);
+                locationSelectUI.OpenForNextDay();
+            }
+            else
+            {
+                GameManager.Instance?.StartNextDay();
+            }
         }
 
         public void OnMainMenuClicked()

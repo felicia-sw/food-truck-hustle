@@ -36,8 +36,16 @@ namespace FoodTruckHustle
 
         readonly List<OrderData> activeOrders = new List<OrderData>();
         int nextOrderSeq = 1;
+        string preferredMenuItemId = string.Empty;
+        float districtPatienceMultiplier = 1f;
 
         public IReadOnlyList<OrderData> ActiveOrders => activeOrders;
+
+        public void SetActiveDistrict(DistrictOption district)
+        {
+            preferredMenuItemId = district.popularMenuItemId ?? string.Empty;
+            districtPatienceMultiplier = district.patienceMultiplier > 0.2f ? district.patienceMultiplier : 1f;
+        }
 
         void Awake()
         {
@@ -86,7 +94,7 @@ namespace FoodTruckHustle
 
             int day = GameManager.Instance != null ? GameManager.Instance.CurrentDay : 1;
             float dayTighten = Mathf.Clamp((day - 1) * 3f, 0f, 18f);
-            float patience = UnityEngine.Random.Range(minPatienceSeconds, maxPatienceSeconds) - dayTighten;
+            float patience = (UnityEngine.Random.Range(minPatienceSeconds, maxPatienceSeconds) - dayTighten) * districtPatienceMultiplier;
             int price = chosen.sellPrice > 0 ? chosen.sellPrice : 15;
 
             var order = new OrderData($"ORD-{nextOrderSeq++:000}", chosen, price, Mathf.Max(30f, patience), customer);
@@ -204,6 +212,17 @@ namespace FoodTruckHustle
         ItemData PickRandomMenuItem()
         {
             if (menuItems == null || menuItems.Length == 0) return null;
+
+            // 60% chance to order the selected district's popular menu item
+            if (!string.IsNullOrEmpty(preferredMenuItemId) && UnityEngine.Random.value < 0.60f)
+            {
+                foreach (var item in menuItems)
+                {
+                    if (item != null && string.Equals(item.itemId, preferredMenuItemId, StringComparison.OrdinalIgnoreCase))
+                        return item;
+                }
+            }
+
             int tries = 0;
             while (tries++ < 8)
             {

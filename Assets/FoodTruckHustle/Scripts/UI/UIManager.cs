@@ -12,15 +12,17 @@ namespace FoodTruckHustle
         [SerializeField] GameObject hudPanel;
         [SerializeField] GameObject pausePanel;
         [SerializeField] GameObject dailyRecapPanel;
+        [SerializeField] GameObject locationSelectPanel;
         [SerializeField] DailyRecapUI dailyRecapUI;
 
-        public void Configure(GameObject mainMenu, GameObject hud, GameObject pause, GameObject recap, DailyRecapUI recapUI)
+        public void Configure(GameObject mainMenu, GameObject hud, GameObject pause, GameObject recap, DailyRecapUI recapUI, GameObject locationSelect = null)
         {
             mainMenuPanel = mainMenu;
             hudPanel = hud;
             pausePanel = pause;
             dailyRecapPanel = recap;
             dailyRecapUI = recapUI;
+            locationSelectPanel = locationSelect;
         }
 
         void OnEnable()
@@ -44,6 +46,8 @@ namespace FoodTruckHustle
             if (mainMenuPanel != null) mainMenuPanel.SetActive(state == GameState.MainMenu);
             if (hudPanel != null) hudPanel.SetActive(state == GameState.Prep || state == GameState.Open || state == GameState.Paused);
             if (pausePanel != null) pausePanel.SetActive(state == GameState.Paused);
+            if (locationSelectPanel != null && state != GameState.DayEnd)
+                locationSelectPanel.SetActive(false);
             if (dailyRecapPanel != null)
             {
                 bool showRecap = state == GameState.DayEnd;

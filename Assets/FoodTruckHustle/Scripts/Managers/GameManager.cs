@@ -38,6 +38,7 @@ namespace FoodTruckHustle
 
         public GameState CurrentState { get; private set; }
         public int CurrentDay { get; private set; } = 1;
+        public DistrictOption ActiveDistrict { get; private set; } = DistrictOption.DefaultDistricts[0];
         public int CustomersServedToday { get; private set; }
         public int CustomersLostToday { get; private set; }
         public DailyRecapData LastRecap { get; private set; }
@@ -183,9 +184,20 @@ namespace FoodTruckHustle
 
         public void StartNextDay()
         {
+            SelectDistrictAndStartNextDay(ActiveDistrict);
+        }
+
+        public void SelectDistrictAndStartNextDay(DistrictOption district)
+        {
+            if (district.rentCost > 0 && EconomyManager.Instance != null)
+                EconomyManager.Instance.TrySpendMoney(district.rentCost);
+
+            ActiveDistrict = district;
+            OrderManager.Instance?.SetActiveDistrict(district);
             CurrentDay++;
             HygieneManager.Instance?.ResetForNewDay();
             StartPrepPhase();
+            KitchenFeedback.Say($"Hari {CurrentDay} di {district.displayName} • Populer: {district.popularMenuLabel}");
         }
 
         public void RestartDay()
