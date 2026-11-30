@@ -26,6 +26,7 @@ namespace FoodTruckHustle.EditorTools
             SaveSprite("UI_WoodBadge.png", BuildBeveledPanel(128, 64, 14, 4, WoodDark, InkDark, InkDark), new Vector4(20, 18, 20, 18));
             SaveSprite("UI_ButtonBevel.png", BuildBeveledPanel(128, 64, 14, 4, Color.white, new Color(0.75f, 0.75f, 0.75f, 1f), InkDark), new Vector4(20, 18, 20, 18));
             SaveSprite("UI_AwningStripe.png", BuildAwningStripe(128, 32), Vector4.zero);
+            SaveSprite("UI_ReceiptBody.png", BuildReceiptBody(128, 128, 18, 5, PaperCream, InkDark), new Vector4(24, 6, 24, 24));
             SaveSprite("UI_ReceiptZigzag.png", BuildReceiptZigzag(128, 20), Vector4.zero);
             SaveSprite("UI_CrosshairRing.png", BuildRing(64, 18f, 4f, PaperCream, InkDark), Vector4.zero);
             SaveSprite("UI_BadgeCircle.png", BuildCircle(128, 56f, PaperCream, 6f, new Color(0.85f, 0.22f, 0.12f, 1f)), Vector4.zero);
@@ -80,6 +81,31 @@ namespace FoodTruckHustle.EditorTools
                         bool isBorder = dist >= radius - borderPx || x < borderPx || x >= w - borderPx || y < borderPx || y >= h - borderPx;
                         bool isLip = !isBorder && y < borderPx + 7;
                         tex.SetPixel(x, y, isBorder ? borderCol : (isLip ? bottomLip : fill));
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        static Texture2D BuildReceiptBody(int w, int h, int radius, int borderPx, Color fill, Color borderCol)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    // Rounded top corners only; open bottom edge so UI_ReceiptZigzag attaches seamlessly
+                    float dx = Mathf.Max(0, Mathf.Max(radius - x, x - (w - 1 - radius)));
+                    float dy = Mathf.Max(0, y - (h - 1 - radius));
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (y > h - 1 - radius && dist > radius)
+                        tex.SetPixel(x, y, Color.clear);
+                    else
+                    {
+                        bool isBorder = (y > h - 1 - radius && dist >= radius - borderPx)
+                                        || x < borderPx || x >= w - borderPx || y >= h - borderPx;
+                        tex.SetPixel(x, y, isBorder ? borderCol : fill);
                     }
                 }
             }

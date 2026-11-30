@@ -312,10 +312,10 @@ namespace FoodTruckHustle.EditorTools
             recapPanel.GetComponent<Image>().color = new Color(0.14f, 0.08f, 0.05f, 0.78f);
             var recapCtrl = recapPanel.AddComponent<DailyRecapUI>();
 
-            var rCard = CreatePanel(recapPanel.transform, "RecapReceipt", Color.white);
-            AnchorRect(rCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(640f, 540f));
+            var rCard = CreateSpritePanel(recapPanel.transform, "RecapReceipt", "UI_ReceiptBody.png", Color.white);
+            AnchorRect(rCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(640f, 540f));
             var rZigzag = CreateSpritePanel(rCard.transform, "ReceiptZigzagBottom", "UI_ReceiptZigzag.png", Color.white);
-            AnchorRect(rZigzag, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, 2f), new Vector2(0f, 22f));
+            AnchorRect(rZigzag, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(0f, 20f));
             var rEyebrow = CreateText(rCard.transform, "RecapEyebrow", "STRUK HARIAN  •  FOOD TRUCK HUSTLE", font, 14, TextAnchor.MiddleLeft, gochujang);
             rEyebrow.fontStyle = FontStyle.Bold;
             AnchorRect(rEyebrow.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(32f, -14f), new Vector2(-180f, 24f));
