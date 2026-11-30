@@ -20,8 +20,8 @@ namespace FoodTruckHustle
         [SerializeField] PlayerFPSController fpsController;
 
         [Header("Raycast Settings")]
-        [SerializeField] float interactRange = 2.6f;
-        [SerializeField] LayerMask interactMask = ~0;
+        [SerializeField] float interactRange = 2.8f;
+        [SerializeField] LayerMask interactMask = ~(1 << 2); // ignore Unity's Ignore Raycast layer (2)
 
         InputAction interactAction;
 
@@ -72,7 +72,43 @@ namespace FoodTruckHustle
             if (playerCamera == null) return;
 
             Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
-            if (!Physics.Raycast(ray, out RaycastHit hit, interactRange, interactMask, QueryTriggerInteraction.Collide))
+            var hits = Physics.RaycastAll(ray, interactRange, interactMask, QueryTriggerInteraction.Collide);
+            if (hits == null || hits.Length == 0)
+            {
+                ResetHold();
+                EmitPrompt(string.Empty, 0f);
+                return;
+            }
+
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+            // Prefer direct FoodItem hits when empty-handed (so you can grab chicken inside an open Fridge or on a board/basket)
+            // and ignore hits whose collider contains the camera origin (distance == 0 from inside a trigger).
+            GameObject bestHit = null;
+            if (playerHand != null && !playerHand.HasItem)
+            {
+                foreach (var h in hits)
+                {
+                    if (h.distance <= 0.01f) continue;
+                    if (h.collider.GetComponentInParent<FoodItem>() != null)
+                    {
+                        bestHit = h.collider.gameObject;
+                        break;
+                    }
+                }
+            }
+
+            if (bestHit == null)
+            {
+                foreach (var h in hits)
+                {
+                    if (h.distance <= 0.01f) continue;
+                    bestHit = h.collider.gameObject;
+                    break;
+                }
+            }
+
+            if (bestHit == null)
             {
                 ResetHold();
                 EmitPrompt(string.Empty, 0f);
@@ -84,7 +120,7 @@ namespace FoodTruckHustle
             bool secondaryDown = (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
                               || (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame);
 
-            ProcessTarget(hit.collider.gameObject, primaryDown, primaryHeld, secondaryDown);
+            ProcessTarget(bestHit, primaryDown, primaryHeld, secondaryDown);
         }
 
         void ProcessTarget(GameObject hitObj, bool primaryDown, bool primaryHeld, bool secondaryDown)
