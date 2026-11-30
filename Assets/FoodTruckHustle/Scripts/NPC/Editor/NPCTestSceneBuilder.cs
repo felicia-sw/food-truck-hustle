@@ -246,7 +246,7 @@ namespace FoodTruckHustle.EditorTools
                 promptBox, promptText, holdFill, orderCard, orderTitle, orderSub, patFill, fbBox, fbText,
                 dayFill, moneyDelta, hygGradeText, orderRecipeHint);
 
-            // --- Main Menu Panel (Food-Truck Signboard) ---
+            // --- Main Menu Panel (Clean Food-Truck Signboard + Corner Volume Widget) ---
             var mainMenu = new GameObject("MainMenu_Panel", typeof(RectTransform), typeof(Image));
             mainMenu.transform.SetParent(canvasGo.transform, false);
             Stretch(mainMenu);
@@ -254,28 +254,21 @@ namespace FoodTruckHustle.EditorTools
             var mmCtrl = mainMenu.AddComponent<MainMenuUI>();
 
             var mmCard = CreatePanel(mainMenu.transform, "MenuBoard", Color.white);
-            AnchorRect(mmCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(540f, 560f));
+            AnchorRect(mmCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520f, 440f));
             var mmAwning = CreateSpritePanel(mmCard.transform, "Awning", "UI_AwningStripe.png", Color.white);
             AnchorRect(mmAwning, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(-8f, 38f));
 
             var mmTitle = CreateText(mmCard.transform, "Title", "FOOD TRUCK HUSTLE!\nKorean Fried Chicken", font, 36, TextAnchor.MiddleCenter, ink);
             mmTitle.fontStyle = FontStyle.Bold;
-            AnchorRect(mmTitle.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -60f), new Vector2(480f, 110f));
+            AnchorRect(mmTitle.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -64f), new Vector2(460f, 110f));
 
-            var playBtn = CreateButton(mmCard.transform, "PlayButton", "MULAI JUALAN", font, gochujang, new Vector2(0f, 20f));
-            var settingsBtn = CreateButton(mmCard.transform, "SettingsButton", "PENGATURAN & AKSESIBILITAS", font, crispy, new Vector2(0f, -55f), new Vector2(360f, 54f), ink);
-            var quitBtn = CreateButton(mmCard.transform, "QuitButton", "KELUAR", font, wood, new Vector2(0f, -130f));
+            var playBtn = CreateButton(mmCard.transform, "PlayButton", "MULAI JUALAN", font, gochujang, new Vector2(0f, -15f), new Vector2(320f, 60f));
+            var quitBtn = CreateButton(mmCard.transform, "QuitButton", "KELUAR", font, wood, new Vector2(0f, -95f), new Vector2(320f, 54f));
 
-            var settingsSub = CreatePanel(mmCard.transform, "SettingsSubPanel", new Color(0.95f, 0.90f, 0.80f, 1f));
-            AnchorRect(settingsSub, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(460f, 92f));
-            var volLabel = CreateText(settingsSub.transform, "VolumeLabel", "Master Volume", font, 16, TextAnchor.MiddleLeft, ink);
-            volLabel.fontStyle = FontStyle.Bold;
-            AnchorRect(volLabel.gameObject, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(20f, 18f), new Vector2(160f, 26f));
-            var mmVolSlider = CreateSlider(settingsSub.transform, "VolumeSlider", new Vector2(80f, 18f));
-            var cbToggle = CreateToggle(settingsSub.transform, "ColorblindToggle", "Mode Buta Warna (Biru/Oranye)", font, ink, new Vector2(0f, -20f));
-            mmCtrl.Configure(playBtn, settingsBtn, quitBtn, settingsSub, mmVolSlider, null, cbToggle);
+            CreateCornerVolumeWidget(mainMenu.transform, "MainMenuVolumeWidget", font, paper, out var mmMuteBtn, out var mmMuteTxt, out var mmVolSlider);
+            mmCtrl.Configure(playBtn, quitBtn, mmMuteBtn, mmMuteTxt, mmVolSlider);
 
-            // --- Pause Menu Panel + Confirmation Dialog ---
+            // --- Pause Menu Panel + Confirmation Dialog + Corner Volume Widget ---
             var pausePanel = new GameObject("PauseMenu_Panel", typeof(RectTransform), typeof(Image));
             pausePanel.transform.SetParent(canvasGo.transform, false);
             Stretch(pausePanel);
@@ -283,18 +276,18 @@ namespace FoodTruckHustle.EditorTools
             var pauseCtrl = pausePanel.AddComponent<PauseMenuUI>();
 
             var pCard = CreatePanel(pausePanel.transform, "PauseBoard", Color.white);
-            AnchorRect(pCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(480f, 460f));
+            AnchorRect(pCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(460f, 380f));
             var pAwning = CreateSpritePanel(pCard.transform, "Awning", "UI_AwningStripe.png", Color.white);
             AnchorRect(pAwning, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(-8f, 34f));
 
             var pTitle = CreateText(pCard.transform, "PauseTitle", "TUTUP SEBENTAR", font, 32, TextAnchor.MiddleCenter, ink);
             pTitle.fontStyle = FontStyle.Bold;
             AnchorRect(pTitle.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(400f, 48f));
-            var resumeBtn = CreateButton(pCard.transform, "ResumeButton", "LANJUT MASAK", font, scallion, new Vector2(0f, 65f));
-            var restartBtn = CreateButton(pCard.transform, "RestartButton", "ULANG HARI INI", font, crispy, new Vector2(0f, -5f), null, ink);
-            var pMainBtn = CreateButton(pCard.transform, "MainMenuButton", "MAIN MENU", font, gochujang, new Vector2(0f, -75f));
-            var pVolSlider = CreateSlider(pCard.transform, "PauseVolumeSlider", new Vector2(0f, -145f));
-            var pCbToggle = CreateToggle(pCard.transform, "PauseColorblindToggle", "Mode Buta Warna", font, ink, new Vector2(0f, -185f));
+            var resumeBtn = CreateButton(pCard.transform, "ResumeButton", "LANJUT MASAK", font, scallion, new Vector2(0f, 30f));
+            var restartBtn = CreateButton(pCard.transform, "RestartButton", "ULANG HARI INI", font, crispy, new Vector2(0f, -40f), null, ink);
+            var pMainBtn = CreateButton(pCard.transform, "MainMenuButton", "MAIN MENU", font, gochujang, new Vector2(0f, -110f));
+
+            CreateCornerVolumeWidget(pausePanel.transform, "PauseVolumeWidget", font, paper, out var pMuteBtn, out var pMuteTxt, out var pVolSlider);
 
             var confirmBox = CreatePanel(pausePanel.transform, "ConfirmQuitDialog", Color.white);
             AnchorRect(confirmBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(420f, 200f));
@@ -303,7 +296,7 @@ namespace FoodTruckHustle.EditorTools
             AnchorRect(cText.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(360f, 70f));
             var cYes = CreateButton(confirmBox.transform, "ConfirmYes", "YA, KELUAR", font, gochujang, new Vector2(-95f, -50f), new Vector2(165f, 48f));
             var cNo = CreateButton(confirmBox.transform, "ConfirmNo", "BATAL", font, scallion, new Vector2(95f, -50f), new Vector2(165f, 48f));
-            pauseCtrl.Configure(resumeBtn, restartBtn, pMainBtn, pVolSlider, pCbToggle, confirmBox, cYes, cNo);
+            pauseCtrl.Configure(resumeBtn, restartBtn, pMainBtn, pMuteBtn, pMuteTxt, pVolSlider, confirmBox, cYes, cNo);
 
             // --- Daily Recap Panel (Thermal Receipt + Tilted Grade Stamp) ---
             var recapPanel = new GameObject("DailyRecap_Panel", typeof(RectTransform), typeof(Image));
