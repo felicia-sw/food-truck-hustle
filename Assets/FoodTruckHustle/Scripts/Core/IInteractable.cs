@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace FoodTruckHustle
 {
-    public enum InteractionMode
+    public enum InteractMode
     {
         Tap,
         Hold
@@ -18,9 +18,9 @@ namespace FoodTruckHustle
         string Prompt { get; }
 
         /// <summary>Tap (instant) or Hold (requires holding interact for HoldDuration seconds).</summary>
-        InteractionMode Mode => InteractionMode.Tap;
+        InteractMode Mode => InteractMode.Tap;
 
-        /// <summary>Seconds to hold when Mode == InteractionMode.Hold (0 when Tap).</summary>
+        /// <summary>Seconds to hold when Mode == InteractMode.Hold (0 when Tap).</summary>
         float HoldDuration => 0f;
 
         /// <summary>Context-aware crosshair prompt. Defaults to Prompt.</summary>
