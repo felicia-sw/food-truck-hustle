@@ -166,7 +166,12 @@ namespace FoodTruckHustle
 
         void HandleMoneyChanged(int total)
         {
-            if (moneyText != null) moneyText.text = $"${total}";
+            if (moneyText != null)
+            {
+                moneyText.text = $"${total}";
+                if (lastMoney >= 0 && total != lastMoney && isActiveAndEnabled)
+                    StartCoroutine(UIJuiceAnimator.PunchScale(moneyText.transform, 1.24f, 0.22f));
+            }
 
             if (lastMoney >= 0 && total != lastMoney && moneyDeltaText != null)
             {
@@ -225,6 +230,7 @@ namespace FoodTruckHustle
 
         void HandleHygieneChanged(float score)
         {
+            bool dropped = score < lastHygieneScore - 0.1f;
             lastHygieneScore = score;
             float t = Mathf.Clamp01(score / 100f);
             string symbol = score >= 70f ? "✓" : score >= 40f ? "!" : "✕";
@@ -233,12 +239,19 @@ namespace FoodTruckHustle
                 hygieneText.text = $"{symbol} {Mathf.RoundToInt(score)}%";
 
             if (hygieneGradeText != null)
-                hygieneGradeText.text = HygieneManager.Instance != null ? HygieneManager.Instance.GetGrade() : "A";
+            {
+                string nextGrade = HygieneManager.Instance != null ? HygieneManager.Instance.GetGrade() : "A";
+                if (hygieneGradeText.text != nextGrade && isActiveAndEnabled)
+                    StartCoroutine(UIJuiceAnimator.PunchScale(hygieneGradeText.transform.parent, 1.28f, 0.24f));
+                hygieneGradeText.text = nextGrade;
+            }
 
             if (hygieneFill != null)
             {
                 hygieneFill.fillAmount = t;
                 hygieneFill.color = GetStatusColor(t);
+                if (dropped && isActiveAndEnabled && hygieneFill.transform.parent != null)
+                    StartCoroutine(UIJuiceAnimator.ShakeHorizontal(hygieneFill.transform.parent as RectTransform, 8f, 0.28f));
             }
         }
 
@@ -268,6 +281,8 @@ namespace FoodTruckHustle
         void HandleOrderCreatedVisualCue(OrderEventData order)
         {
             KitchenFeedback.Say($"[Bel] Pesanan baru: {order.RequestedItem?.displayName ?? "Menu"}");
+            if (orderCardContainer != null && isActiveAndEnabled)
+                StartCoroutine(UIJuiceAnimator.SlideIn(orderCardContainer.GetComponent<RectTransform>(), new Vector2(0f, 80f), 0.30f));
         }
 
         void RefreshActiveOrder()

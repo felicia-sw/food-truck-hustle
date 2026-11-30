@@ -56,6 +56,12 @@ namespace FoodTruckHustle
             if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(vol);
             RefreshMuteIcon(vol);
 
+            var board = transform.Find("PauseBoard") as RectTransform;
+            if (board != null) StartCoroutine(UIJuiceAnimator.PopScale(board, 0.78f, 0.26f));
+            if (resumeButton != null) StartCoroutine(UIJuiceAnimator.PopScale(resumeButton.GetComponent<RectTransform>(), 0.8f, 0.24f, 0.08f));
+            if (restartDayButton != null) StartCoroutine(UIJuiceAnimator.PopScale(restartDayButton.GetComponent<RectTransform>(), 0.8f, 0.24f, 0.14f));
+            if (mainMenuButton != null) StartCoroutine(UIJuiceAnimator.PopScale(mainMenuButton.GetComponent<RectTransform>(), 0.8f, 0.24f, 0.20f));
+
             if (resumeButton != null && EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(resumeButton.gameObject);
         }

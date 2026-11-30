@@ -40,6 +40,11 @@ namespace FoodTruckHustle
             if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(vol);
             RefreshMuteIcon(vol);
 
+            var board = transform.Find("MenuBoard") as RectTransform;
+            if (board != null) StartCoroutine(UIJuiceAnimator.SlideIn(board, new Vector2(0f, 140f), 0.36f));
+            if (playButton != null) StartCoroutine(UIJuiceAnimator.PopScale(playButton.GetComponent<RectTransform>(), 0.75f, 0.28f, 0.14f));
+            if (quitButton != null) StartCoroutine(UIJuiceAnimator.PopScale(quitButton.GetComponent<RectTransform>(), 0.75f, 0.28f, 0.22f));
+
             if (playButton != null && EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(playButton.gameObject);
         }
