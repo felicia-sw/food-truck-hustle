@@ -150,9 +150,9 @@ namespace FoodTruckHustle
                 boxStyle);
 
             // Bottom-left controls card
-            GUI.Box(new Rect(14, Screen.height - 134, 340, 120),
+            GUI.Box(new Rect(14, Screen.height - 134, 360, 120),
                 "Controls (Test_Player Sandbox)\n" +
-                "WASD + Shift : Walk / Sprint   |   Mouse : Look\n" +
+                "WASD + Shift : Walk / Sprint   |   C / Ctrl : Crouch\n" +
                 "E / Left Click : Interact / Hold to Chop / Unpack\n" +
                 "Right Click / R : Take item from station\n" +
                 "Tab / P : Phone (Supplier & Upgrades)   |   Esc : Cursor",

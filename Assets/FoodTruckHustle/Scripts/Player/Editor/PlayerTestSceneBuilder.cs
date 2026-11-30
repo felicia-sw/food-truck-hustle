@@ -73,10 +73,11 @@ namespace FoodTruckHustle.EditorTools
             DestroyByName("SupplyBox_M");
             DestroyByName("SupplyBox_L");
 
-            // Place TrashBin in the open front-right corner beside Sink & Fryer so player can easily reach it without clipping.
+            // Place TrashBin in the open back-right alcove beside Stove & Serving Window so it's completely uncovered and easy to click.
             var trashInst = (GameObject)PrefabUtility.InstantiatePrefab(trashBin);
             trashInst.name = "PF_TrashBin";
-            trashInst.transform.SetPositionAndRotation(new Vector3(0.56f, 0f, 0.88f), Quaternion.Euler(0f, -135f, 0f));
+            trashInst.transform.SetPositionAndRotation(new Vector3(0.68f, 0f, -0.96f), Quaternion.Euler(0f, -35f, 0f));
+            trashInst.transform.localScale = Vector3.one * 0.80f;
 
             // Place starter SupplyBox_S cleanly ON TOP of the Fridge surface (using actual Fridge mesh max.y so zero sinking!).
             var fridgeBody = GameObject.Find("EQP-05_Fridge_Body") ?? GameObject.Find("Fridge");
@@ -402,6 +403,8 @@ namespace FoodTruckHustle.EditorTools
 
         static void WireStationsForFPS(ChefHandsAnimator playerHands)
         {
+            EnsureRightFryerStation(playerHands);
+
             foreach (var mb in Object.FindObjectsByType<MonoBehaviour>())
             {
                 if (mb == null) continue;
@@ -426,14 +429,88 @@ namespace FoodTruckHustle.EditorTools
                 else if (mb is SinkStation)
                     FitColliderToTargetRenderers(mb.gameObject, GameObject.Find("Sink") ?? mb.gameObject, 0.45f);
                 else if (mb is FryerStation)
-                    FitColliderToTargetRenderers(mb.gameObject, GameObject.Find("EQP-01_Basket_Left") ?? GameObject.Find("Fryer") ?? mb.gameObject, 0.35f);
+                {
+                    var so = new SerializedObject(mb);
+                    var basketComp = so.FindProperty("basket")?.objectReferenceValue as Component;
+                    bool isRight = (basketComp != null && basketComp.gameObject.name.Contains("Right")) || mb.gameObject.name.Contains("Right");
+                    if (isRight)
+                    {
+                        // EQP-01_Basket_Right sits at its un-animated Edit Mode rest pose until ClipPlayer starts in Play Mode;
+                        // place its trigger collider directly over the Play Mode right-basket bounds so it never overlaps StoveStation.
+                        var rightWorldBounds = new Bounds(new Vector3(0.965f, 1.185f, 0.10f), new Vector3(0.81f, 0.27f, 0.28f));
+                        FitColliderToWorldBounds(mb.gameObject, rightWorldBounds, 0.24f);
+                    }
+                    else
+                    {
+                        GameObject target = basketComp != null ? basketComp.gameObject : (GameObject.Find("EQP-01_Basket_Left") ?? GameObject.Find("Fryer") ?? mb.gameObject);
+                        FitColliderToTargetRenderers(mb.gameObject, target, 0.24f);
+                    }
+                }
                 else if (mb is AssemblyStation)
                     FitColliderToTargetRenderers(mb.gameObject, GameObject.Find("KFC-08_Box_Base") ?? GameObject.Find("Takeout") ?? mb.gameObject, 0.30f);
                 else if (mb is CuttingStation || mb is StoveStation)
-                    FitColliderToTargetRenderers(mb.gameObject, mb.gameObject, 0.30f);
+                    FitColliderToTargetRenderers(mb.gameObject, mb.gameObject, 0.26f);
                 else if (mb is ItemHolder && mb.GetComponentInChildren<Collider>(true) == null)
                     AddFittedBoxCollider(mb.gameObject, 0.30f);
             }
+        }
+
+        static void EnsureRightFryerStation(ChefHandsAnimator playerHands)
+        {
+            if (GameObject.Find("FryerStation_Right") != null) return;
+            var leftGo = GameObject.Find("FryerStation_Left");
+            var rightBasketGo = GameObject.Find("EQP-01_Basket_Right");
+            if (leftGo == null || rightBasketGo == null) return;
+
+            var leftStation = leftGo.GetComponent<FryerStation>();
+            var rightBasketAnim = rightBasketGo.GetComponent<FryerBasketAnimator>();
+            if (leftStation == null || rightBasketAnim == null) return;
+
+            Transform rightSlot = rightBasketGo.transform.Find("FoodSlot");
+            if (rightSlot == null)
+            {
+                var slotGo = new GameObject("FoodSlot");
+                slotGo.transform.SetParent(rightBasketGo.transform, false);
+                var leftBasketGo = GameObject.Find("EQP-01_Basket_Left");
+                var leftSlot = leftBasketGo != null ? leftBasketGo.transform.Find("FoodSlot") : null;
+                if (leftSlot != null)
+                {
+                    slotGo.transform.localPosition = leftSlot.localPosition;
+                    slotGo.transform.localRotation = leftSlot.localRotation;
+                }
+                rightSlot = slotGo.transform;
+            }
+
+            var rightGo = new GameObject("FryerStation_Right");
+            rightGo.transform.SetParent(leftGo.transform.parent, false);
+            rightGo.transform.localPosition = leftGo.transform.localPosition;
+            rightGo.transform.localRotation = leftGo.transform.localRotation;
+            rightGo.transform.localScale = leftGo.transform.localScale;
+
+            var rightStation = rightGo.AddComponent<FryerStation>();
+            var leftSo = new SerializedObject(leftStation);
+            var rightSo = new SerializedObject(rightStation);
+
+            foreach (var propName in new[] { "capacity", "columns", "spacing", "burntPenalty", "burntSmoke" })
+            {
+                var src = leftSo.FindProperty(propName);
+                var dst = rightSo.FindProperty(propName);
+                if (src == null || dst == null) continue;
+                switch (src.propertyType)
+                {
+                    case SerializedPropertyType.Integer: dst.intValue = src.intValue; break;
+                    case SerializedPropertyType.Float: dst.floatValue = src.floatValue; break;
+                    case SerializedPropertyType.ObjectReference: dst.objectReferenceValue = src.objectReferenceValue; break;
+                }
+            }
+
+            var anchorProp = rightSo.FindProperty("anchor");
+            if (anchorProp != null) anchorProp.objectReferenceValue = rightSlot;
+            var basketProp = rightSo.FindProperty("basket");
+            if (basketProp != null) basketProp.objectReferenceValue = rightBasketAnim;
+            var handsProp = rightSo.FindProperty("hands");
+            if (handsProp != null && playerHands != null) handsProp.objectReferenceValue = playerHands;
+            rightSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void FitColliderToTargetRenderers(GameObject colliderOwner, GameObject visualTarget, float minSize)
@@ -442,12 +519,12 @@ namespace FoodTruckHustle.EditorTools
             var renderers = visualTarget.GetComponentsInChildren<Renderer>(true)
                 .Where(r => r is MeshRenderer || r is SkinnedMeshRenderer)
                 .ToArray();
-            var col = colliderOwner.GetComponent<BoxCollider>();
-            if (col == null) col = colliderOwner.AddComponent<BoxCollider>();
-            col.isTrigger = true; // trigger so raycasts hit it cleanly without physically pushing CharacterController
 
             if (renderers.Length == 0)
             {
+                var col = colliderOwner.GetComponent<BoxCollider>();
+                if (col == null) col = colliderOwner.AddComponent<BoxCollider>();
+                col.isTrigger = true;
                 col.center = Vector3.zero;
                 col.size = Vector3.one * minSize;
                 return;
@@ -457,16 +534,37 @@ namespace FoodTruckHustle.EditorTools
             for (int i = 1; i < renderers.Length; i++)
                 worldBounds.Encapsulate(renderers[i].bounds);
 
-            col.center = colliderOwner.transform.InverseTransformPoint(worldBounds.center);
+            FitColliderToWorldBounds(colliderOwner, worldBounds, minSize);
+        }
+
+        static void FitColliderToWorldBounds(GameObject colliderOwner, Bounds worldBounds, float minSize)
+        {
+            var col = colliderOwner.GetComponent<BoxCollider>();
+            if (col == null) col = colliderOwner.AddComponent<BoxCollider>();
+            col.isTrigger = true; // trigger so raycasts hit it cleanly without physically pushing CharacterController
+
+            // Transform all 8 world-space corners into colliderOwner's local space so rotated parents (e.g. Fryer) fit accurately!
+            Vector3 min = worldBounds.min;
+            Vector3 max = worldBounds.max;
+            Bounds localBounds = new Bounds(colliderOwner.transform.InverseTransformPoint(worldBounds.center), Vector3.zero);
+            for (int ix = 0; ix < 2; ix++)
+            for (int iy = 0; iy < 2; iy++)
+            for (int iz = 0; iz < 2; iz++)
+            {
+                Vector3 corner = new Vector3(ix == 0 ? min.x : max.x, iy == 0 ? min.y : max.y, iz == 0 ? min.z : max.z);
+                localBounds.Encapsulate(colliderOwner.transform.InverseTransformPoint(corner));
+            }
+
             Vector3 lossy = colliderOwner.transform.lossyScale;
             float sx = Mathf.Approximately(lossy.x, 0f) ? 1f : Mathf.Abs(lossy.x);
             float sy = Mathf.Approximately(lossy.y, 0f) ? 1f : Mathf.Abs(lossy.y);
             float sz = Mathf.Approximately(lossy.z, 0f) ? 1f : Mathf.Abs(lossy.z);
 
+            col.center = localBounds.center;
             col.size = new Vector3(
-                Mathf.Max(minSize, worldBounds.size.x) / sx,
-                Mathf.Max(minSize, worldBounds.size.y) / sy,
-                Mathf.Max(minSize, worldBounds.size.z) / sz);
+                Mathf.Max(minSize / sx, localBounds.size.x),
+                Mathf.Max(minSize / sy, localBounds.size.y),
+                Mathf.Max(minSize / sz, localBounds.size.z));
         }
 
         static void TuneSandboxLighting()
@@ -526,14 +624,22 @@ namespace FoodTruckHustle.EditorTools
             CreateBox(root.transform, "Wall_Right_FryerStove", new Vector3(1.55f, 1.1f, 0f), new Vector3(0.12f, 2.4f, 3.2f), ignoreRaycastLayer);
 
             // Exact mesh-fitted movement blockers for each machine (on Ignore Raycast layer so raycasts pass straight through!).
-            // Prevents clipping into Fryer, Stove, Fridge, PrepTable, or Sink while maximizing walkable aisle space.
-            foreach (var machineName in new[] { "Fryer", "Stove", "Fridge", "PrepTable", "Sink" })
+            // Use EQP-01_Fryer_Body for Fryer so the un-animated Edit Mode Basket_Right doesn't extend an invisible wall in front of Stove!
+            var machineTargets = new (string label, string meshObjName)[]
             {
-                var target = GameObject.Find(machineName);
+                ("Fryer", "EQP-01_Fryer_Body"),
+                ("Stove", "Stove"),
+                ("Fridge", "Fridge"),
+                ("PrepTable", "PrepTable"),
+                ("Sink", "Sink")
+            };
+            foreach (var (label, meshObjName) in machineTargets)
+            {
+                var target = GameObject.Find(meshObjName) ?? GameObject.Find(label);
                 if (target == null) continue;
                 var b = MeasureMeshBounds(target);
                 if (b.size.sqrMagnitude < 0.001f) continue;
-                CreateBox(root.transform, $"Blocker_{machineName}", b.center, b.size, ignoreRaycastLayer);
+                CreateBox(root.transform, $"Blocker_{label}", b.center, b.size, ignoreRaycastLayer);
             }
         }
 
