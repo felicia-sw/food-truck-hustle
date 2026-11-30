@@ -23,6 +23,7 @@ namespace FoodTruckHustle.EditorTools
             Directory.CreateDirectory(SpriteDir);
 
             SaveSprite("UI_CardRounded.png", BuildBeveledPanel(128, 128, 18, 5, PaperCream, PaperLip, InkDark), new Vector4(26, 26, 26, 26));
+            SaveSprite("UI_POSBezel.png", BuildBeveledPanel(128, 128, 20, 6, new Color(0.15f, 0.17f, 0.21f, 1f), new Color(0.09f, 0.10f, 0.13f, 1f), new Color(0.06f, 0.07f, 0.09f, 1f)), new Vector4(26, 26, 26, 26));
             SaveSprite("UI_WoodBadge.png", BuildBeveledPanel(128, 64, 14, 4, WoodDark, InkDark, InkDark), new Vector4(20, 18, 20, 18));
             SaveSprite("UI_ButtonBevel.png", BuildBeveledPanel(128, 64, 14, 4, Color.white, new Color(0.75f, 0.75f, 0.75f, 1f), InkDark), new Vector4(20, 18, 20, 18));
             SaveSprite("UI_AwningStripe.png", BuildAwningStripe(128, 32), Vector4.zero);
