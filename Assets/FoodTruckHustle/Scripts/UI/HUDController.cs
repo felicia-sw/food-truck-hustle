@@ -4,15 +4,25 @@ using UnityEngine.UI;
 namespace FoodTruckHustle
 {
     /// <summary>
-    /// In-game HUD showing money, day &amp; clock, game phase, hygiene bar, truck cleanliness,
-    /// crosshair interaction prompt + hold progress, active order patience card, and KitchenFeedback toast.
+    /// In-game HUD designed with Game UI Designer principles:
+    /// - Detached corner badges inside a 90% safe-zone container
+    /// - Colorblind-safe status cues (color + symbol + text label)
+    /// - Dynamic HUD scaling (0.75x .. 1.25x)
+    /// - Contextual crosshair prompt + hold progress bar + visual audio cue toast
     /// </summary>
     public class HUDController : MonoBehaviour
     {
-        [Header("Top Bar")]
+        public static HUDController Instance { get; private set; }
+
+        [Header("Safe Zone & Scaling")]
+        [SerializeField] RectTransform safeZoneRoot;
+
+        [Header("Top-Left (Cash & Clock)")]
         [SerializeField] Text moneyText;
         [SerializeField] Text clockText;
         [SerializeField] Text phaseText;
+
+        [Header("Top-Right (Hygiene & Truck)")]
         [SerializeField] Text hygieneText;
         [SerializeField] Image hygieneFill;
         [SerializeField] Text truckStatusText;
@@ -22,25 +32,51 @@ namespace FoodTruckHustle
         [SerializeField] GameObject promptContainer;
         [SerializeField] Image holdProgressFill;
 
-        [Header("Active Order Panel")]
+        [Header("Hanging Order Ticket")]
         [SerializeField] GameObject orderCardContainer;
         [SerializeField] Text orderTitleText;
         [SerializeField] Text orderSubText;
         [SerializeField] Image orderPatienceFill;
 
-        [Header("Feedback Toast")]
+        [Header("Feedback & Audio Cue Toast")]
         [SerializeField] GameObject feedbackContainer;
         [SerializeField] Text feedbackText;
 
         string currentClock = "11:00";
+        float lastHygieneScore = 100f;
+        bool colorblindMode;
+        float hudScale = 1f;
+
+        public bool ColorblindMode
+        {
+            get => colorblindMode;
+            set
+            {
+                colorblindMode = value;
+                HandleHygieneChanged(lastHygieneScore);
+            }
+        }
+
+        public float HudScale
+        {
+            get => hudScale;
+            set
+            {
+                hudScale = Mathf.Clamp(value, 0.75f, 1.25f);
+                if (safeZoneRoot != null)
+                    safeZoneRoot.localScale = Vector3.one * hudScale;
+            }
+        }
 
         public void Configure(
+            RectTransform safeZone,
             Text money, Text clock, Text phase,
             Text hygiene, Image hygFill, Text truckStatus,
             GameObject promptBox, Text prompt, Image holdFill,
             GameObject orderBox, Text orderTitle, Text orderSub, Image patienceFill,
             GameObject fbBox, Text fbText)
         {
+            safeZoneRoot = safeZone;
             moneyText = money;
             clockText = clock;
             phaseText = phase;
@@ -58,6 +94,16 @@ namespace FoodTruckHustle
             feedbackText = fbText;
         }
 
+        void Awake()
+        {
+            Instance = this;
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
         void OnEnable()
         {
             GameEvents.OnMoneyChanged += HandleMoneyChanged;
@@ -66,6 +112,7 @@ namespace FoodTruckHustle
             GameEvents.OnHygieneChanged += HandleHygieneChanged;
             GameEvents.OnTruckCleanlinessChanged += HandleTruckCleanlinessChanged;
             GameEvents.OnInteractPromptChanged += HandleInteractPromptChanged;
+            GameEvents.OnOrderCreated += HandleOrderCreatedVisualCue;
         }
 
         void OnDisable()
@@ -76,6 +123,7 @@ namespace FoodTruckHustle
             GameEvents.OnHygieneChanged -= HandleHygieneChanged;
             GameEvents.OnTruckCleanlinessChanged -= HandleTruckCleanlinessChanged;
             GameEvents.OnInteractPromptChanged -= HandleInteractPromptChanged;
+            GameEvents.OnOrderCreated -= HandleOrderCreatedVisualCue;
         }
 
         void Start()
@@ -113,9 +161,9 @@ namespace FoodTruckHustle
             {
                 phaseText.text = state switch
                 {
-                    GameState.Prep => "PREP (Buka Shutter untuk Mulai)",
-                    GameState.Open => "OPEN",
-                    GameState.Paused => "PAUSED",
+                    GameState.Prep => "PERSIAPAN • BUKA SHUTTER",
+                    GameState.Open => "BUKA",
+                    GameState.Paused => "DIJEDA",
                     _ => state.ToString().ToUpperInvariant()
                 };
             }
@@ -126,21 +174,22 @@ namespace FoodTruckHustle
         {
             if (clockText == null) return;
             int day = GameManager.Instance != null ? GameManager.Instance.CurrentDay : 1;
-            clockText.text = $"Hari {day}  •  {currentClock}";
+            clockText.text = $"HARI {day} • {currentClock}";
         }
 
         void HandleHygieneChanged(float score)
         {
+            lastHygieneScore = score;
             float t = Mathf.Clamp01(score / 100f);
-            if (hygieneText != null) hygieneText.text = $"Hygiene {Mathf.RoundToInt(score)}%";
+            string symbol = score >= 70f ? "✓" : score >= 40f ? "!" : "✕";
+
+            if (hygieneText != null)
+                hygieneText.text = $"{symbol} {Mathf.RoundToInt(score)}%";
+
             if (hygieneFill != null)
             {
                 hygieneFill.fillAmount = t;
-                hygieneFill.color = score >= 70f
-                    ? new Color(0.18f, 0.78f, 0.35f)
-                    : score >= 40f
-                        ? new Color(0.95f, 0.75f, 0.15f)
-                        : new Color(0.90f, 0.24f, 0.22f);
+                hygieneFill.color = GetStatusColor(t);
             }
         }
 
@@ -148,8 +197,10 @@ namespace FoodTruckHustle
         {
             if (truckStatusText != null)
             {
-                truckStatusText.text = isClean ? "Truk: Bersih" : "Truk: Kusam";
-                truckStatusText.color = isClean ? new Color(0.55f, 0.95f, 0.65f) : new Color(0.98f, 0.76f, 0.42f);
+                truckStatusText.text = isClean ? "TRUK: ✓ BERSIH" : "TRUK: ! KUSAM";
+                truckStatusText.color = isClean
+                    ? (colorblindMode ? new Color(0.45f, 0.85f, 1f) : new Color(0.55f, 0.95f, 0.65f))
+                    : new Color(0.99f, 0.80f, 0.32f);
             }
         }
 
@@ -165,6 +216,12 @@ namespace FoodTruckHustle
             }
         }
 
+        void HandleOrderCreatedVisualCue(OrderEventData order)
+        {
+            // Audio accessibility: visual cue paired with bell SFX
+            KitchenFeedback.Say($"[Bel] Pesanan baru: {order.RequestedItem?.displayName ?? "Menu"}");
+        }
+
         void RefreshActiveOrder()
         {
             if (orderCardContainer == null) return;
@@ -177,19 +234,24 @@ namespace FoodTruckHustle
 
             var first = orders[0];
             orderCardContainer.SetActive(true);
-            if (orderTitleText != null) orderTitleText.text = $"Pesanan: {first.DisplayName}";
+            float p = first.Patience01;
+            string urgency = p < 0.25f ? " [!]" : string.Empty;
+
+            if (orderTitleText != null) orderTitleText.text = $"{first.DisplayName}{urgency}";
             if (orderSubText != null)
-                orderSubText.text = $"{first.OrderId}  •  ${first.RewardPrice}  •  Sisa {Mathf.CeilToInt(first.RemainingPatience)}d";
+                orderSubText.text = $"{first.OrderId} • ${first.RewardPrice} • {Mathf.CeilToInt(first.RemainingPatience)}d";
 
             if (orderPatienceFill != null)
             {
-                float p = first.Patience01;
                 orderPatienceFill.fillAmount = p;
-                orderPatienceFill.color = p >= 0.5f
-                    ? new Color(0.22f, 0.80f, 0.42f)
-                    : p >= 0.25f
-                        ? new Color(0.96f, 0.72f, 0.18f)
-                        : new Color(0.92f, 0.24f, 0.22f);
+                Color baseCol = GetStatusColor(p);
+                if (p < 0.25f)
+                {
+                    float pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 10f);
+                    baseCol *= pulse;
+                    baseCol.a = 1f;
+                }
+                orderPatienceFill.color = baseCol;
             }
         }
 
@@ -200,6 +262,21 @@ namespace FoodTruckHustle
             bool hasMsg = !string.IsNullOrEmpty(msg);
             feedbackContainer.SetActive(hasMsg);
             if (hasMsg) feedbackText.text = msg;
+        }
+
+        Color GetStatusColor(float t)
+        {
+            if (colorblindMode)
+            {
+                // Protanopia/Deuteranopia-safe palette (Blue -> Gold -> Deep Orange)
+                if (t >= 0.55f) return new Color(0.15f, 0.55f, 0.90f);
+                if (t >= 0.25f) return new Color(0.95f, 0.75f, 0.15f);
+                return new Color(0.88f, 0.35f, 0.08f);
+            }
+
+            if (t >= 0.55f) return new Color(0.18f, 0.55f, 0.28f); // Scallion green
+            if (t >= 0.25f) return new Color(0.96f, 0.62f, 0.04f); // Crispy amber
+            return new Color(0.85f, 0.22f, 0.12f);                 // Gochujang red
         }
     }
 }

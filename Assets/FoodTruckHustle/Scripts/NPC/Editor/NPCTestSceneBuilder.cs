@@ -120,6 +120,12 @@ namespace FoodTruckHustle.EditorTools
         static GameObject BuildMainCanvasPrefab()
         {
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Color ink = new Color(0.23f, 0.14f, 0.08f, 1f);
+            Color paper = new Color(1f, 0.96f, 0.90f, 1f);
+            Color wood = new Color(0.35f, 0.21f, 0.12f, 1f);
+            Color gochujang = new Color(0.85f, 0.22f, 0.12f, 1f);
+            Color crispy = new Color(0.96f, 0.62f, 0.04f, 1f);
+            Color scallion = new Color(0.18f, 0.55f, 0.28f, 1f);
 
             var canvasGo = new GameObject("PF_MainCanvasUI");
             var canvas = canvasGo.AddComponent<Canvas>();
@@ -134,115 +140,173 @@ namespace FoodTruckHustle.EditorTools
             canvasGo.AddComponent<GraphicRaycaster>();
             var uiManager = canvasGo.AddComponent<UIManager>();
 
-            // --- HUD Panel ---
-            var hud = CreatePanel(canvasGo.transform, "HUD_Panel", Color.clear);
+            // --- HUD Panel (90% Safe Zone + Detached Corner Badges) ---
+            var hud = new GameObject("HUD_Panel", typeof(RectTransform));
+            hud.transform.SetParent(canvasGo.transform, false);
             Stretch(hud);
             var hudCtrl = hud.AddComponent<HUDController>();
 
-            var topBar = CreatePanel(hud.transform, "TopBar", new Color(0.06f, 0.09f, 0.14f, 0.82f));
-            AnchorRect(topBar, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(-24f, 76f));
+            var safeZone = new GameObject("SafeZone", typeof(RectTransform));
+            safeZone.transform.SetParent(hud.transform, false);
+            var szRt = safeZone.GetComponent<RectTransform>();
+            szRt.anchorMin = new Vector2(0.03f, 0.03f);
+            szRt.anchorMax = new Vector2(0.97f, 0.97f);
+            szRt.offsetMin = Vector2.zero;
+            szRt.offsetMax = Vector2.zero;
 
-            var moneyIcon = CreateIcon(topBar.transform, "CoinIcon", "UI_Icon_Coin.png", new Vector2(0f, 0.5f), new Vector2(28f, 0f), new Vector2(36f, 36f));
-            var moneyText = CreateText(topBar.transform, "MoneyText", "$200", font, 30, TextAnchor.MiddleLeft, new Color(0.45f, 0.96f, 0.56f));
+            // Top-Left: Detached Cash Tag + Wooden Clock/Phase Sign
+            var cashCard = CreatePanel(safeZone.transform, "CashTag", Color.white);
+            AnchorRect(cashCard, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(210f, 68f));
+            CreateIcon(cashCard.transform, "CoinIcon", "UI_Icon_Coin.png", new Vector2(0f, 0.5f), new Vector2(36f, 2f), new Vector2(40f, 40f));
+            var moneyText = CreateText(cashCard.transform, "MoneyText", "$200", font, 30, TextAnchor.MiddleLeft, scallion);
             moneyText.fontStyle = FontStyle.Bold;
-            AnchorRect(moneyText.gameObject, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(68f, 0f), new Vector2(200f, 0f));
+            AnchorRect(moneyText.gameObject, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(68f, 2f), new Vector2(-76f, 0f));
 
-            CreateIcon(topBar.transform, "ClockIcon", "UI_Icon_Clock.png", new Vector2(0.5f, 0.5f), new Vector2(-130f, 12f), new Vector2(28f, 28f));
-            var clockText = CreateText(topBar.transform, "ClockText", "Hari 1  •  11:00", font, 24, TextAnchor.MiddleCenter, Color.white);
+            var clockSign = CreateSpritePanel(safeZone.transform, "ClockSign", "UI_WoodBadge.png", Color.white);
+            AnchorRect(clockSign, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(224f, 0f), new Vector2(280f, 68f));
+            CreateIcon(clockSign.transform, "ClockIcon", "UI_Icon_Clock.png", new Vector2(0f, 0.5f), new Vector2(34f, 2f), new Vector2(34f, 34f));
+            var clockText = CreateText(clockSign.transform, "ClockText", "HARI 1 • 11:00", font, 20, TextAnchor.MiddleLeft, paper);
             clockText.fontStyle = FontStyle.Bold;
-            AnchorRect(clockText.gameObject, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(10f, 12f), new Vector2(320f, 34f));
+            AnchorRect(clockText.gameObject, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(62f, -2f), new Vector2(-70f, 0f));
+            var phaseText = CreateText(clockSign.transform, "PhaseText", "BUKA", font, 15, TextAnchor.MiddleLeft, new Color(0.99f, 0.83f, 0.30f));
+            phaseText.fontStyle = FontStyle.Bold;
+            AnchorRect(phaseText.gameObject, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(62f, 4f), new Vector2(-70f, 0f));
 
-            var phaseText = CreateText(topBar.transform, "PhaseText", "PREP", font, 17, TextAnchor.MiddleCenter, new Color(0.99f, 0.78f, 0.35f));
-            AnchorRect(phaseText.gameObject, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -18f), new Vector2(460f, 26f));
-
-            CreateIcon(topBar.transform, "HygieneIcon", "UI_Icon_Hygiene.png", new Vector2(1f, 0.5f), new Vector2(-276f, 10f), new Vector2(26f, 26f));
-            var hygBg = CreatePanel(topBar.transform, "HygieneBarBG", new Color(0.2f, 0.24f, 0.3f, 0.9f));
-            AnchorRect(hygBg, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-24f, 10f), new Vector2(240f, 22f));
-            var hygFill = CreateFilledImage(hygBg.transform, "HygieneFill", new Color(0.18f, 0.78f, 0.35f));
-            var hygText = CreateText(hygBg.transform, "HygieneText", "Hygiene 100%", font, 15, TextAnchor.MiddleCenter, Color.white);
+            // Top-Right: Detached Hygiene Meter + Truck Cleanliness Tag
+            var hygCard = CreatePanel(safeZone.transform, "HygieneCard", Color.white);
+            AnchorRect(hygCard, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, 0f), new Vector2(290f, 64f));
+            CreateIcon(hygCard.transform, "HygieneIcon", "UI_Icon_Hygiene.png", new Vector2(0f, 0.5f), new Vector2(32f, 2f), new Vector2(34f, 34f));
+            var hygBg = CreatePanel(hygCard.transform, "HygieneBarBG", new Color(0.85f, 0.76f, 0.65f, 1f));
+            AnchorRect(hygBg, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(22f, 2f), new Vector2(-78f, 30f));
+            var hygFill = CreateFilledImage(hygBg.transform, "HygieneFill", scallion);
+            var hygText = CreateText(hygBg.transform, "HygieneText", "✓ 100%", font, 16, TextAnchor.MiddleCenter, Color.white);
             hygText.fontStyle = FontStyle.Bold;
             Stretch(hygText.gameObject);
 
-            CreateIcon(topBar.transform, "TruckIcon", "UI_Icon_Truck.png", new Vector2(1f, 0.5f), new Vector2(-150f, -18f), new Vector2(22f, 22f));
-            var truckText = CreateText(topBar.transform, "TruckStatusText", "Truk: Kusam", font, 16, TextAnchor.MiddleRight, new Color(0.98f, 0.76f, 0.42f));
-            AnchorRect(truckText.gameObject, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-24f, -18f), new Vector2(180f, 24f));
+            var truckSign = CreateSpritePanel(safeZone.transform, "TruckSign", "UI_WoodBadge.png", Color.white);
+            AnchorRect(truckSign, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, -72f), new Vector2(210f, 38f));
+            CreateIcon(truckSign.transform, "TruckIcon", "UI_Icon_Truck.png", new Vector2(0f, 0.5f), new Vector2(24f, 1f), new Vector2(24f, 24f));
+            var truckText = CreateText(truckSign.transform, "TruckStatusText", "TRUK: ! KUSAM", font, 15, TextAnchor.MiddleLeft, new Color(0.99f, 0.83f, 0.30f));
+            truckText.fontStyle = FontStyle.Bold;
+            AnchorRect(truckText.gameObject, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(44f, 1f), new Vector2(-50f, 0f));
 
-            // Crosshair Ring + Prompt
-            var crosshair = CreateIcon(hud.transform, "Crosshair", "UI_CrosshairRing.png", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24f, 24f));
+            // Hanging Kitchen Order Ticket (Top-Right below Truck Tag)
+            var orderCard = CreatePanel(safeZone.transform, "ActiveOrderTicket", Color.white);
+            AnchorRect(orderCard, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, -124f), new Vector2(320f, 128f));
+            CreateIcon(orderCard.transform, "ChickenIcon", "UI_Icon_ChickenBox.png", new Vector2(0f, 0.5f), new Vector2(44f, 10f), new Vector2(54f, 54f));
+            var orderTitle = CreateText(orderCard.transform, "OrderTitle", "Box Combo", font, 22, TextAnchor.MiddleLeft, ink);
+            orderTitle.fontStyle = FontStyle.Bold;
+            AnchorRect(orderTitle.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(82f, -18f), new Vector2(-96f, 32f));
+            var orderSub = CreateText(orderCard.transform, "OrderSub", "ORD-001 • $25 • 60d", font, 16, TextAnchor.MiddleLeft, wood);
+            AnchorRect(orderSub.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(82f, -50f), new Vector2(-96f, 26f));
+            var patBg = CreatePanel(orderCard.transform, "PatienceBG", new Color(0.85f, 0.76f, 0.65f, 1f));
+            AnchorRect(patBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(-32f, 20f));
+            var patFill = CreateFilledImage(patBg.transform, "PatienceFill", scallion);
 
-            var promptBox = CreatePanel(hud.transform, "PromptBox", new Color(0.06f, 0.09f, 0.14f, 0.85f));
-            AnchorRect(promptBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -54f), new Vector2(480f, 44f));
-            var promptText = CreateText(promptBox.transform, "PromptText", "", font, 20, TextAnchor.MiddleCenter, Color.white);
+            // Center Crosshair Ring + High-Contrast Kraft Prompt
+            CreateIcon(safeZone.transform, "Crosshair", "UI_CrosshairRing.png", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(28f, 28f));
+            var promptBox = CreatePanel(safeZone.transform, "PromptBox", Color.white);
+            AnchorRect(promptBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -64f), new Vector2(460f, 52f));
+            var promptText = CreateText(promptBox.transform, "PromptText", "", font, 20, TextAnchor.MiddleCenter, ink);
+            promptText.fontStyle = FontStyle.Bold;
             Stretch(promptText.gameObject);
+            var holdBg = CreatePanel(promptBox.transform, "HoldBar", new Color(0.85f, 0.76f, 0.65f, 1f));
+            AnchorRect(holdBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(-16f, 8f));
+            var holdFill = CreateFilledImage(holdBg.transform, "HoldFill", gochujang);
 
-            var holdBg = CreatePanel(promptBox.transform, "HoldBar", new Color(0.2f, 0.2f, 0.25f, 0.8f));
-            AnchorRect(holdBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 0f), new Vector2(0f, 6f));
-            var holdFill = CreateFilledImage(holdBg.transform, "HoldFill", new Color(0.95f, 0.55f, 0.15f));
-
-            // Active Order Card (top-right under top bar)
-            var orderCard = CreatePanel(hud.transform, "ActiveOrderCard", new Color(0.08f, 0.12f, 0.20f, 0.88f));
-            AnchorRect(orderCard, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -104f), new Vector2(360f, 108f));
-            var orderTitle = CreateText(orderCard.transform, "OrderTitle", "Pesanan: Box Combo", font, 22, TextAnchor.MiddleLeft, new Color(1f, 0.88f, 0.45f));
-            AnchorRect(orderTitle.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(-28f, 32f));
-            var orderSub = CreateText(orderCard.transform, "OrderSub", "ORD-001 • $25 • Sisa 60d", font, 16, TextAnchor.MiddleLeft, Color.white);
-            AnchorRect(orderSub.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -46f), new Vector2(-28f, 26f));
-            var patBg = CreatePanel(orderCard.transform, "PatienceBG", new Color(0.2f, 0.24f, 0.3f, 0.9f));
-            AnchorRect(patBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(-28f, 16f));
-            var patFill = CreateFilledImage(patBg.transform, "PatienceFill", new Color(0.22f, 0.80f, 0.42f));
-
-            // Feedback Toast (bottom-center)
-            var fbBox = CreatePanel(hud.transform, "FeedbackToast", new Color(0.08f, 0.11f, 0.16f, 0.88f));
-            AnchorRect(fbBox, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(640f, 44f));
-            var fbText = CreateText(fbBox.transform, "FeedbackText", "", font, 20, TextAnchor.MiddleCenter, new Color(1f, 0.95f, 0.78f));
+            // Bottom-Center Feedback & Visual Sound Cue Toast
+            var fbBox = CreateSpritePanel(safeZone.transform, "FeedbackToast", "UI_WoodBadge.png", Color.white);
+            AnchorRect(fbBox, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(640f, 48f));
+            var fbText = CreateText(fbBox.transform, "FeedbackText", "", font, 19, TextAnchor.MiddleCenter, paper);
+            fbText.fontStyle = FontStyle.Bold;
             Stretch(fbText.gameObject);
 
-            hudCtrl.Configure(moneyText, clockText, phaseText, hygText, hygFill, truckText,
+            hudCtrl.Configure(szRt, moneyText, clockText, phaseText, hygText, hygFill, truckText,
                 promptBox, promptText, holdFill, orderCard, orderTitle, orderSub, patFill, fbBox, fbText);
 
-            // --- Main Menu Panel ---
-            var mainMenu = CreatePanel(canvasGo.transform, "MainMenu_Panel", new Color(0.05f, 0.08f, 0.14f, 0.94f));
+            // --- Main Menu Panel (Food-Truck Signboard) ---
+            var mainMenu = new GameObject("MainMenu_Panel", typeof(RectTransform), typeof(Image));
+            mainMenu.transform.SetParent(canvasGo.transform, false);
             Stretch(mainMenu);
+            mainMenu.GetComponent<Image>().color = new Color(0.18f, 0.10f, 0.06f, 0.72f);
             var mmCtrl = mainMenu.AddComponent<MainMenuUI>();
 
-            var mmTitle = CreateText(mainMenu.transform, "Title", "FOOD TRUCK HUSTLE\nKorean Fried Chicken", font, 52, TextAnchor.MiddleCenter, new Color(1f, 0.72f, 0.28f));
-            AnchorRect(mmTitle.gameObject, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 180f), new Vector2(820f, 140f));
+            var mmCard = CreatePanel(mainMenu.transform, "MenuBoard", Color.white);
+            AnchorRect(mmCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(540f, 560f));
+            var mmAwning = CreateSpritePanel(mmCard.transform, "Awning", "UI_AwningStripe.png", Color.white);
+            AnchorRect(mmAwning, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(-8f, 38f));
 
-            var playBtn = CreateButton(mainMenu.transform, "PlayButton", "MULAI BERMAIN", font, new Color(0.90f, 0.36f, 0.10f), new Vector2(0f, 30f));
-            var settingsBtn = CreateButton(mainMenu.transform, "SettingsButton", "PENGATURAN", font, new Color(0.20f, 0.32f, 0.48f), new Vector2(0f, -45f));
-            var quitBtn = CreateButton(mainMenu.transform, "QuitButton", "KELUAR", font, new Color(0.32f, 0.22f, 0.24f), new Vector2(0f, -120f));
+            var mmTitle = CreateText(mmCard.transform, "Title", "FOOD TRUCK HUSTLE!\nKorean Fried Chicken", font, 36, TextAnchor.MiddleCenter, ink);
+            mmTitle.fontStyle = FontStyle.Bold;
+            AnchorRect(mmTitle.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -60f), new Vector2(480f, 110f));
 
-            var settingsSub = CreatePanel(mainMenu.transform, "SettingsSubPanel", new Color(0.10f, 0.14f, 0.22f, 0.96f));
-            AnchorRect(settingsSub, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -220f), new Vector2(360f, 90f));
-            var volLabel = CreateText(settingsSub.transform, "VolumeLabel", "Master Volume", font, 18, TextAnchor.MiddleCenter, Color.white);
-            AnchorRect(volLabel.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(300f, 26f));
-            var mmVolSlider = CreateSlider(settingsSub.transform, "VolumeSlider", new Vector2(0f, -18f));
-            mmCtrl.Configure(playBtn, settingsBtn, quitBtn, settingsSub, mmVolSlider);
+            var playBtn = CreateButton(mmCard.transform, "PlayButton", "MULAI JUALAN", font, gochujang, new Vector2(0f, 20f));
+            var settingsBtn = CreateButton(mmCard.transform, "SettingsButton", "PENGATURAN & AKSESIBILITAS", font, crispy, new Vector2(0f, -55f), new Vector2(360f, 54f), ink);
+            var quitBtn = CreateButton(mmCard.transform, "QuitButton", "KELUAR", font, wood, new Vector2(0f, -130f));
 
-            // --- Pause Menu Panel ---
-            var pausePanel = CreatePanel(canvasGo.transform, "PauseMenu_Panel", new Color(0.04f, 0.06f, 0.10f, 0.85f));
+            var settingsSub = CreatePanel(mmCard.transform, "SettingsSubPanel", new Color(0.95f, 0.90f, 0.80f, 1f));
+            AnchorRect(settingsSub, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(460f, 92f));
+            var volLabel = CreateText(settingsSub.transform, "VolumeLabel", "Master Volume", font, 16, TextAnchor.MiddleLeft, ink);
+            volLabel.fontStyle = FontStyle.Bold;
+            AnchorRect(volLabel.gameObject, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(20f, 18f), new Vector2(160f, 26f));
+            var mmVolSlider = CreateSlider(settingsSub.transform, "VolumeSlider", new Vector2(80f, 18f));
+            var cbToggle = CreateToggle(settingsSub.transform, "ColorblindToggle", "Mode Buta Warna (Biru/Oranye)", font, ink, new Vector2(0f, -20f));
+            mmCtrl.Configure(playBtn, settingsBtn, quitBtn, settingsSub, mmVolSlider, null, cbToggle);
+
+            // --- Pause Menu Panel + Confirmation Dialog ---
+            var pausePanel = new GameObject("PauseMenu_Panel", typeof(RectTransform), typeof(Image));
+            pausePanel.transform.SetParent(canvasGo.transform, false);
             Stretch(pausePanel);
+            pausePanel.GetComponent<Image>().color = new Color(0.14f, 0.08f, 0.05f, 0.72f);
             var pauseCtrl = pausePanel.AddComponent<PauseMenuUI>();
-            var pTitle = CreateText(pausePanel.transform, "PauseTitle", "GAME DIJEDA", font, 44, TextAnchor.MiddleCenter, Color.white);
-            AnchorRect(pTitle.gameObject, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 160f), new Vector2(520f, 70f));
-            var resumeBtn = CreateButton(pausePanel.transform, "ResumeButton", "LANJUTKAN", font, new Color(0.18f, 0.65f, 0.34f), new Vector2(0f, 50f));
-            var restartBtn = CreateButton(pausePanel.transform, "RestartButton", "ULANG HARI INI", font, new Color(0.20f, 0.36f, 0.55f), new Vector2(0f, -25f));
-            var pMainBtn = CreateButton(pausePanel.transform, "MainMenuButton", "MAIN MENU", font, new Color(0.42f, 0.22f, 0.24f), new Vector2(0f, -100f));
-            var pVolSlider = CreateSlider(pausePanel.transform, "PauseVolumeSlider", new Vector2(0f, -175f));
-            pauseCtrl.Configure(resumeBtn, restartBtn, pMainBtn, pVolSlider);
 
-            // --- Daily Recap Panel ---
-            var recapPanel = CreatePanel(canvasGo.transform, "DailyRecap_Panel", new Color(0.05f, 0.08f, 0.14f, 0.94f));
+            var pCard = CreatePanel(pausePanel.transform, "PauseBoard", Color.white);
+            AnchorRect(pCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(480f, 460f));
+            var pAwning = CreateSpritePanel(pCard.transform, "Awning", "UI_AwningStripe.png", Color.white);
+            AnchorRect(pAwning, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(-8f, 34f));
+
+            var pTitle = CreateText(pCard.transform, "PauseTitle", "TUTUP SEBENTAR", font, 32, TextAnchor.MiddleCenter, ink);
+            pTitle.fontStyle = FontStyle.Bold;
+            AnchorRect(pTitle.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(400f, 48f));
+            var resumeBtn = CreateButton(pCard.transform, "ResumeButton", "LANJUT MASAK", font, scallion, new Vector2(0f, 65f));
+            var restartBtn = CreateButton(pCard.transform, "RestartButton", "ULANG HARI INI", font, crispy, new Vector2(0f, -5f), null, ink);
+            var pMainBtn = CreateButton(pCard.transform, "MainMenuButton", "MAIN MENU", font, gochujang, new Vector2(0f, -75f));
+            var pVolSlider = CreateSlider(pCard.transform, "PauseVolumeSlider", new Vector2(0f, -145f));
+            var pCbToggle = CreateToggle(pCard.transform, "PauseColorblindToggle", "Mode Buta Warna", font, ink, new Vector2(0f, -185f));
+
+            var confirmBox = CreatePanel(pausePanel.transform, "ConfirmQuitDialog", Color.white);
+            AnchorRect(confirmBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(420f, 200f));
+            var cText = CreateText(confirmBox.transform, "ConfirmText", "Kembali ke Main Menu?\nProgres hari ini belum disimpan.", font, 19, TextAnchor.MiddleCenter, ink);
+            cText.fontStyle = FontStyle.Bold;
+            AnchorRect(cText.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(360f, 70f));
+            var cYes = CreateButton(confirmBox.transform, "ConfirmYes", "YA, KELUAR", font, gochujang, new Vector2(-95f, -50f), new Vector2(165f, 48f));
+            var cNo = CreateButton(confirmBox.transform, "ConfirmNo", "BATAL", font, scallion, new Vector2(95f, -50f), new Vector2(165f, 48f));
+            pauseCtrl.Configure(resumeBtn, restartBtn, pMainBtn, pVolSlider, pCbToggle, confirmBox, cYes, cNo);
+
+            // --- Daily Recap Panel (Thermal Receipt + Tilted Grade Stamp) ---
+            var recapPanel = new GameObject("DailyRecap_Panel", typeof(RectTransform), typeof(Image));
+            recapPanel.transform.SetParent(canvasGo.transform, false);
             Stretch(recapPanel);
+            recapPanel.GetComponent<Image>().color = new Color(0.14f, 0.08f, 0.05f, 0.78f);
             var recapCtrl = recapPanel.AddComponent<DailyRecapUI>();
-            var rCard = CreatePanel(recapPanel.transform, "RecapCard", new Color(0.10f, 0.15f, 0.24f, 0.98f));
-            AnchorRect(rCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(680f, 520f));
-            var rTitle = CreateText(rCard.transform, "RecapTitle", "REKAP HARI KE-1", font, 36, TextAnchor.MiddleCenter, new Color(1f, 0.78f, 0.32f));
-            AnchorRect(rTitle.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(600f, 50f));
-            var rSummary = CreateText(rCard.transform, "RecapSummary", "...", font, 22, TextAnchor.UpperLeft, Color.white);
-            AnchorRect(rSummary.gameObject, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 15f), new Vector2(580f, 270f));
-            var nextDayBtn = CreateButton(rCard.transform, "NextDayButton", "HARI BERIKUTNYA", font, new Color(0.90f, 0.36f, 0.10f), new Vector2(-135f, -190f), new Vector2(240f, 56f));
-            var rMenuBtn = CreateButton(rCard.transform, "RecapMainMenuButton", "MAIN MENU", font, new Color(0.25f, 0.32f, 0.42f), new Vector2(135f, -190f), new Vector2(240f, 56f));
-            recapCtrl.Configure(rTitle, rSummary, nextDayBtn, rMenuBtn);
+
+            var rCard = CreatePanel(recapPanel.transform, "RecapReceipt", Color.white);
+            AnchorRect(rCard, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640f, 540f));
+            var rTitle = CreateText(rCard.transform, "RecapTitle", "REKAP HARI KE-1", font, 34, TextAnchor.MiddleLeft, ink);
+            rTitle.fontStyle = FontStyle.Bold;
+            AnchorRect(rTitle.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(32f, -26f), new Vector2(-180f, 48f));
+
+            var stamp = CreateIcon(rCard.transform, "GradeStamp", "UI_BadgeCircle.png", new Vector2(1f, 1f), new Vector2(-78f, -72f), new Vector2(104f, 104f));
+            stamp.transform.localRotation = Quaternion.Euler(0f, 0f, -12f);
+            var stampText = CreateText(stamp.transform, "GradeText", "GRADE\nA", font, 22, TextAnchor.MiddleCenter, gochujang);
+            stampText.fontStyle = FontStyle.Bold;
+            Stretch(stampText.gameObject);
+
+            var rSummary = CreateText(rCard.transform, "RecapSummary", "...", font, 21, TextAnchor.UpperLeft, ink);
+            AnchorRect(rSummary.gameObject, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(560f, 270f));
+            var nextDayBtn = CreateButton(rCard.transform, "NextDayButton", "HARI BERIKUTNYA", font, gochujang, new Vector2(-135f, -195f), new Vector2(245f, 56f));
+            var rMenuBtn = CreateButton(rCard.transform, "RecapMainMenuButton", "MAIN MENU", font, crispy, new Vector2(135f, -195f), new Vector2(245f, 56f), ink);
+            recapCtrl.Configure(rTitle, rSummary, nextDayBtn, rMenuBtn, stampText);
 
             uiManager.Configure(mainMenu, hud, pausePanel, recapPanel, recapCtrl);
 
@@ -472,18 +536,55 @@ namespace FoodTruckHustle.EditorTools
             return txt;
         }
 
-        static Button CreateButton(Transform parent, string name, string label, Font font, Color bg, Vector2 pos, Vector2? size = null)
+        static GameObject CreateSpritePanel(Transform parent, string name, string spriteFile, Color color)
         {
-            var go = CreatePanel(parent, name, bg);
-            AnchorRect(go, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size ?? new Vector2(300f, 56f));
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            var sp = UIGraphicGenerator.Load(spriteFile);
+            if (sp != null)
+            {
+                img.sprite = sp;
+                img.type = sp.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            }
+            img.color = color;
+            return go;
+        }
+
+        static Button CreateButton(Transform parent, string name, string label, Font font, Color bg, Vector2 pos, Vector2? size = null, Color? textColor = null)
+        {
+            var go = CreateSpritePanel(parent, name, "UI_ButtonBevel.png", bg);
+            AnchorRect(go, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size ?? new Vector2(300f, 54f));
             var shadow = go.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.45f);
+            shadow.effectColor = new Color(0.15f, 0.08f, 0.04f, 0.65f);
             shadow.effectDistance = new Vector2(0f, -4f);
             var btn = go.AddComponent<Button>();
-            var txt = CreateText(go.transform, "Label", label, font, 22, TextAnchor.MiddleCenter, Color.white);
+            var txt = CreateText(go.transform, "Label", label, font, 20, TextAnchor.MiddleCenter, textColor ?? Color.white);
             txt.fontStyle = FontStyle.Bold;
             Stretch(txt.gameObject);
             return btn;
+        }
+
+        static Toggle CreateToggle(Transform parent, string name, string label, Font font, Color textColor, Vector2 pos)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Toggle));
+            go.transform.SetParent(parent, false);
+            AnchorRect(go, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(340f, 30f));
+
+            var bg = CreatePanel(go.transform, "Box", Color.white);
+            AnchorRect(bg, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(26f, 26f));
+            var check = CreatePanel(bg.transform, "Checkmark", new Color(0.18f, 0.55f, 0.28f, 1f));
+            AnchorRect(check, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(14f, 14f));
+
+            var txt = CreateText(go.transform, "Label", label, font, 16, TextAnchor.MiddleLeft, textColor);
+            txt.fontStyle = FontStyle.Bold;
+            AnchorRect(txt.gameObject, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(36f, 0f), new Vector2(-36f, 0f));
+
+            var toggle = go.GetComponent<Toggle>();
+            toggle.targetGraphic = bg.GetComponent<Image>();
+            toggle.graphic = check.GetComponent<Image>();
+            toggle.isOn = false;
+            return toggle;
         }
 
         static Slider CreateSlider(Transform parent, string name, Vector2 pos)
