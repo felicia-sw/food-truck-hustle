@@ -3,6 +3,8 @@
 
 # Unity YAML / text assets (use UnityYAMLMerge when configured)
 *.unity text eol=lf merge=unityyamlmerge
+Assets/FoodTruckHustle/Scenes/Test_FullGame.unity binary
+Assets/FoodTruckHustle/Scenes/Test_NPC.unity binary
 *.prefab text eol=lf merge=unityyamlmerge
 *.asset text eol=lf merge=unityyamlmerge
 *.mat text eol=lf merge=unityyamlmerge
