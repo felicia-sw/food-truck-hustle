@@ -72,6 +72,9 @@ namespace FoodTruckHustle.EditorTools
             navSurface.collectObjects = CollectObjects.All;
             navSurface.BuildNavMesh();
 
+            // 3b. Add panoramic PNG exterior street backdrop + asphalt & sidewalk world textures.
+            ExteriorBackdropBuilder.BuildInCurrentScene();
+
             // 4. QueueManager & CustomerSpawner outside the serving window (z = -1.25).
             var queueRoot = new GameObject("NPC_QueueSystem");
             var qm = queueRoot.AddComponent<QueueManager>();
