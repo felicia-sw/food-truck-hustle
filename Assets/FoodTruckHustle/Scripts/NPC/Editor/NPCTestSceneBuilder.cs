@@ -402,7 +402,54 @@ namespace FoodTruckHustle.EditorTools
             recapCtrl.Configure(rTitle, rSummary, nextDayBtn, rMenuBtn, stampText,
                 rCard.GetComponent<RectTransform>(), stamp.GetComponent<RectTransform>(), locCtrl);
 
-            uiManager.Configure(mainMenu, hud, pausePanel, recapPanel, recapCtrl, locPanel);
+            // --- Day Failed Storytelling Panel (Minimalist Text-Only Narrative Screen) ---
+            var failPanel = new GameObject("DayFailedStory_Panel", typeof(RectTransform), typeof(Image));
+            failPanel.transform.SetParent(canvasGo.transform, false);
+            Stretch(failPanel);
+            failPanel.GetComponent<Image>().color = new Color(0.07f, 0.04f, 0.03f, 0.96f);
+            failPanel.SetActive(false);
+            var failCtrl = failPanel.AddComponent<DayFailedStoryUI>();
+
+            var storyColumn = new GameObject("StoryColumn", typeof(RectTransform));
+            storyColumn.transform.SetParent(failPanel.transform, false);
+            AnchorRect(storyColumn, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860f, 560f));
+
+            var failChapter = CreateText(storyColumn.transform, "ChapterLabel", "HARI KE-1  •  CATATAN MALAM", font, 16, TextAnchor.MiddleCenter, crispy);
+            failChapter.fontStyle = FontStyle.Bold;
+            AnchorRect(failChapter.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(820f, 28f));
+
+            var failHeadline = CreateText(storyColumn.transform, "StoryHeadline", "Roda Truk Terhenti Malam Ini", font, 38, TextAnchor.MiddleCenter, paper);
+            failHeadline.fontStyle = FontStyle.Bold;
+            AnchorRect(failHeadline.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -48f), new Vector2(820f, 54f));
+
+            var topRule = new GameObject("TopDivider", typeof(RectTransform), typeof(Image));
+            topRule.transform.SetParent(storyColumn.transform, false);
+            topRule.GetComponent<Image>().color = new Color(0.85f, 0.58f, 0.25f, 0.45f);
+            AnchorRect(topRule, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -112f), new Vector2(220f, 2f));
+
+            var failStoryBody = CreateText(storyColumn.transform, "StoryBody", "", font, 21, TextAnchor.UpperCenter, new Color(0.96f, 0.92f, 0.84f, 1f));
+            failStoryBody.lineSpacing = 1.35f;
+            failStoryBody.horizontalOverflow = HorizontalWrapMode.Wrap;
+            failStoryBody.verticalOverflow = VerticalWrapMode.Overflow;
+            AnchorRect(failStoryBody.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -138f), new Vector2(800f, 270f));
+
+            var bottomRule = new GameObject("BottomDivider", typeof(RectTransform), typeof(Image));
+            bottomRule.transform.SetParent(storyColumn.transform, false);
+            bottomRule.GetComponent<Image>().color = new Color(0.96f, 0.92f, 0.84f, 0.18f);
+            AnchorRect(bottomRule, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 128f), new Vector2(720f, 1f));
+
+            var failStats = CreateText(storyColumn.transform, "StatsFootnote", "Pesanan Gagal: 0   •   Margin Hari Ini: $0   •   Hygiene Akhir: 0%", font, 15, TextAnchor.MiddleCenter, new Color(0.85f, 0.72f, 0.56f, 0.88f));
+            AnchorRect(failStats.gameObject, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 92f), new Vector2(820f, 28f));
+
+            var failSkipHint = CreateText(storyColumn.transform, "SkipHint", "[Klik / Spasi] Lanjutkan teks...", font, 13, TextAnchor.MiddleCenter, new Color(0.80f, 0.74f, 0.66f, 0.65f));
+            AnchorRect(failSkipHint.gameObject, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 66f), new Vector2(400f, 22f));
+
+            var retryDayBtn = CreateButton(storyColumn.transform, "RetryDayButton", "ULANGI HARI INI", font, gochujang, new Vector2(-130f, -252f), new Vector2(230f, 52f));
+            var failMenuBtn = CreateButton(storyColumn.transform, "FailMainMenuButton", "KEMBALI KE MENU", font, new Color(0.32f, 0.22f, 0.16f, 1f), new Vector2(130f, -252f), new Vector2(230f, 52f));
+
+            failCtrl.Configure(failChapter, failHeadline, failStoryBody, failStats, failSkipHint, retryDayBtn, failMenuBtn);
+
+            uiManager.Configure(mainMenu, hud, pausePanel, recapPanel, recapCtrl, locPanel, failPanel, failCtrl);
 
             var prefab = SavePrefab(canvasGo, PrefabDir + "PF_MainCanvasUI.prefab");
             Object.DestroyImmediate(canvasGo);

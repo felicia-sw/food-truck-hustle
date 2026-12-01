@@ -219,6 +219,7 @@ namespace FoodTruckHustle
                     GameState.Prep => "PERSIAPAN • BUKA SHUTTER",
                     GameState.Open => "● BUKA",
                     GameState.Paused => "DIJEDA",
+                    GameState.DayFailed => "HARI GAGAL",
                     _ => state.ToString().ToUpperInvariant()
                 };
             }

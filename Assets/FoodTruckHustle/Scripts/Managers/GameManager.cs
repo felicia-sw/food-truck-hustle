@@ -4,6 +4,15 @@ using UnityEngine.InputSystem;
 
 namespace FoodTruckHustle
 {
+    [Flags]
+    public enum DayFailReason
+    {
+        None = 0,
+        TooManyFailedOrders = 1 << 0,
+        NegativeMargin = 1 << 1,
+        LowHygiene = 1 << 2
+    }
+
     [Serializable]
     public struct DailyRecapData
     {
@@ -17,10 +26,12 @@ namespace FoodTruckHustle
         public int customersLost;
         public float finalHygiene;
         public string hygieneGrade;
+        public bool dayFailed;
+        public DayFailReason failReasons;
     }
 
     /// <summary>
-    /// Top-level game state machine (MainMenu -> Prep -> Open -> DayEnd, plus Paused).
+    /// Top-level game state machine (MainMenu -> Prep -> Open -> DayEnd / DayFailed, plus Paused).
     /// Coordinates KitchenOpenings, DayNightCycle, EconomyManager, HygieneManager, and UI.
     /// </summary>
     public class GameManager : MonoBehaviour
@@ -30,6 +41,17 @@ namespace FoodTruckHustle
         [Header("Startup")]
         [SerializeField] GameState initialState = GameState.MainMenu;
         [SerializeField] bool lockCursorDuringPlay = true;
+
+        [Header("Day Fail Conditions (Storytelling)")]
+        [SerializeField] bool enableDayFailState = true;
+        [Tooltip("Gagal jika jumlah pesanan gagal lebih banyak daripada pesanan berhasil.")]
+        [SerializeField] bool failWhenMoreOrdersFailed = true;
+        [Tooltip("Gagal jika margin / laba bersih hari ini rugi (netProfit < 0).")]
+        [SerializeField] bool failWhenMarginNegative = true;
+        [Tooltip("Gagal jika skor hygiene akhir hari berada di bawah batas ini.")]
+        [SerializeField, Range(0f, 100f)] float minHygieneToPass = 50f;
+        [Tooltip("Jika aktif, ketiga syarat harus terpenuhi sekaligus. Jika nonaktif, salah satu saja sudah memicu state gagal.")]
+        [SerializeField] bool requireAllFailConditions = false;
 
         [Header("Optional Scene References (auto-found if null)")]
         [SerializeField] KitchenOpenings kitchenOpenings;
@@ -153,7 +175,7 @@ namespace FoodTruckHustle
 
         public void EndDay()
         {
-            if (CurrentState == GameState.DayEnd) return;
+            if (CurrentState == GameState.DayEnd || CurrentState == GameState.DayFailed) return;
 
             if (kitchenOpenings != null && kitchenOpenings.IsOpenForBusiness)
                 kitchenOpenings.CloseForBusiness();
@@ -164,7 +186,7 @@ namespace FoodTruckHustle
             var econ = EconomyManager.Instance;
             var hyg = HygieneManager.Instance;
 
-            LastRecap = new DailyRecapData
+            var recap = new DailyRecapData
             {
                 dayNumber = CurrentDay,
                 totalRevenue = econ != null ? econ.DailyIncome : 0,
@@ -178,8 +200,88 @@ namespace FoodTruckHustle
                 hygieneGrade = hyg != null ? hyg.GetGrade() : "A"
             };
 
-            GameEvents.RaisePlaySfx("day_end");
-            SetState(GameState.DayEnd);
+            recap.failReasons = EvaluateDayFail(recap);
+            recap.dayFailed = enableDayFailState && recap.failReasons != DayFailReason.None;
+            LastRecap = recap;
+
+            if (recap.dayFailed)
+            {
+                GameEvents.RaisePlaySfx("fail");
+                SetState(GameState.DayFailed);
+            }
+            else
+            {
+                GameEvents.RaisePlaySfx("day_end");
+                SetState(GameState.DayEnd);
+            }
+        }
+
+        public DayFailReason EvaluateDayFail(DailyRecapData recap)
+        {
+            DayFailReason triggered = DayFailReason.None;
+            DayFailReason enabledMask = DayFailReason.None;
+
+            if (failWhenMoreOrdersFailed)
+            {
+                enabledMask |= DayFailReason.TooManyFailedOrders;
+                if (recap.customersLost > recap.customersServed)
+                    triggered |= DayFailReason.TooManyFailedOrders;
+            }
+
+            if (failWhenMarginNegative)
+            {
+                enabledMask |= DayFailReason.NegativeMargin;
+                if (recap.netProfit < 0)
+                    triggered |= DayFailReason.NegativeMargin;
+            }
+
+            if (minHygieneToPass > 0f)
+            {
+                enabledMask |= DayFailReason.LowHygiene;
+                if (recap.finalHygiene < minHygieneToPass)
+                    triggered |= DayFailReason.LowHygiene;
+            }
+
+            if (requireAllFailConditions)
+                return (enabledMask != DayFailReason.None && triggered == enabledMask) ? triggered : DayFailReason.None;
+
+            return triggered;
+        }
+
+        [ContextMenu("Test Trigger Day Fail (Storytelling)")]
+        void DebugTriggerDayFail()
+        {
+            TriggerDayFailForTesting(DayFailReason.TooManyFailedOrders | DayFailReason.NegativeMargin | DayFailReason.LowHygiene);
+        }
+
+        public void TriggerDayFailForTesting(DayFailReason simulatedReasons)
+        {
+            if (kitchenOpenings != null && kitchenOpenings.IsOpenForBusiness)
+                kitchenOpenings.CloseForBusiness();
+            if (dayNightCycle != null)
+                dayNightCycle.Running = false;
+
+            var econ = EconomyManager.Instance;
+            var hyg = HygieneManager.Instance;
+
+            LastRecap = new DailyRecapData
+            {
+                dayNumber = CurrentDay,
+                totalRevenue = econ != null ? econ.DailyIncome : 15,
+                totalExpenses = econ != null ? Mathf.Max(econ.DailyExpenses, 42) : 42,
+                totalTips = econ != null ? econ.DailyTips : 0,
+                netProfit = (simulatedReasons & DayFailReason.NegativeMargin) != 0 ? -27 : (econ != null ? econ.DailyNetProfit : 0),
+                currentBalance = econ != null ? econ.Balance : 173,
+                customersServed = (simulatedReasons & DayFailReason.TooManyFailedOrders) != 0 ? 1 : CustomersServedToday,
+                customersLost = (simulatedReasons & DayFailReason.TooManyFailedOrders) != 0 ? 4 : CustomersLostToday,
+                finalHygiene = (simulatedReasons & DayFailReason.LowHygiene) != 0 ? 32f : (hyg != null ? hyg.HygieneScore : 100f),
+                hygieneGrade = (simulatedReasons & DayFailReason.LowHygiene) != 0 ? "D" : (hyg != null ? hyg.GetGrade() : "A"),
+                dayFailed = true,
+                failReasons = simulatedReasons
+            };
+
+            GameEvents.RaisePlaySfx("fail");
+            SetState(GameState.DayFailed);
         }
 
         public void StartNextDay()
@@ -203,6 +305,8 @@ namespace FoodTruckHustle
         public void RestartDay()
         {
             Time.timeScale = 1f;
+            if (CurrentState == GameState.DayFailed)
+                HygieneManager.Instance?.ResetFull();
             StartPrepPhase();
         }
 
