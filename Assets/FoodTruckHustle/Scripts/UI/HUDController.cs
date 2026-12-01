@@ -1,0 +1,371 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace FoodTruckHustle
+{
+    /// <summary>
+    /// Expressive cozy-cooking In-Game HUD:
+    /// - Top-Left: Wallet + floating +/-$ popup, Clock + Sun-to-Sunset shift progress bar, OPEN/PREP badge
+    /// - Top-Center: Hanging Kitchen Order Rail with recipe ingredients, price ribbon, and urgency pulse
+    /// - Top-Right: Hygiene meter with live S/A/B/C/D grade badge + Truck cleanliness bonus indicator
+    /// - Center: Crosshair ring + contextual [E] prompt + hold progress bar
+    /// - Bottom-Left: Subtle keycap shortcut hints | Bottom-Center: Feedback & visual audio cue toast
+    /// </summary>
+    public class HUDController : MonoBehaviour
+    {
+        public static HUDController Instance { get; private set; }
+
+        [Header("Safe Zone & Scaling")]
+        [SerializeField] RectTransform safeZoneRoot;
+
+        [Header("Top-Left (Cash, Popup & Shift Progress)")]
+        [SerializeField] Text moneyText;
+        [SerializeField] Text moneyDeltaText;
+        [SerializeField] Text clockText;
+        [SerializeField] Text phaseText;
+        [SerializeField] Image dayProgressFill;
+
+        [Header("Top-Right (Hygiene, Grade & Truck)")]
+        [SerializeField] Text hygieneText;
+        [SerializeField] Text hygieneGradeText;
+        [SerializeField] Image hygieneFill;
+        [SerializeField] Text truckStatusText;
+
+        [Header("Crosshair & Interaction")]
+        [SerializeField] Text promptText;
+        [SerializeField] GameObject promptContainer;
+        [SerializeField] Image holdProgressFill;
+
+        [Header("Top-Center Order Rail Ticket")]
+        [SerializeField] GameObject orderCardContainer;
+        [SerializeField] Text orderTitleText;
+        [SerializeField] Text orderSubText;
+        [SerializeField] Text orderRecipeHintText;
+        [SerializeField] Image orderPatienceFill;
+
+        [Header("Feedback & Audio Cue Toast")]
+        [SerializeField] GameObject feedbackContainer;
+        [SerializeField] Text feedbackText;
+
+        string currentClock = "11:00";
+        float lastHygieneScore = 100f;
+        int lastMoney = -1;
+        float moneyPopupTimer;
+        string activeFeedbackMsg;
+        float feedbackTimer;
+        bool colorblindMode;
+        float hudScale = 1f;
+
+        public bool ColorblindMode
+        {
+            get => colorblindMode;
+            set
+            {
+                colorblindMode = value;
+                HandleHygieneChanged(lastHygieneScore);
+            }
+        }
+
+        public float HudScale
+        {
+            get => hudScale;
+            set
+            {
+                hudScale = Mathf.Clamp(value, 0.75f, 1.25f);
+                if (safeZoneRoot != null)
+                    safeZoneRoot.localScale = Vector3.one * hudScale;
+            }
+        }
+
+        public void Configure(
+            RectTransform safeZone,
+            Text money, Text clock, Text phase,
+            Text hygiene, Image hygFill, Text truckStatus,
+            GameObject promptBox, Text prompt, Image holdFill,
+            GameObject orderBox, Text orderTitle, Text orderSub, Image patienceFill,
+            GameObject fbBox, Text fbText,
+            Image dayFill = null, Text moneyDelta = null, Text hygGrade = null, Text recipeHint = null)
+        {
+            safeZoneRoot = safeZone;
+            moneyText = money;
+            moneyDeltaText = moneyDelta;
+            clockText = clock;
+            phaseText = phase;
+            dayProgressFill = dayFill;
+            hygieneText = hygiene;
+            hygieneGradeText = hygGrade;
+            hygieneFill = hygFill;
+            truckStatusText = truckStatus;
+            promptContainer = promptBox;
+            promptText = prompt;
+            holdProgressFill = holdFill;
+            orderCardContainer = orderBox;
+            orderTitleText = orderTitle;
+            orderSubText = orderSub;
+            orderRecipeHintText = recipeHint;
+            orderPatienceFill = patienceFill;
+            feedbackContainer = fbBox;
+            feedbackText = fbText;
+        }
+
+        void Awake()
+        {
+            Instance = this;
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        void OnEnable()
+        {
+            GameEvents.OnMoneyChanged += HandleMoneyChanged;
+            GameEvents.OnTimeOfDayChanged += HandleTimeOfDayChanged;
+            GameEvents.OnGameStateChanged += HandleGameStateChanged;
+            GameEvents.OnHygieneChanged += HandleHygieneChanged;
+            GameEvents.OnTruckCleanlinessChanged += HandleTruckCleanlinessChanged;
+            GameEvents.OnInteractPromptChanged += HandleInteractPromptChanged;
+            GameEvents.OnOrderCreated += HandleOrderCreatedVisualCue;
+            KitchenFeedback.Message += HandleKitchenFeedback;
+        }
+
+        void OnDisable()
+        {
+            GameEvents.OnMoneyChanged -= HandleMoneyChanged;
+            GameEvents.OnTimeOfDayChanged -= HandleTimeOfDayChanged;
+            GameEvents.OnGameStateChanged -= HandleGameStateChanged;
+            GameEvents.OnHygieneChanged -= HandleHygieneChanged;
+            GameEvents.OnTruckCleanlinessChanged -= HandleTruckCleanlinessChanged;
+            GameEvents.OnInteractPromptChanged -= HandleInteractPromptChanged;
+            GameEvents.OnOrderCreated -= HandleOrderCreatedVisualCue;
+            KitchenFeedback.Message -= HandleKitchenFeedback;
+        }
+
+        void Start()
+        {
+            if (EconomyManager.Instance != null)
+            {
+                lastMoney = EconomyManager.Instance.Balance;
+                if (moneyText != null) moneyText.text = $"${lastMoney}";
+            }
+            if (moneyDeltaText != null) moneyDeltaText.gameObject.SetActive(false);
+
+            if (HygieneManager.Instance != null)
+            {
+                HandleHygieneChanged(HygieneManager.Instance.HygieneScore);
+                HandleTruckCleanlinessChanged(HygieneManager.Instance.IsTruckClean);
+            }
+            if (GameManager.Instance != null) HandleGameStateChanged(GameManager.Instance.CurrentState);
+            HandleTimeOfDayChanged(0f, "11:00");
+            HandleInteractPromptChanged(string.Empty, 0f);
+        }
+
+        void Update()
+        {
+            RefreshActiveOrder();
+            RefreshFeedbackToast();
+            TickMoneyPopup();
+        }
+
+        void HandleMoneyChanged(int total)
+        {
+            if (moneyText != null)
+            {
+                moneyText.text = $"${total}";
+                if (lastMoney >= 0 && total != lastMoney && isActiveAndEnabled)
+                    StartCoroutine(UIJuiceAnimator.PunchScale(moneyText.transform, 1.24f, 0.22f));
+            }
+
+            if (lastMoney >= 0 && total != lastMoney && moneyDeltaText != null)
+            {
+                int delta = total - lastMoney;
+                moneyDeltaText.text = delta > 0 ? $"+${delta}" : $"-${Mathf.Abs(delta)}";
+                moneyDeltaText.color = delta > 0 ? new Color(0.18f, 0.72f, 0.34f) : new Color(0.85f, 0.22f, 0.12f);
+                moneyDeltaText.gameObject.SetActive(true);
+                moneyPopupTimer = 1.6f;
+            }
+            lastMoney = total;
+        }
+
+        void TickMoneyPopup()
+        {
+            if (moneyDeltaText == null || moneyPopupTimer <= 0f) return;
+            moneyPopupTimer -= Time.unscaledDeltaTime;
+            if (moneyPopupTimer <= 0f)
+                moneyDeltaText.gameObject.SetActive(false);
+        }
+
+        void HandleTimeOfDayChanged(float t01, string clock)
+        {
+            currentClock = string.IsNullOrEmpty(clock) ? "11:00" : clock;
+            RefreshClock();
+            if (dayProgressFill != null)
+            {
+                dayProgressFill.fillAmount = Mathf.Clamp01(t01);
+                dayProgressFill.color = Color.Lerp(
+                    new Color(0.24f, 0.72f, 0.96f), // Noon sky blue
+                    new Color(0.95f, 0.45f, 0.14f), // Evening sunset orange
+                    Mathf.Clamp01(t01));
+            }
+        }
+
+        void HandleGameStateChanged(GameState state)
+        {
+            if (phaseText != null)
+            {
+                phaseText.text = state switch
+                {
+                    GameState.Prep => "PERSIAPAN • BUKA SHUTTER",
+                    GameState.Open => "● BUKA",
+                    GameState.Paused => "DIJEDA",
+                    _ => state.ToString().ToUpperInvariant()
+                };
+            }
+            RefreshClock();
+        }
+
+        void RefreshClock()
+        {
+            if (clockText == null) return;
+            int day = GameManager.Instance != null ? GameManager.Instance.CurrentDay : 1;
+            clockText.text = $"HARI {day} • {currentClock}";
+        }
+
+        void HandleHygieneChanged(float score)
+        {
+            bool dropped = score < lastHygieneScore - 0.1f;
+            lastHygieneScore = score;
+            float t = Mathf.Clamp01(score / 100f);
+            string symbol = score >= 70f ? "✓" : score >= 40f ? "!" : "✕";
+
+            if (hygieneText != null)
+                hygieneText.text = $"{symbol} {Mathf.RoundToInt(score)}%";
+
+            if (hygieneGradeText != null)
+            {
+                string nextGrade = HygieneManager.Instance != null ? HygieneManager.Instance.GetGrade() : "A";
+                if (hygieneGradeText.text != nextGrade && isActiveAndEnabled)
+                    StartCoroutine(UIJuiceAnimator.PunchScale(hygieneGradeText.transform.parent, 1.28f, 0.24f));
+                hygieneGradeText.text = nextGrade;
+            }
+
+            if (hygieneFill != null)
+            {
+                hygieneFill.fillAmount = t;
+                hygieneFill.color = GetStatusColor(t);
+                if (dropped && isActiveAndEnabled && hygieneFill.transform.parent != null)
+                    StartCoroutine(UIJuiceAnimator.ShakeHorizontal(hygieneFill.transform.parent as RectTransform, 8f, 0.28f));
+            }
+        }
+
+        void HandleTruckCleanlinessChanged(bool isClean)
+        {
+            if (truckStatusText != null)
+            {
+                truckStatusText.text = isClean ? "TRUK: ✓ BERSIH (+TIP)" : "TRUK: ! KUSAM";
+                truckStatusText.color = isClean
+                    ? (colorblindMode ? new Color(0.45f, 0.85f, 1f) : new Color(0.55f, 0.95f, 0.65f))
+                    : new Color(0.99f, 0.80f, 0.32f);
+            }
+        }
+
+        void HandleInteractPromptChanged(string prompt, float holdProgress01)
+        {
+            bool visible = !string.IsNullOrEmpty(prompt);
+            if (promptContainer != null) promptContainer.SetActive(visible);
+            if (promptText != null) promptText.text = prompt;
+            if (holdProgressFill != null)
+            {
+                holdProgressFill.gameObject.SetActive(holdProgress01 > 0.001f);
+                holdProgressFill.fillAmount = Mathf.Clamp01(holdProgress01);
+            }
+        }
+
+        void HandleOrderCreatedVisualCue(OrderEventData order)
+        {
+            KitchenFeedback.Say($"[Bel] Pesanan baru: {order.RequestedItem?.displayName ?? "Menu"}");
+            if (orderCardContainer != null && isActiveAndEnabled)
+                StartCoroutine(UIJuiceAnimator.SlideIn(orderCardContainer.GetComponent<RectTransform>(), new Vector2(0f, 80f), 0.30f));
+        }
+
+        void RefreshActiveOrder()
+        {
+            if (orderCardContainer == null) return;
+            var orders = OrderManager.Instance != null ? OrderManager.Instance.ActiveOrders : null;
+            if (orders == null || orders.Count == 0)
+            {
+                orderCardContainer.SetActive(false);
+                return;
+            }
+
+            var first = orders[0];
+            orderCardContainer.SetActive(true);
+            float p = first.Patience01;
+            string urgency = p < 0.25f ? " [!]" : string.Empty;
+
+            if (orderTitleText != null) orderTitleText.text = $"{first.DisplayName}{urgency}";
+            if (orderSubText != null)
+                orderSubText.text = $"{first.OrderId} • ${first.RewardPrice} • {Mathf.CeilToInt(first.RemainingPatience)}d";
+            if (orderRecipeHintText != null)
+                orderRecipeHintText.text = GetRecipeHint(first.ItemId);
+
+            if (orderPatienceFill != null)
+            {
+                orderPatienceFill.fillAmount = p;
+                Color baseCol = GetStatusColor(p);
+                if (p < 0.25f)
+                {
+                    float pulse = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 10f);
+                    baseCol *= pulse;
+                    baseCol.a = 1f;
+                }
+                orderPatienceFill.color = baseCol;
+            }
+        }
+
+        static string GetRecipeHint(string itemId) => itemId switch
+        {
+            "box_drumstick" => "Isi: 2x Drumstick Goreng",
+            "box_wings"     => "Isi: 2x Sayap Goreng",
+            "box_boneless"  => "Isi: 2x Boneless Goreng",
+            "box_combo"     => "Isi: Drumstick + Sayap + Boneless",
+            _               => "Kemas di Takeout Box"
+        };
+
+        void HandleKitchenFeedback(string msg)
+        {
+            if (string.IsNullOrEmpty(msg)) return;
+            activeFeedbackMsg = msg;
+            feedbackTimer = 3.0f;
+        }
+
+        void RefreshFeedbackToast()
+        {
+            if (feedbackContainer == null || feedbackText == null) return;
+            if (feedbackTimer > 0f)
+            {
+                feedbackTimer -= Time.unscaledDeltaTime;
+                if (feedbackTimer <= 0f)
+                    activeFeedbackMsg = null;
+            }
+            bool hasMsg = !string.IsNullOrEmpty(activeFeedbackMsg);
+            feedbackContainer.SetActive(hasMsg);
+            if (hasMsg) feedbackText.text = activeFeedbackMsg;
+        }
+
+        Color GetStatusColor(float t)
+        {
+            if (colorblindMode)
+            {
+                if (t >= 0.55f) return new Color(0.15f, 0.55f, 0.90f);
+                if (t >= 0.25f) return new Color(0.95f, 0.75f, 0.15f);
+                return new Color(0.88f, 0.35f, 0.08f);
+            }
+
+            if (t >= 0.55f) return new Color(0.18f, 0.55f, 0.28f);
+            if (t >= 0.25f) return new Color(0.96f, 0.62f, 0.04f);
+            return new Color(0.85f, 0.22f, 0.12f);
+        }
+    }
+}

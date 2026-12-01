@@ -1,0 +1,248 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace FoodTruckHustle
+{
+    /// <summary>
+    /// Overcooked-style 3D Food Truck controller for the Java + Madura tabletop Overworld Map.
+    /// Supports WASD/Arrow driving and click-to-drive to city nodes, switches Anim_Idle / Anim_Drive via ClipPlayer,
+    /// drives exhaust dust particles, and updates the floating World-Space city bubble card.
+    /// </summary>
+    public class OverworldTruckController : MonoBehaviour
+    {
+        [Header("Movement & Bounds (18m x 9m Board)")]
+        [SerializeField] float driveSpeed = 3.4f;
+        [SerializeField] float turnSpeed = 10f;
+        [SerializeField] Vector2 xBounds = new Vector2(-8.0f, 8.0f);
+        [SerializeField] Vector2 zBounds = new Vector2(-3.6f, 3.6f);
+        [SerializeField] float roadHeightY = 0.458f;
+        [SerializeField] bool modelFacesNegativeZ = true;
+
+        [Header("Animation & FX")]
+        [SerializeField] ClipPlayer clipPlayer;
+        [SerializeField] AnimationClip idleClip;
+        [SerializeField] AnimationClip driveClip;
+        [SerializeField] ParticleSystem exhaustParticles;
+
+        [Header("City Nodes & Floating Bubble UI")]
+        [SerializeField] Transform[] cityNodeTransforms;
+        [SerializeField] float citySnapRadius = 1.6f;
+        [SerializeField] Transform worldBubbleRoot;
+        [SerializeField] Vector3 bubbleOffset = new Vector3(0f, 1.35f, 0f);
+        [SerializeField] Text bubbleTitleText;
+        [SerializeField] Text bubbleDetailText;
+        [SerializeField] Text hudStatusText;
+        [SerializeField] Button confirmCityButton;
+
+        DistrictOption[] districts;
+        int activeCityIndex;
+        bool isDriving;
+        bool autoDriving;
+        Vector3 autoTarget;
+
+        public void Configure(
+            ClipPlayer player, AnimationClip idle, AnimationClip drive, ParticleSystem exhaust,
+            Transform[] nodes, Transform bubbleRoot, Text bubbleTitle, Text bubbleDetail, Text hudStatus, Button confirmBtn)
+        {
+            clipPlayer = player;
+            idleClip = idle;
+            driveClip = drive;
+            exhaustParticles = exhaust;
+            cityNodeTransforms = nodes;
+            worldBubbleRoot = bubbleRoot;
+            bubbleTitleText = bubbleTitle;
+            bubbleDetailText = bubbleDetail;
+            hudStatusText = hudStatus;
+            confirmCityButton = confirmBtn;
+        }
+
+        void Awake()
+        {
+            districts = DistrictOption.DefaultDistricts;
+            if (clipPlayer == null) clipPlayer = GetComponentInChildren<ClipPlayer>();
+            if (confirmCityButton != null) confirmCityButton.onClick.AddListener(ConfirmSelectedCity);
+        }
+
+        void Start()
+        {
+            if (cityNodeTransforms != null && cityNodeTransforms.Length > 0 && cityNodeTransforms[0] != null)
+            {
+                Vector3 p = cityNodeTransforms[0].position;
+                transform.position = new Vector3(p.x, roadHeightY, p.z);
+            }
+            PlayAnim(false);
+            RefreshCityUI(force: true);
+        }
+
+        void Update()
+        {
+            HandleMouseClickToDrive();
+
+            Vector3 moveDir = ReadMoveDirection();
+            bool movingNow = false;
+
+            if (moveDir.sqrMagnitude > 0.01f)
+            {
+                autoDriving = false;
+                MoveTruck(moveDir.normalized * (driveSpeed * Time.unscaledDeltaTime));
+                movingNow = true;
+            }
+            else if (autoDriving)
+            {
+                Vector3 diff = autoTarget - transform.position;
+                diff.y = 0f;
+                float step = driveSpeed * 1.25f * Time.unscaledDeltaTime;
+                if (diff.magnitude <= step)
+                {
+                    transform.position = new Vector3(autoTarget.x, roadHeightY, autoTarget.z);
+                    autoDriving = false;
+                }
+                else
+                {
+                    MoveTruck(diff.normalized * step);
+                    movingNow = true;
+                }
+            }
+
+            if (movingNow != isDriving)
+                PlayAnim(movingNow);
+
+            UpdateNearestCity();
+            BillboardBubbleToCamera();
+
+            var kb = Keyboard.current;
+            if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
+                ConfirmSelectedCity();
+        }
+
+        Vector3 ReadMoveDirection()
+        {
+            var kb = Keyboard.current;
+            if (kb == null) return Vector3.zero;
+            float x = 0f, z = 0f;
+            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) x -= 1f;
+            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) x += 1f;
+            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) z += 1f;
+            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) z -= 1f;
+            return new Vector3(x, 0f, z);
+        }
+
+        void HandleMouseClickToDrive()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+
+            Ray ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+            if (Physics.Raycast(ray, out RaycastHit hit, 60f))
+            {
+                autoTarget = new Vector3(
+                    Mathf.Clamp(hit.point.x, xBounds.x, xBounds.y),
+                    roadHeightY,
+                    Mathf.Clamp(hit.point.z, zBounds.x, zBounds.y));
+                autoDriving = true;
+            }
+        }
+
+        void MoveTruck(Vector3 delta)
+        {
+            Vector3 next = transform.position + delta;
+            next.x = Mathf.Clamp(next.x, xBounds.x, xBounds.y);
+            next.z = Mathf.Clamp(next.z, zBounds.x, zBounds.y);
+            next.y = roadHeightY;
+            transform.position = next;
+
+            Vector3 lookDir = modelFacesNegativeZ ? -delta : delta;
+            lookDir.y = 0f;
+            if (lookDir.sqrMagnitude > 0.00001f)
+            {
+                Quaternion targetRot = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, turnSpeed * Time.unscaledDeltaTime);
+            }
+        }
+
+        void PlayAnim(bool driving)
+        {
+            isDriving = driving;
+            if (clipPlayer != null)
+            {
+                AnimationClip clip = driving ? driveClip : idleClip;
+                if (clip != null) clipPlayer.Play(clip);
+            }
+
+            if (exhaustParticles != null)
+            {
+                var em = exhaustParticles.emission;
+                em.enabled = driving;
+            }
+        }
+
+        void UpdateNearestCity()
+        {
+            if (cityNodeTransforms == null || cityNodeTransforms.Length == 0) return;
+
+            int best = activeCityIndex;
+            float bestDist = float.MaxValue;
+            for (int i = 0; i < cityNodeTransforms.Length && i < districts.Length; i++)
+            {
+                if (cityNodeTransforms[i] == null) continue;
+                float d = Vector3.Distance(transform.position, cityNodeTransforms[i].position);
+                if (d < bestDist)
+                {
+                    bestDist = d;
+                    best = i;
+                }
+            }
+
+            if (best != activeCityIndex)
+            {
+                activeCityIndex = best;
+                RefreshCityUI(force: true);
+            }
+
+            if (worldBubbleRoot != null && activeCityIndex < cityNodeTransforms.Length && cityNodeTransforms[activeCityIndex] != null)
+            {
+                worldBubbleRoot.gameObject.SetActive(bestDist <= citySnapRadius * 2.2f);
+                worldBubbleRoot.position = cityNodeTransforms[activeCityIndex].position + bubbleOffset;
+            }
+        }
+
+        void RefreshCityUI(bool force = false)
+        {
+            if (districts == null || activeCityIndex < 0 || activeCityIndex >= districts.Length) return;
+            var d = districts[activeCityIndex];
+            string rent = d.rentCost > 0 ? $"Sewa ${d.rentCost}" : "GRATIS";
+
+            if (bubbleTitleText != null)
+                bubbleTitleText.text = $"{d.displayName.ToUpperInvariant()}  ({rent})";
+
+            if (bubbleDetailText != null)
+                bubbleDetailText.text = $"Populer: {d.popularMenuLabel}\n{d.ingredientTip}\n[E / Enter] Mangkal di sini";
+
+            if (hudStatusText != null)
+            {
+                int bal = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : 200;
+                hudStatusText.text = $"Saldo: ${bal}  •  Wilayah Terdekat: {d.displayName} ({d.popularMenuLabel})  •  WASD / Klik Peta";
+            }
+        }
+
+        void BillboardBubbleToCamera()
+        {
+            if (worldBubbleRoot == null || Camera.main == null) return;
+            worldBubbleRoot.rotation = Camera.main.transform.rotation;
+        }
+
+        public void ConfirmSelectedCity()
+        {
+            if (districts == null || activeCityIndex < 0 || activeCityIndex >= districts.Length) return;
+            var d = districts[activeCityIndex];
+            GameEvents.RaisePlaySfx("open");
+            if (GameManager.Instance != null)
+                GameManager.Instance.SelectDistrictAndStartNextDay(d);
+            else
+                Debug.Log($"[OverworldTruckController] Selected city: {d.displayName} (Popular: {d.popularMenuLabel})");
+        }
+    }
+}

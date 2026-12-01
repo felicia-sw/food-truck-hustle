@@ -14,5 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.ItemData
   itemId: box_drumstick
   displayName: Box Drumstick
+  category: 2
+  buyPrice: 0
+  sellPrice: 15
+  icon: {fileID: 0}
   prefab: {fileID: 0}
   needsFridge: 0

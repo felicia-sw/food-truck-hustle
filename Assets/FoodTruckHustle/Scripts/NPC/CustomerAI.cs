@@ -1,0 +1,258 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace FoodTruckHustle
+{
+    public enum CustomerState
+    {
+        WalkingToQueue,
+        WaitingInQueue,
+        AtWindowWave,
+        WaitingForOrder,
+        LeavingHappy,
+        LeavingAngry,
+        LeavingDismissed
+    }
+
+    /// <summary>
+    /// NavMesh-driven customer AI that wraps Person 2/Animation team's CustomerAnimator and CustomerOutfit.
+    /// Walks to assigned queue slot, waves at the serving window, waits with hygiene-sensitive patience,
+    /// and reacts Happy or Angry before walking to the exit.
+    /// </summary>
+    public class CustomerAI : MonoBehaviour
+    {
+        [SerializeField] float moveSpeed = 2.2f;
+        [SerializeField] float stoppingDistance = 0.18f;
+        [SerializeField] float turnSpeed = 8f;
+
+        NavMeshAgent agent;
+        CustomerAnimator anim;
+        CustomerOutfit outfit;
+
+        QueueManager queue;
+        int slotIndex = -1;
+        Vector3 targetPosition;
+        bool useFallbackMove;
+
+        public CustomerState State { get; private set; } = CustomerState.WalkingToQueue;
+        public OrderData CurrentOrder { get; private set; }
+        public bool IsWaitingForOrder => State == CustomerState.WaitingForOrder && CurrentOrder != null;
+
+        void Awake()
+        {
+            agent = GetComponent<NavMeshAgent>();
+            anim = GetComponentInChildren<CustomerAnimator>();
+            outfit = GetComponentInChildren<CustomerOutfit>();
+
+            if (agent != null)
+            {
+                agent.speed = moveSpeed;
+                agent.stoppingDistance = stoppingDistance;
+                agent.angularSpeed = 360f;
+            }
+        }
+
+        public void Initialize(QueueManager queueManager, int initialSlot, Vector3 slotPos)
+        {
+            queue = queueManager;
+            if (outfit != null) outfit.Randomize();
+            AssignQueueSlot(initialSlot, slotPos);
+        }
+
+        public void AssignQueueSlot(int newSlot, Vector3 slotPos)
+        {
+            if (State == CustomerState.LeavingHappy || State == CustomerState.LeavingAngry || State == CustomerState.LeavingDismissed)
+                return;
+
+            slotIndex = newSlot;
+            targetPosition = slotPos;
+            State = CustomerState.WalkingToQueue;
+            StartMovingTo(targetPosition);
+        }
+
+        void Update()
+        {
+            if (useFallbackMove && (State == CustomerState.WalkingToQueue || IsLeaving()))
+            {
+                Vector3 toTarget = targetPosition - transform.position;
+                toTarget.y = 0f;
+                if (toTarget.sqrMagnitude > stoppingDistance * stoppingDistance)
+                {
+                    Vector3 step = toTarget.normalized * (moveSpeed * Time.deltaTime);
+                    transform.position += step;
+                    FaceDirection(toTarget);
+                }
+            }
+
+            switch (State)
+            {
+                case CustomerState.WalkingToQueue:
+                    if (HasArrived())
+                        OnArrivedAtSlot();
+                    break;
+
+                case CustomerState.WaitingInQueue:
+                    FaceWindow();
+                    break;
+
+                case CustomerState.AtWindowWave:
+                    FaceWindow();
+                    break;
+
+                case CustomerState.WaitingForOrder:
+                    FaceWindow();
+                    TickPatience();
+                    break;
+
+                case CustomerState.LeavingHappy:
+                case CustomerState.LeavingAngry:
+                case CustomerState.LeavingDismissed:
+                    if (HasArrived())
+                        Destroy(gameObject);
+                    break;
+            }
+        }
+
+        void StartMovingTo(Vector3 destination)
+        {
+            targetPosition = destination;
+            anim?.Walk();
+
+            if (agent != null && agent.isOnNavMesh)
+            {
+                useFallbackMove = false;
+                agent.isStopped = false;
+                agent.SetDestination(destination);
+            }
+            else
+            {
+                useFallbackMove = true;
+            }
+        }
+
+        void StopMoving()
+        {
+            if (agent != null && agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+                agent.ResetPath();
+            }
+            useFallbackMove = false;
+        }
+
+        bool HasArrived()
+        {
+            if (!useFallbackMove && agent != null && agent.isOnNavMesh)
+            {
+                if (agent.pathPending) return false;
+                return agent.remainingDistance <= stoppingDistance + 0.08f;
+            }
+
+            Vector3 diff = targetPosition - transform.position;
+            diff.y = 0f;
+            return diff.sqrMagnitude <= (stoppingDistance + 0.08f) * (stoppingDistance + 0.08f);
+        }
+
+        void OnArrivedAtSlot()
+        {
+            StopMoving();
+            if (slotIndex == 0)
+            {
+                StartCoroutine(WaveAndPlaceOrderRoutine());
+            }
+            else
+            {
+                State = CustomerState.WaitingInQueue;
+                anim?.IdleWait();
+            }
+        }
+
+        IEnumerator WaveAndPlaceOrderRoutine()
+        {
+            State = CustomerState.AtWindowWave;
+            float waveTime = anim != null ? anim.Wave() : 0.8f;
+            yield return new WaitForSeconds(Mathf.Clamp(waveTime, 0.3f, 2f));
+
+            if (State != CustomerState.AtWindowWave) yield break;
+
+            CurrentOrder = OrderManager.Instance != null ? OrderManager.Instance.CreateOrderForCustomer(this) : null;
+            State = CustomerState.WaitingForOrder;
+            anim?.IdleWait();
+        }
+
+        void TickPatience()
+        {
+            if (CurrentOrder == null) return;
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Open) return;
+
+            float mult = HygieneManager.Instance != null ? HygieneManager.Instance.GetPatienceDrainMultiplier() : 1f;
+            CurrentOrder.RemainingPatience -= Time.deltaTime * mult;
+
+            if (CurrentOrder.RemainingPatience <= 0f)
+            {
+                var expired = CurrentOrder;
+                CurrentOrder = null;
+                OrderManager.Instance?.FailOrder(expired, "Customer kehabisan kesabaran!");
+            }
+        }
+
+        public void OnOrderServed(bool happy)
+        {
+            if (IsLeaving()) return;
+            CurrentOrder = null;
+            StartCoroutine(ReactAndLeaveRoutine(happy));
+        }
+
+        public void DismissAtDayEnd()
+        {
+            if (IsLeaving()) return;
+            CurrentOrder = null;
+            StopAllCoroutines();
+            State = CustomerState.LeavingDismissed;
+            Vector3 exitPos = queue != null && queue.ExitPoint != null
+                ? queue.ExitPoint.position
+                : transform.position + Vector3.right * 8f;
+            StartMovingTo(exitPos);
+        }
+
+        IEnumerator ReactAndLeaveRoutine(bool happy)
+        {
+            StopMoving();
+            State = happy ? CustomerState.LeavingHappy : CustomerState.LeavingAngry;
+
+            float reactDuration = 0.8f;
+            if (anim != null)
+                reactDuration = happy ? anim.Happy() : anim.Angry();
+
+            yield return new WaitForSeconds(Mathf.Clamp(reactDuration, 0.4f, 2.2f));
+
+            queue?.LeaveQueue(this);
+
+            Vector3 exitPos = queue != null && queue.ExitPoint != null
+                ? queue.ExitPoint.position
+                : transform.position + Vector3.right * 8f;
+            StartMovingTo(exitPos);
+        }
+
+        bool IsLeaving() =>
+            State == CustomerState.LeavingHappy ||
+            State == CustomerState.LeavingAngry ||
+            State == CustomerState.LeavingDismissed;
+
+        void FaceWindow()
+        {
+            if (queue == null || queue.WindowLookTarget == null) return;
+            Vector3 dir = queue.WindowLookTarget.position - transform.position;
+            dir.y = 0f;
+            FaceDirection(dir);
+        }
+
+        void FaceDirection(Vector3 dir)
+        {
+            if (dir.sqrMagnitude < 0.0001f) return;
+            Quaternion targetRot = Quaternion.LookRotation(dir.normalized, Vector3.up);
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, turnSpeed * Time.deltaTime);
+        }
+    }
+}
