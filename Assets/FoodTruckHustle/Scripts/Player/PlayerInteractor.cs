@@ -1,0 +1,380 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace FoodTruckHustle
+{
+    /// <summary>
+    /// Center-screen raycast interaction controller for PF_PlayerFPS.
+    /// Supports:
+    /// - IInteractable (Tap, Hold with HoldDuration, and continuous hold-to-chop on CuttingStation)
+    /// - Picking up / placing Person 2 FoodItems across ItemHolders (CuttingBoard, Fryer, Stove, Assembly, Fridge)
+    /// - Taking sealed packaged meals from AssemblyStation as an ItemInstance ready for ServingWindow or TrashBin
+    /// - Emitting GameEvents.OnInteractPromptChanged(prompt, holdProgress01) for Person 3's HUD
+    /// </summary>
+    public class PlayerInteractor : MonoBehaviour
+    {
+        [Header("References")]
+        [SerializeField] Camera playerCamera;
+        [SerializeField] InputActionAsset inputActions;
+        [SerializeField] PlayerHand playerHand;
+        [SerializeField] PlayerFPSController fpsController;
+
+        [Header("Raycast Settings")]
+        [SerializeField] float interactRange = 2.8f;
+        [SerializeField] LayerMask interactMask = ~(1 << 2); // ignore Unity's Ignore Raycast layer (2)
+
+        InputAction interactAction;
+
+        IInteractable currentHoldTarget;
+        float holdTimer;
+        string lastPrompt = null;
+        float lastProgress = -1f;
+
+        public float InteractRange
+        {
+            get => interactRange;
+            set => interactRange = Mathf.Max(1f, value);
+        }
+
+        void Awake()
+        {
+            if (playerCamera == null) playerCamera = GetComponentInChildren<Camera>();
+            if (playerHand == null) playerHand = GetComponent<PlayerHand>();
+            if (fpsController == null) fpsController = GetComponent<PlayerFPSController>();
+
+            if (inputActions != null)
+            {
+                var playerMap = inputActions.FindActionMap("Player", true);
+                interactAction = playerMap.FindAction("Interact", false);
+            }
+        }
+
+        void OnEnable()
+        {
+            interactAction?.Enable();
+        }
+
+        void OnDisable()
+        {
+            interactAction?.Disable();
+            EmitPrompt(string.Empty, 0f);
+        }
+
+        void Update()
+        {
+            if (fpsController != null && !fpsController.ControlsEnabled)
+            {
+                ResetHold();
+                EmitPrompt(string.Empty, 0f);
+                return;
+            }
+
+            if (playerCamera == null) return;
+
+            Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+            var hits = Physics.RaycastAll(ray, interactRange, interactMask, QueryTriggerInteraction.Collide);
+            if (hits == null || hits.Length == 0)
+            {
+                ResetHold();
+                EmitPrompt(string.Empty, 0f);
+                return;
+            }
+
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+            // Prefer direct FoodItem hits when empty-handed (so you can grab chicken inside an open Fridge or on a board/basket)
+            // and ignore hits whose collider contains the camera origin (distance == 0 from inside a trigger).
+            GameObject bestHit = null;
+            if (playerHand != null && !playerHand.HasItem)
+            {
+                foreach (var h in hits)
+                {
+                    if (h.distance <= 0.01f) continue;
+                    if (h.collider.GetComponentInParent<FoodItem>() != null)
+                    {
+                        bestHit = h.collider.gameObject;
+                        break;
+                    }
+                }
+            }
+
+            if (bestHit == null)
+            {
+                foreach (var h in hits)
+                {
+                    if (h.distance <= 0.01f) continue;
+                    bestHit = h.collider.gameObject;
+                    break;
+                }
+            }
+
+            if (bestHit == null)
+            {
+                ResetHold();
+                EmitPrompt(string.Empty, 0f);
+                return;
+            }
+
+            bool primaryDown = interactAction != null && interactAction.WasPressedThisFrame();
+            bool primaryHeld = interactAction != null && interactAction.IsPressed();
+            bool secondaryDown = (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
+                              || (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame);
+
+            ProcessTarget(bestHit, primaryDown, primaryHeld, secondaryDown);
+        }
+
+        void ProcessTarget(GameObject hitObj, bool primaryDown, bool primaryHeld, bool secondaryDown)
+        {
+            var interactable = hitObj.GetComponentInParent<IInteractable>();
+            var holder = hitObj.GetComponentInParent<ItemHolder>();
+            var food = hitObj.GetComponentInParent<FoodItem>();
+
+            // 1. Holding a FoodItem and aiming at an ItemHolder that accepts it -> Place directly with E/LMB!
+            if (playerHand != null && playerHand.HeldFood != null && holder != null)
+            {
+                // If it's a closed fridge, let primary interact open the fridge door first.
+                var fridge = holder as FridgeStorage;
+                if (fridge != null && !fridge.IsOpen)
+                {
+                    HandleStandardInteractable(fridge, primaryDown, primaryHeld);
+                    return;
+                }
+
+                if (holder.Accepts(playerHand.HeldFood))
+                {
+                    ResetHold();
+                    EmitPrompt($"[E] Place {playerHand.HeldFood.DisplayName}", 0f);
+                    if (primaryDown || secondaryDown)
+                    {
+                        var item = playerHand.TakeFood();
+                        if (item != null)
+                        {
+                            if (!holder.TryPlace(item))
+                                playerHand.TryGiveFood(item);
+                            else
+                                GameEvents.RaisePlaySfx("place");
+                        }
+                    }
+                    return;
+                }
+            }
+
+            // 2. Empty-handed aiming directly at a FoodItem collider -> Pick up with E/LMB (unless it's a whole chicken ready to chop on CuttingStation).
+            if (playerHand != null && !playerHand.HasItem && food != null)
+            {
+                var cutting = food.Holder as CuttingStation;
+                bool canChopThis = cutting != null && cutting.CanInteract(gameObject);
+
+                if (canChopThis)
+                {
+                    // E/LMB chops (hold to keep chopping), RMB/R picks the chicken back up.
+                    EmitPrompt($"[Hold E] {cutting.Prompt}  |  [RMB] Pick up {food.DisplayName}", cutting.Progress01);
+                    if (primaryHeld)
+                    {
+                        if (cutting.CanInteract(gameObject))
+                        {
+                            cutting.Interact(gameObject);
+                            GameEvents.RaisePlaySfx("chop");
+                        }
+                    }
+                    else if (secondaryDown && (food.Holder == null || food.Holder.CanTake))
+                    {
+                        playerHand.TryGiveFood(food);
+                        GameEvents.RaisePlaySfx("pickup");
+                    }
+                    return;
+                }
+
+                if (food.Holder == null || food.Holder.CanTake)
+                {
+                    ResetHold();
+                    EmitPrompt($"[E] Pick up {food.DisplayName} ({food.State})", 0f);
+                    if (primaryDown || secondaryDown)
+                    {
+                        playerHand.TryGiveFood(food);
+                        GameEvents.RaisePlaySfx("pickup");
+                    }
+                    return;
+                }
+            }
+
+            // 3. Packed AssemblyStation -> Take sealed meal as a carried ItemInstance (for ServingWindow or TrashBin).
+            if (interactable is AssemblyStation assembly && assembly.Packed != null && playerHand != null && !playerHand.HasItem)
+            {
+                ResetHold();
+                EmitPrompt($"[E] Take {assembly.Packed.displayName}", 0f);
+                if (primaryDown)
+                {
+                    var meal = assembly.TakePackedMeal();
+                    if (meal != null)
+                    {
+                        var packedGo = SpawnCarriedMeal(meal);
+                        playerHand.TryGiveItem(packedGo);
+                        GameEvents.RaisePlaySfx("pickup");
+                    }
+                }
+                return;
+            }
+
+            // 4. Standard IInteractable (plus optional RMB/R take-from-holder shortcut on stations that are also ItemHolders).
+            if (interactable != null)
+            {
+                bool canTakeFromHolder = holder != null && holder.CanTake && holder.Items.Count > 0 && playerHand != null && !playerHand.HasItem;
+
+                if (secondaryDown && canTakeFromHolder)
+                {
+                    var taken = holder.TakeLast();
+                    if (taken != null)
+                    {
+                        playerHand.TryGiveFood(taken);
+                        GameEvents.RaisePlaySfx("pickup");
+                    }
+                    return;
+                }
+
+                if (interactable.CanInteract(gameObject))
+                {
+                    string extra = canTakeFromHolder ? "  |  [RMB] Take item" : string.Empty;
+                    HandleStandardInteractable(interactable, primaryDown, primaryHeld, extra);
+                    return;
+                }
+
+                // Station can't perform its primary interact right now, but has an item we can take.
+                if (canTakeFromHolder)
+                {
+                    ResetHold();
+                    var top = holder.Items[holder.Items.Count - 1];
+                    EmitPrompt($"[E] Take {top.DisplayName} ({top.State})", 0f);
+                    if (primaryDown)
+                    {
+                        var taken = holder.TakeLast();
+                        if (taken != null)
+                        {
+                            playerHand.TryGiveFood(taken);
+                            GameEvents.RaisePlaySfx("pickup");
+                        }
+                    }
+                    return;
+                }
+
+                string passivePrompt = interactable.GetPrompt(gameObject);
+                ResetHold();
+                EmitPrompt(passivePrompt, 0f);
+                return;
+            }
+
+            // 5. Plain ItemHolder without IInteractable.
+            if (holder != null && holder.CanTake && holder.Items.Count > 0 && playerHand != null && !playerHand.HasItem)
+            {
+                ResetHold();
+                var top = holder.Items[holder.Items.Count - 1];
+                EmitPrompt($"[E] Take {top.DisplayName}", 0f);
+                if (primaryDown || secondaryDown)
+                {
+                    var taken = holder.TakeLast();
+                    if (taken != null)
+                    {
+                        playerHand.TryGiveFood(taken);
+                        GameEvents.RaisePlaySfx("pickup");
+                    }
+                }
+                return;
+            }
+
+            ResetHold();
+            EmitPrompt(string.Empty, 0f);
+        }
+
+        void HandleStandardInteractable(IInteractable target, bool primaryDown, bool primaryHeld, string suffix = "")
+        {
+            string basePrompt = target.GetPrompt(gameObject);
+
+            // Person 2 CuttingStation supports holding interact to keep chopping.
+            if (target is CuttingStation cutting)
+            {
+                string prompt = string.IsNullOrEmpty(basePrompt) ? string.Empty : $"[Hold E] {basePrompt}{suffix}";
+                EmitPrompt(prompt, cutting.Progress01);
+                if (primaryHeld && cutting.CanInteract(gameObject))
+                {
+                    cutting.Interact(gameObject);
+                    GameEvents.RaisePlaySfx("chop");
+                }
+                return;
+            }
+
+            if (target.Mode == InteractMode.Hold && target.HoldDuration > 0.01f)
+            {
+                if (currentHoldTarget != target)
+                {
+                    currentHoldTarget = target;
+                    holdTimer = 0f;
+                }
+
+                if (primaryHeld)
+                {
+                    holdTimer += Time.deltaTime;
+                    float progress = Mathf.Clamp01(holdTimer / target.HoldDuration);
+                    EmitPrompt($"[Hold E] {basePrompt}{suffix}", progress);
+
+                    if (holdTimer >= target.HoldDuration)
+                    {
+                        holdTimer = 0f;
+                        currentHoldTarget = null;
+                        target.Interact(gameObject);
+                    }
+                }
+                else
+                {
+                    holdTimer = 0f;
+                    EmitPrompt($"[Hold E] {basePrompt}{suffix}", 0f);
+                }
+                return;
+            }
+
+            // Tap interaction
+            ResetHold();
+            string tapPrompt = string.IsNullOrEmpty(basePrompt) ? string.Empty : $"[E] {basePrompt}{suffix}";
+            EmitPrompt(tapPrompt, 0f);
+            if (primaryDown)
+                target.Interact(gameObject);
+        }
+
+        static ItemInstance SpawnCarriedMeal(MenuRecipe recipe)
+        {
+            GameObject visual = null;
+            if (recipe.packagedItem != null && recipe.packagedItem.prefab != null)
+                visual = Instantiate(recipe.packagedItem.prefab);
+
+            if (visual == null)
+            {
+                visual = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                visual.transform.localScale = new Vector3(0.22f, 0.11f, 0.16f);
+                var r = visual.GetComponent<Renderer>();
+                if (r != null) r.material.color = new Color(0.86f, 0.68f, 0.42f);
+            }
+
+            visual.name = recipe.packagedItem != null ? recipe.packagedItem.displayName : recipe.displayName;
+            var inst = visual.GetComponent<ItemInstance>();
+            if (inst == null) inst = visual.AddComponent<ItemInstance>();
+            inst.data = recipe.packagedItem;
+            inst.foodState = FoodState.Cooked;
+            inst.menuRecipeId = recipe.packagedItem != null ? recipe.packagedItem.itemId : recipe.name;
+            inst.isPackaged = true;
+            return inst;
+        }
+
+        void ResetHold()
+        {
+            currentHoldTarget = null;
+            holdTimer = 0f;
+        }
+
+        void EmitPrompt(string prompt, float progress01)
+        {
+            if (prompt == lastPrompt && Mathf.Abs(progress01 - lastProgress) < 0.005f) return;
+            lastPrompt = prompt;
+            lastProgress = progress01;
+            GameEvents.RaiseInteractPromptChanged(prompt, progress01);
+        }
+    }
+}
