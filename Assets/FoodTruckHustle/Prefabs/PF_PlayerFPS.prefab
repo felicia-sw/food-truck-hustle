@@ -803,7 +803,13 @@ MonoBehaviour:
   cameraPivot: {fileID: 2051479059511819207}
   walkSpeed: 2.4
   sprintSpeed: 3.5
+  crouchSpeed: 1.4
   gravity: -14
+  standHeight: 1.66
+  crouchHeight: 1.05
+  standCameraY: 1.38
+  crouchCameraY: 0.65
+  crouchTransitionSpeed: 10
   mouseSensitivity: 0.14
   minPitch: -78
   maxPitch: 78

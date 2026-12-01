@@ -17,7 +17,15 @@ namespace FoodTruckHustle
         [Header("Movement")]
         [SerializeField] float walkSpeed = 2.4f;
         [SerializeField] float sprintSpeed = 3.5f;
+        [SerializeField] float crouchSpeed = 1.4f;
         [SerializeField] float gravity = -14f;
+
+        [Header("Crouch")]
+        [SerializeField] float standHeight = 1.66f;
+        [SerializeField] float crouchHeight = 1.05f;
+        [SerializeField] float standCameraY = 1.38f;
+        [SerializeField] float crouchCameraY = 0.65f;
+        [SerializeField] float crouchTransitionSpeed = 10f;
 
         [Header("Look")]
         [SerializeField] float mouseSensitivity = 0.14f;
@@ -31,14 +39,18 @@ namespace FoodTruckHustle
         InputAction moveAction;
         InputAction lookAction;
         InputAction sprintAction;
+        InputAction crouchAction;
         InputAction pauseAction;
 
         GameState currentState;
         float pitch;
         float verticalVelocity;
+        bool isCrouching;
         bool uiModalOpen;
         bool manualCursorUnlock;
         float speedMultiplier = 1f;
+
+        public bool IsCrouching => isCrouching;
 
         public bool ControlsEnabled =>
             (currentState == GameState.Prep || currentState == GameState.Open) && !uiModalOpen && !manualCursorUnlock;
@@ -66,6 +78,7 @@ namespace FoodTruckHustle
                 moveAction = playerMap.FindAction("Move", false);
                 lookAction = playerMap.FindAction("Look", false);
                 sprintAction = playerMap.FindAction("Sprint", false);
+                crouchAction = playerMap.FindAction("Crouch", false);
                 pauseAction = playerMap.FindAction("Pause", false);
             }
         }
@@ -76,6 +89,7 @@ namespace FoodTruckHustle
             moveAction?.Enable();
             lookAction?.Enable();
             sprintAction?.Enable();
+            crouchAction?.Enable();
             pauseAction?.Enable();
             ApplyCursorState();
         }
@@ -86,6 +100,7 @@ namespace FoodTruckHustle
             moveAction?.Disable();
             lookAction?.Disable();
             sprintAction?.Disable();
+            crouchAction?.Disable();
             pauseAction?.Disable();
         }
 
@@ -116,6 +131,7 @@ namespace FoodTruckHustle
 
             if (!ControlsEnabled) return;
 
+            HandleCrouch();
             HandleLook();
             HandleMove();
         }
@@ -148,11 +164,38 @@ namespace FoodTruckHustle
                 cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
         }
 
+        void HandleCrouch()
+        {
+            bool togglePressed = (crouchAction != null && crouchAction.WasPressedThisFrame())
+                || (Keyboard.current != null && Keyboard.current.leftCtrlKey.wasPressedThisFrame);
+            if (togglePressed)
+                isCrouching = !isCrouching;
+
+            float targetHeight = isCrouching ? crouchHeight : standHeight;
+            float targetCamY = isCrouching ? crouchCameraY : standCameraY;
+            float t = Mathf.Clamp01(crouchTransitionSpeed * Time.deltaTime);
+
+            if (controller != null)
+            {
+                float newHeight = Mathf.Lerp(controller.height, targetHeight, t);
+                controller.height = newHeight;
+                controller.center = new Vector3(0f, newHeight * 0.5f, 0f);
+            }
+
+            if (cameraPivot != null)
+            {
+                Vector3 lp = cameraPivot.localPosition;
+                lp.y = Mathf.Lerp(lp.y, targetCamY, t);
+                cameraPivot.localPosition = lp;
+            }
+        }
+
         void HandleMove()
         {
             Vector2 input = moveAction != null ? moveAction.ReadValue<Vector2>() : Vector2.zero;
-            bool sprinting = sprintAction != null && sprintAction.IsPressed();
-            float speed = (sprinting ? sprintSpeed : walkSpeed) * speedMultiplier;
+            bool sprinting = !isCrouching && sprintAction != null && sprintAction.IsPressed();
+            float baseSpeed = isCrouching ? crouchSpeed : (sprinting ? sprintSpeed : walkSpeed);
+            float speed = baseSpeed * speedMultiplier;
 
             Vector3 move = (transform.right * input.x + transform.forward * input.y);
             if (move.sqrMagnitude > 1f) move.Normalize();
