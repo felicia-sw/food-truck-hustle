@@ -25,11 +25,26 @@ namespace FoodTruckHustle.EditorTools
             var backdropMat = EnsureMaterial(MatDir + "M_Exterior_StreetBackdrop.mat", "Universal Render Pipeline/Unlit", backdropTex, Vector2.one);
 
             // Place 3 gentle wrap-around quads outside the serving window (z = -11m) so looking left/right never shows void
-            CreateBackdropQuad(root.transform, "Backdrop_Center", new Vector3(0f, 3.8f, -11.5f), new Vector3(0f, 180f, 0f), new Vector3(22f, 11f, 1f), backdropMat);
-            CreateBackdropQuad(root.transform, "Backdrop_Left", new Vector3(-13.8f, 3.8f, -7.2f), new Vector3(0f, 132f, 0f), new Vector3(16f, 11f, 1f), backdropMat);
-            CreateBackdropQuad(root.transform, "Backdrop_Right", new Vector3(13.8f, 3.8f, -7.2f), new Vector3(0f, -132f, 0f), new Vector3(16f, 11f, 1f), backdropMat);
+            var rCenter = CreateBackdropQuad(root.transform, "Backdrop_Center", new Vector3(0f, 3.8f, -11.5f), new Vector3(0f, 180f, 0f), new Vector3(22f, 11f, 1f), backdropMat);
+            var rLeft = CreateBackdropQuad(root.transform, "Backdrop_Left", new Vector3(-13.8f, 3.8f, -7.2f), new Vector3(0f, 132f, 0f), new Vector3(16f, 11f, 1f), backdropMat);
+            var rRight = CreateBackdropQuad(root.transform, "Backdrop_Right", new Vector3(13.8f, 3.8f, -7.2f), new Vector3(0f, -132f, 0f), new Vector3(16f, 11f, 1f), backdropMat);
 
-            root.AddComponent<ExteriorBackdropTint>();
+            var tint = root.AddComponent<ExteriorBackdropTint>();
+            var jktTex = AssetDatabase.LoadAssetAtPath<Texture2D>(EnvTexDir + "T_Backdrop_Jakarta.png");
+            var sbyTex = AssetDatabase.LoadAssetAtPath<Texture2D>(EnvTexDir + "T_Backdrop_Surabaya.png");
+            var bdgTex = AssetDatabase.LoadAssetAtPath<Texture2D>(EnvTexDir + "T_Backdrop_Bandung.png");
+            var yogTex = AssetDatabase.LoadAssetAtPath<Texture2D>(EnvTexDir + "T_Backdrop_Yogyakarta.png");
+
+            tint.Configure(
+                new[] { rCenter, rLeft, rRight },
+                backdropTex,
+                new[]
+                {
+                    new ExteriorBackdropTint.CityBackdropSet { districtId = "jakarta",    variants = FilterNonNull(jktTex, backdropTex) },
+                    new ExteriorBackdropTint.CityBackdropSet { districtId = "surabaya",   variants = FilterNonNull(sbyTex, backdropTex) },
+                    new ExteriorBackdropTint.CityBackdropSet { districtId = "bandung",    variants = FilterNonNull(bdgTex, backdropTex) },
+                    new ExteriorBackdropTint.CityBackdropSet { districtId = "yogyakarta", variants = FilterNonNull(yogTex, backdropTex) },
+                });
 
             // 2. Apply Asphalt Road world texture to Street_Ground
             var asphaltTex = AssetDatabase.LoadAssetAtPath<Texture2D>(EnvTexDir + "T_World_AsphaltRoad.png");
@@ -56,7 +71,7 @@ namespace FoodTruckHustle.EditorTools
             Debug.Log("[ExteriorBackdropBuilder] Added PNG exterior backdrop, asphalt road, and sidewalk paving.");
         }
 
-        static void CreateBackdropQuad(Transform parent, string name, Vector3 pos, Vector3 euler, Vector3 scale, Material mat)
+        static Renderer CreateBackdropQuad(Transform parent, string name, Vector3 pos, Vector3 euler, Vector3 scale, Material mat)
         {
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
             q.name = name;
@@ -70,6 +85,15 @@ namespace FoodTruckHustle.EditorTools
             r.sharedMaterial = mat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
+            return r;
+        }
+
+        static Texture2D[] FilterNonNull(params Texture2D[] items)
+        {
+            var list = new System.Collections.Generic.List<Texture2D>();
+            foreach (var it in items)
+                if (it != null) list.Add(it);
+            return list.ToArray();
         }
 
         static Material EnsureMaterial(string path, string shaderName, Texture2D tex, Vector2 tiling)
