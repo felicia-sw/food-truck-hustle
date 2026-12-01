@@ -26,8 +26,8 @@ namespace FoodTruckHustle
         [SerializeField] ItemData[] menuItems;
 
         [Header("Patience & Tip Balance")]
-        [SerializeField] float minPatienceSeconds = 55f;
-        [SerializeField] float maxPatienceSeconds = 85f;
+        [SerializeField] float minPatienceSeconds = 110f;
+        [SerializeField] float maxPatienceSeconds = 150f;
         [SerializeField] float fastServePatienceThreshold = 0.55f;
         [SerializeField] int fastServeTip = 4;
         [SerializeField] int cleanTruckTipBonus = 3;
@@ -97,7 +97,7 @@ namespace FoodTruckHustle
             float patience = (UnityEngine.Random.Range(minPatienceSeconds, maxPatienceSeconds) - dayTighten) * districtPatienceMultiplier;
             int price = chosen.sellPrice > 0 ? chosen.sellPrice : 15;
 
-            var order = new OrderData($"ORD-{nextOrderSeq++:000}", chosen, price, Mathf.Max(30f, patience), customer);
+            var order = new OrderData($"ORD-{nextOrderSeq++:000}", chosen, price, Mathf.Max(75f, patience), customer);
             activeOrders.Add(order);
             GameEvents.RaiseOrderCreated(order.ToEventData());
             return order;

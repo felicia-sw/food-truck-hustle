@@ -16,11 +16,11 @@ namespace FoodTruckHustle
         [SerializeField] bool startWithCleanTruck;
 
         [Header("NPC Patience Drain Modifiers")]
-        [SerializeField] float dirtyTruckDrainBonus = 0.25f;
+        [SerializeField] float dirtyTruckDrainBonus = 0.10f;
         [SerializeField] float lowHygieneThreshold = 50f;
-        [SerializeField] float lowHygieneDrainBonus = 0.35f;
+        [SerializeField] float lowHygieneDrainBonus = 0.20f;
         [SerializeField] float criticalHygieneThreshold = 25f;
-        [SerializeField] float criticalHygieneDrainBonus = 0.25f;
+        [SerializeField] float criticalHygieneDrainBonus = 0.15f;
 
         public float HygieneScore { get; private set; }
         public bool IsTruckClean { get; private set; }

@@ -80,11 +80,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.HygieneManager
   startingHygiene: 100
   startWithCleanTruck: 0
-  dirtyTruckDrainBonus: 0.25
+  dirtyTruckDrainBonus: 0.1
   lowHygieneThreshold: 50
-  lowHygieneDrainBonus: 0.35
+  lowHygieneDrainBonus: 0.2
   criticalHygieneThreshold: 25
-  criticalHygieneDrainBonus: 0.25
+  criticalHygieneDrainBonus: 0.15
 --- !u!114 &4260397661545250671
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -117,8 +117,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8f754cac6eb884f48badd32f4490b352, type: 2}
   - {fileID: 11400000, guid: e7e25575d544b754a94b3bb9a5eea411, type: 2}
   - {fileID: 11400000, guid: 152b4d3aaffad3046a29126a6dd46773, type: 2}
-  minPatienceSeconds: 55
-  maxPatienceSeconds: 85
+  minPatienceSeconds: 110
+  maxPatienceSeconds: 150
   fastServePatienceThreshold: 0.55
   fastServeTip: 4
   cleanTruckTipBonus: 3

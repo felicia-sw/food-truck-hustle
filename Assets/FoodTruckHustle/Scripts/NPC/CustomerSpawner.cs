@@ -1,18 +1,19 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace FoodTruckHustle
 {
     /// <summary>
     /// Periodically spawns PF_Customer during GameState.Open while QueueManager has an open slot.
-    /// Dismisses remaining customers cleanly when DayEnd starts.
+    /// Guarantees immediate arrival when the shop opens or whenever the queue becomes empty.
     /// </summary>
     public class CustomerSpawner : MonoBehaviour
     {
         [SerializeField] CustomerAI customerPrefab;
         [SerializeField] QueueManager queueManager;
-        [SerializeField] float firstSpawnDelay = 2f;
-        [SerializeField] float minSpawnInterval = 9f;
-        [SerializeField] float maxSpawnInterval = 16f;
+        [SerializeField] float firstSpawnDelay = 0.25f;
+        [SerializeField] float minSpawnInterval = 4.5f;
+        [SerializeField] float maxSpawnInterval = 8f;
 
         float timer;
         bool spawningActive;
@@ -20,11 +21,15 @@ namespace FoodTruckHustle
         void OnEnable()
         {
             GameEvents.OnGameStateChanged += HandleGameStateChanged;
+            GameEvents.OnOrderCompleted += HandleOrderFinished;
+            GameEvents.OnOrderFailed += HandleOrderFinished;
         }
 
         void OnDisable()
         {
             GameEvents.OnGameStateChanged -= HandleGameStateChanged;
+            GameEvents.OnOrderCompleted -= HandleOrderFinished;
+            GameEvents.OnOrderFailed -= HandleOrderFinished;
         }
 
         void Start()
@@ -36,8 +41,21 @@ namespace FoodTruckHustle
 
         void Update()
         {
+            if (queueManager == null)
+                queueManager = QueueManager.Instance ?? FindAnyObjectByType<QueueManager>();
+
+            if (!spawningActive && GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Open)
+            {
+                spawningActive = true;
+                timer = firstSpawnDelay;
+            }
+
             if (!spawningActive || customerPrefab == null || queueManager == null) return;
             if (!queueManager.HasOpenSlot) return;
+
+            // Never leave the window empty for long during Open phase
+            if (queueManager.Count == 0 && timer > 0.4f)
+                timer = 0.4f;
 
             timer -= Time.deltaTime;
             if (timer <= 0f)
@@ -53,12 +71,21 @@ namespace FoodTruckHustle
             queueManager = queue;
         }
 
+        void HandleOrderFinished(OrderEventData _)
+        {
+            if (!spawningActive) return;
+            // Promptly send in a replacement customer if the queue is empty or short
+            if (queueManager != null && queueManager.Count <= 1)
+                timer = Mathf.Min(timer, 0.5f);
+        }
+
         void HandleGameStateChanged(GameState state)
         {
             spawningActive = state == GameState.Open;
             if (state == GameState.Open)
             {
-                timer = firstSpawnDelay;
+                if (queueManager == null || queueManager.Count == 0)
+                    timer = firstSpawnDelay;
             }
             else if (state == GameState.DayEnd || state == GameState.MainMenu)
             {
@@ -69,9 +96,9 @@ namespace FoodTruckHustle
         void ScheduleNextSpawn()
         {
             int day = GameManager.Instance != null ? GameManager.Instance.CurrentDay : 1;
-            float daySpeedup = Mathf.Clamp((day - 1) * 0.8f, 0f, 4f);
-            float min = Mathf.Max(4f, minSpawnInterval - daySpeedup);
-            float max = Mathf.Max(min + 2f, maxSpawnInterval - daySpeedup);
+            float daySpeedup = Mathf.Clamp((day - 1) * 0.6f, 0f, 2.5f);
+            float min = Mathf.Max(2.5f, minSpawnInterval - daySpeedup);
+            float max = Mathf.Max(min + 1.5f, maxSpawnInterval - daySpeedup);
             timer = Random.Range(min, max);
         }
 
@@ -81,6 +108,9 @@ namespace FoodTruckHustle
                 return null;
 
             Vector3 spawnPos = queueManager.SpawnPoint != null ? queueManager.SpawnPoint.position : transform.position;
+            if (NavMesh.SamplePosition(spawnPos, out NavMeshHit navHit, 2.5f, NavMesh.AllAreas))
+                spawnPos = navHit.position;
+
             Quaternion spawnRot = queueManager.SpawnPoint != null ? queueManager.SpawnPoint.rotation : Quaternion.identity;
 
             var instance = Instantiate(customerPrefab, spawnPos, spawnRot);

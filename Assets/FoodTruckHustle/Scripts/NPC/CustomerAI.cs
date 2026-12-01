@@ -221,13 +221,14 @@ namespace FoodTruckHustle
             StopMoving();
             State = happy ? CustomerState.LeavingHappy : CustomerState.LeavingAngry;
 
+            // Free the queue slot immediately so Customer 2 advances right away
+            queue?.LeaveQueue(this);
+
             float reactDuration = 0.8f;
             if (anim != null)
                 reactDuration = happy ? anim.Happy() : anim.Angry();
 
-            yield return new WaitForSeconds(Mathf.Clamp(reactDuration, 0.4f, 2.2f));
-
-            queue?.LeaveQueue(this);
+            yield return new WaitForSeconds(Mathf.Clamp(reactDuration, 0.35f, 1.4f));
 
             Vector3 exitPos = queue != null && queue.ExitPoint != null
                 ? queue.ExitPoint.position
