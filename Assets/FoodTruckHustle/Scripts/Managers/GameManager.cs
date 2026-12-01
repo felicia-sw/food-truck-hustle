@@ -78,8 +78,8 @@ namespace FoodTruckHustle
 
         void Start()
         {
-            if (kitchenOpenings == null) kitchenOpenings = FindFirstObjectByType<KitchenOpenings>();
-            if (dayNightCycle == null) dayNightCycle = FindFirstObjectByType<DayNightCycle>();
+            if (kitchenOpenings == null) kitchenOpenings = FindAnyObjectByType<KitchenOpenings>();
+            if (dayNightCycle == null) dayNightCycle = FindAnyObjectByType<DayNightCycle>();
 
             SetState(initialState, force: true);
         }

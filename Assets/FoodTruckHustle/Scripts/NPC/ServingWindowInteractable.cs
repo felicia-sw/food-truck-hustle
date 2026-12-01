@@ -16,8 +16,8 @@ namespace FoodTruckHustle
 
         void Start()
         {
-            if (queueManager == null) queueManager = QueueManager.Instance ?? FindFirstObjectByType<QueueManager>();
-            if (assemblyStation == null) assemblyStation = FindFirstObjectByType<AssemblyStation>();
+            if (queueManager == null) queueManager = QueueManager.Instance ?? FindAnyObjectByType<QueueManager>();
+            if (assemblyStation == null) assemblyStation = FindAnyObjectByType<AssemblyStation>();
         }
 
         public string GetPrompt(GameObject player)

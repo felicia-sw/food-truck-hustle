@@ -29,7 +29,7 @@ namespace FoodTruckHustle
 
         void Start()
         {
-            if (queueManager == null) queueManager = QueueManager.Instance ?? FindFirstObjectByType<QueueManager>();
+            if (queueManager == null) queueManager = QueueManager.Instance ?? FindAnyObjectByType<QueueManager>();
             if (GameManager.Instance != null)
                 HandleGameStateChanged(GameManager.Instance.CurrentState);
         }

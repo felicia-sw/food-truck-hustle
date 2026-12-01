@@ -51,6 +51,8 @@ namespace FoodTruckHustle
         float lastHygieneScore = 100f;
         int lastMoney = -1;
         float moneyPopupTimer;
+        string activeFeedbackMsg;
+        float feedbackTimer;
         bool colorblindMode;
         float hudScale = 1f;
 
@@ -125,6 +127,7 @@ namespace FoodTruckHustle
             GameEvents.OnTruckCleanlinessChanged += HandleTruckCleanlinessChanged;
             GameEvents.OnInteractPromptChanged += HandleInteractPromptChanged;
             GameEvents.OnOrderCreated += HandleOrderCreatedVisualCue;
+            KitchenFeedback.Message += HandleKitchenFeedback;
         }
 
         void OnDisable()
@@ -136,6 +139,7 @@ namespace FoodTruckHustle
             GameEvents.OnTruckCleanlinessChanged -= HandleTruckCleanlinessChanged;
             GameEvents.OnInteractPromptChanged -= HandleInteractPromptChanged;
             GameEvents.OnOrderCreated -= HandleOrderCreatedVisualCue;
+            KitchenFeedback.Message -= HandleKitchenFeedback;
         }
 
         void Start()
@@ -329,13 +333,25 @@ namespace FoodTruckHustle
             _               => "Kemas di Takeout Box"
         };
 
+        void HandleKitchenFeedback(string msg)
+        {
+            if (string.IsNullOrEmpty(msg)) return;
+            activeFeedbackMsg = msg;
+            feedbackTimer = 3.0f;
+        }
+
         void RefreshFeedbackToast()
         {
             if (feedbackContainer == null || feedbackText == null) return;
-            string msg = KitchenFeedback.Message;
-            bool hasMsg = !string.IsNullOrEmpty(msg);
+            if (feedbackTimer > 0f)
+            {
+                feedbackTimer -= Time.unscaledDeltaTime;
+                if (feedbackTimer <= 0f)
+                    activeFeedbackMsg = null;
+            }
+            bool hasMsg = !string.IsNullOrEmpty(activeFeedbackMsg);
             feedbackContainer.SetActive(hasMsg);
-            if (hasMsg) feedbackText.text = msg;
+            if (hasMsg) feedbackText.text = activeFeedbackMsg;
         }
 
         Color GetStatusColor(float t)

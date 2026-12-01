@@ -47,7 +47,7 @@ namespace FoodTruckHustle
 
         void BindSupplierUI()
         {
-            var behaviours = FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None);
+            var behaviours = FindObjectsByType<MonoBehaviour>();
             foreach (var mb in behaviours)
             {
                 if (mb == null || mb.GetType().Name != "SupplierUIController") continue;

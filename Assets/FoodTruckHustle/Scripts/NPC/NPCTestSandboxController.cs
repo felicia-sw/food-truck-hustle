@@ -18,8 +18,8 @@ namespace FoodTruckHustle
 
         void Start()
         {
-            if (spawner == null) spawner = FindFirstObjectByType<CustomerSpawner>();
-            if (queueManager == null) queueManager = QueueManager.Instance ?? FindFirstObjectByType<QueueManager>();
+            if (spawner == null) spawner = FindAnyObjectByType<CustomerSpawner>();
+            if (queueManager == null) queueManager = QueueManager.Instance ?? FindAnyObjectByType<QueueManager>();
         }
 
         void Update()
