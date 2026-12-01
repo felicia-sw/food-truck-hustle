@@ -22,6 +22,9 @@ namespace FoodTruckHustle
 
         public string GetPrompt(GameObject player)
         {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Prep)
+                return "[E] Buka Jendela & Mulai Jualan (Open)";
+
             var front = queueManager != null ? queueManager.FrontCustomer : null;
             if (front == null || !front.IsWaitingForOrder)
                 return string.Empty;
@@ -43,6 +46,9 @@ namespace FoodTruckHustle
 
         public bool CanInteract(GameObject player)
         {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Prep)
+                return true;
+
             var front = queueManager != null ? queueManager.FrontCustomer : null;
             if (front == null || !front.IsWaitingForOrder) return false;
 
@@ -54,6 +60,13 @@ namespace FoodTruckHustle
 
         public void Interact(GameObject player)
         {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Prep)
+            {
+                GameManager.Instance.StartOpenPhase();
+                KitchenFeedback.Say("Food Truck BUKA! Customer mulai berdatangan.");
+                return;
+            }
+
             var front = queueManager != null ? queueManager.FrontCustomer : null;
             if (front == null || !front.IsWaitingForOrder || OrderManager.Instance == null) return;
 

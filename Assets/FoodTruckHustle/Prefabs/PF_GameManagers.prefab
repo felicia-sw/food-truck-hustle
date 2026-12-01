@@ -1,0 +1,126 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5634322310602758903
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5146496098029834896}
+  - component: {fileID: 6225313375854999313}
+  - component: {fileID: 1742635126055932141}
+  - component: {fileID: 9058559993480684361}
+  - component: {fileID: 4260397661545250671}
+  - component: {fileID: 5369926631316665769}
+  m_Layer: 0
+  m_Name: PF_GameManagers
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5146496098029834896
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5634322310602758903}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6225313375854999313
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5634322310602758903}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30a2098039504da7bd7268d057685f50, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.GameManager
+  initialState: 0
+  lockCursorDuringPlay: 0
+  kitchenOpenings: {fileID: 0}
+  dayNightCycle: {fileID: 0}
+  pauseAction: {fileID: 0}
+--- !u!114 &1742635126055932141
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5634322310602758903}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42d93db1b61d4dc6adcf441c6c5cd601, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.EconomyManager
+  startingMoney: 200
+--- !u!114 &9058559993480684361
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5634322310602758903}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25566e3fed204f7db6958cced323242a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.HygieneManager
+  startingHygiene: 100
+  startWithCleanTruck: 0
+  dirtyTruckDrainBonus: 0.25
+  lowHygieneThreshold: 50
+  lowHygieneDrainBonus: 0.35
+  criticalHygieneThreshold: 25
+  criticalHygieneDrainBonus: 0.25
+--- !u!114 &4260397661545250671
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5634322310602758903}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 219f99fcd2d34900b391bf8d1ec55561, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.AudioManager
+  sfxSource: {fileID: 0}
+  masterVolume: 0.8
+  clips: []
+--- !u!114 &5369926631316665769
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5634322310602758903}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d12b1ce107404a118b109a879c5299f5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.OrderManager
+  menuItems:
+  - {fileID: 11400000, guid: da3ecd097a9c5ed4297998daaff55241, type: 2}
+  - {fileID: 11400000, guid: 8f754cac6eb884f48badd32f4490b352, type: 2}
+  - {fileID: 11400000, guid: e7e25575d544b754a94b3bb9a5eea411, type: 2}
+  - {fileID: 11400000, guid: 152b4d3aaffad3046a29126a6dd46773, type: 2}
+  minPatienceSeconds: 55
+  maxPatienceSeconds: 85
+  fastServePatienceThreshold: 0.55
+  fastServeTip: 4
+  cleanTruckTipBonus: 3
+  badFoodHygienePenalty: 12
+  lostCustomerHygienePenalty: 5

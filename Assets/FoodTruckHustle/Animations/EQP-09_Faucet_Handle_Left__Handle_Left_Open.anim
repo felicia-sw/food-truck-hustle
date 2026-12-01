@@ -700,15 +700,15 @@ AnimationClip:
       - serializedVersion: 3
         time: 0
         value: -89.98021
-        inSlope: -1.4238281
-        outSlope: -1.4238281
+        inSlope: -1.4249268
+        outSlope: -1.4249268
         tangentMode: 0
         weightedMode: 0
         inWeight: 0.33333334
         outWeight: 0.33333334
       - serializedVersion: 3
         time: 0.041666668
-        value: -89.99999
+        value: -90
         inSlope: 0
         outSlope: 0
         tangentMode: 0
@@ -717,7 +717,7 @@ AnimationClip:
         outWeight: 0.33333334
       - serializedVersion: 3
         time: 0.083333336
-        value: -89.99999
+        value: -90
         inSlope: 0
         outSlope: 0
         tangentMode: 0
@@ -727,15 +727,15 @@ AnimationClip:
       - serializedVersion: 3
         time: 0.125
         value: -89.98021
-        inSlope: -1.4238282
-        outSlope: -1.423828
+        inSlope: -1.4249269
+        outSlope: -1.4249266
         tangentMode: 0
         weightedMode: 0
         inWeight: 0.33333334
         outWeight: 0.33333334
       - serializedVersion: 3
         time: 0.16666667
-        value: -89.99999
+        value: -90
         inSlope: 0
         outSlope: 0
         tangentMode: 0
@@ -744,17 +744,17 @@ AnimationClip:
         outWeight: 0.33333334
       - serializedVersion: 3
         time: 0.20833334
-        value: -89.99999
-        inSlope: 2.0137937
-        outSlope: 2.0137944
+        value: -90
+        inSlope: 2.0148923
+        outSlope: 2.014893
         tangentMode: 0
         weightedMode: 0
         inWeight: 0.33333334
         outWeight: 0.33333334
       - serializedVersion: 3
         time: 0.25
-        value: -89.99999
-        inSlope: 1.4238285
+        value: -90
+        inSlope: 1.4249271
         outSlope: 0
         tangentMode: 0
         weightedMode: 0
@@ -762,7 +762,7 @@ AnimationClip:
         outWeight: 0.33333334
       - serializedVersion: 3
         time: 0.2916667
-        value: -89.99999
+        value: -90
         inSlope: 0
         outSlope: 0
         tangentMode: 0

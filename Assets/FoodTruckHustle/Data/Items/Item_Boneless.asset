@@ -14,5 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.ItemData
   itemId: boneless
   displayName: Boneless
+  category: 0
+  buyPrice: 0
+  sellPrice: 0
+  icon: {fileID: 0}
   prefab: {fileID: 3401285775154756086, guid: b22eb619400614b4180d21637daca2be, type: 3}
   needsFridge: 1

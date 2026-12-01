@@ -14,5 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.ItemData
   itemId: wing
   displayName: Sayap
+  category: 0
+  buyPrice: 0
+  sellPrice: 0
+  icon: {fileID: 0}
   prefab: {fileID: 589842675279077273, guid: 7b4e45629e493534381625de4e084205, type: 3}
   needsFridge: 1

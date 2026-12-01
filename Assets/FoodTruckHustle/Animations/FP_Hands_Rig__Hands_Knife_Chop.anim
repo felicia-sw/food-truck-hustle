@@ -2220,8 +2220,8 @@ AnimationClip:
         outWeight: 0.33333334
       - serializedVersion: 3
         time: 0.041666668
-        value: -80.12803
-        inSlope: 76.02429
+        value: -80.12802
+        inSlope: 76.02319
         outSlope: 76.02319
         tangentMode: 0
         weightedMode: 0
@@ -2238,9 +2238,9 @@ AnimationClip:
         outWeight: 0.33333334
       - serializedVersion: 3
         time: 0.375
-        value: -77.33334
+        value: -77.33335
         inSlope: -91.86416
-        outSlope: -91.93469
+        outSlope: -91.934326
         tangentMode: 0
         weightedMode: 0
         inWeight: 0.33333334
@@ -2322,9 +2322,9 @@ AnimationClip:
         outWeight: 0.33333334
       - serializedVersion: 3
         time: 0.16666667
-        value: -5.999966
-        inSlope: -0.00008010864
-        outSlope: -0.000048065187
+        value: -5.9999657
+        inSlope: -0.000091552734
+        outSlope: -0.000054931643
         tangentMode: 0
         weightedMode: 0
         inWeight: 0.33333334

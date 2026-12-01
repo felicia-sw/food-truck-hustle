@@ -1,0 +1,42 @@
+# Blender 5.2.3 LTS MTL File: 'PRP_Props_Remaining_Textured.blend'
+# www.blender.org
+
+newmtl MAT_PRP05_Jerrycan_Body
+Ns 360.000000
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+illum 2
+map_Kd textures/TEX_PRP05_Jerrycan_Body.png
+map_d textures/TEX_PRP05_Jerrycan_Body.png
+
+newmtl MAT_PRP05_Jerrycan_Cap
+Ns 302.500000
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd textures/TEX_PRP05_Jerrycan_Cap.png
+
+newmtl MAT_PRP05_Label_Decal
+Ns 302.500000
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+illum 2
+map_Kd textures/TEX_PRP05_Label_Decal.png
+map_d textures/TEX_PRP05_Label_Decal.png
+
+newmtl MAT_PRP05_Oil_Liquid
+Ns 846.400024
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd textures/TEX_PRP05_Oil_Liquid.png

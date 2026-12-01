@@ -9,6 +9,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: M_ENV-07_08_Wall
     second: {fileID: 2100000, guid: fdc104862a2c7704883198fe99024118, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_ENV-09_Ceiling
+    second: {fileID: 2100000, guid: ff85f13978a17184bb59dfe614b68145, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
