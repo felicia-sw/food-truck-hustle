@@ -23,6 +23,17 @@ namespace FoodTruckHustle.EditorTools
         const string PrefabDir = "Assets/FoodTruckHustle/Prefabs/";
         const string ScenePath = "Assets/FoodTruckHustle/Scenes/Test_NPC.unity";
 
+        [MenuItem("Food Truck Hustle/Rebuild PF_MainCanvasUI Only (Keep Scene)")]
+        public static void RebuildMainCanvasOnly()
+        {
+            Directory.CreateDirectory(PrefabDir);
+            UIGraphicGenerator.EnsureAllSprites();
+            BuildMainCanvasPrefab();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[NPCTestSceneBuilder] Rebuilt PF_MainCanvasUI.prefab with polished HUD sprites & shadows!");
+        }
+
         [MenuItem("Food Truck Hustle/Build NPC & UI Test Scene (Person 3)")]
         public static void Build()
         {
@@ -156,89 +167,109 @@ namespace FoodTruckHustle.EditorTools
 
             // Top-Left: Detached Cash Tag (+ floating delta) + Wooden Clock/Shift Progress Sign
             var cashCard = CreatePanel(safeZone.transform, "CashTag", Color.white);
-            AnchorRect(cashCard, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(210f, 68f));
-            CreateIcon(cashCard.transform, "CoinIcon", "UI_Icon_Coin.png", new Vector2(0f, 0.5f), new Vector2(36f, 2f), new Vector2(40f, 40f));
-            var moneyText = CreateText(cashCard.transform, "MoneyText", "$200", font, 30, TextAnchor.MiddleLeft, scallion);
+            AnchorRect(cashCard, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(215f, 72f));
+            AddCardShadow(cashCard);
+            CreateIcon(cashCard.transform, "CoinIcon", "UI_Icon_Coin.png", new Vector2(0f, 0.5f), new Vector2(36f, 2f), new Vector2(42f, 42f));
+            var moneyText = CreateText(cashCard.transform, "MoneyText", "$200", font, 32, TextAnchor.MiddleLeft, scallion);
             moneyText.fontStyle = FontStyle.Bold;
             AnchorRect(moneyText.gameObject, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(68f, 2f), new Vector2(-76f, 0f));
 
-            var moneyDelta = CreateText(safeZone.transform, "MoneyDeltaPopup", "+$25", font, 24, TextAnchor.MiddleLeft, scallion);
+            var moneyDelta = CreateText(safeZone.transform, "MoneyDeltaPopup", "+$25", font, 26, TextAnchor.MiddleLeft, scallion);
             moneyDelta.fontStyle = FontStyle.Bold;
-            AnchorRect(moneyDelta.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(72f, -72f), new Vector2(140f, 32f));
+            AddCardShadow(moneyDelta.gameObject, 2f);
+            AnchorRect(moneyDelta.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(72f, -76f), new Vector2(140f, 34f));
 
             var clockSign = CreateSpritePanel(safeZone.transform, "ClockSign", "UI_WoodBadge.png", Color.white);
-            AnchorRect(clockSign, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(224f, 0f), new Vector2(290f, 74f));
-            CreateIcon(clockSign.transform, "ClockIcon", "UI_Icon_Clock.png", new Vector2(0f, 0.5f), new Vector2(34f, 6f), new Vector2(34f, 34f));
-            var clockText = CreateText(clockSign.transform, "ClockText", "HARI 1 • 11:00", font, 20, TextAnchor.MiddleLeft, paper);
+            AnchorRect(clockSign, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(230f, 0f), new Vector2(305f, 84f));
+            AddCardShadow(clockSign);
+            CreateIcon(clockSign.transform, "ClockIcon", "UI_Icon_Clock.png", new Vector2(0f, 0.5f), new Vector2(34f, 10f), new Vector2(36f, 36f));
+            var clockText = CreateText(clockSign.transform, "ClockText", "HARI 1 • 11:00", font, 21, TextAnchor.MiddleLeft, paper);
             clockText.fontStyle = FontStyle.Bold;
-            AnchorRect(clockText.gameObject, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(62f, 2f), new Vector2(-70f, 0f));
-            var phaseText = CreateText(clockSign.transform, "PhaseText", "● BUKA", font, 14, TextAnchor.MiddleLeft, new Color(0.99f, 0.83f, 0.30f));
+            AnchorRect(clockText.gameObject, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(62f, 6f), new Vector2(-72f, 0f));
+            var phaseText = CreateText(clockSign.transform, "PhaseText", "● BUKA", font, 15, TextAnchor.MiddleLeft, new Color(0.99f, 0.83f, 0.30f));
             phaseText.fontStyle = FontStyle.Bold;
-            AnchorRect(phaseText.gameObject, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(62f, 12f), new Vector2(-70f, 0f));
-            var dayBg = CreatePanel(clockSign.transform, "DayProgressBG", new Color(0.18f, 0.11f, 0.06f, 1f));
-            AnchorRect(dayBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(-24f, 10f));
+            AnchorRect(phaseText.gameObject, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(62f, 16f), new Vector2(-72f, 0f));
+            var dayBg = CreateBarTrack(clockSign.transform, "DayProgressBG", new Color(0.24f, 0.16f, 0.11f, 1f));
+            AnchorRect(dayBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(-28f, 14f));
             var dayFill = CreateFilledImage(dayBg.transform, "DayProgressFill", new Color(0.24f, 0.72f, 0.96f));
 
             // Top-Right: Detached Hygiene Meter + Live Grade Circle + Truck Cleanliness Tag
             var hygCard = CreatePanel(safeZone.transform, "HygieneCard", Color.white);
-            AnchorRect(hygCard, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, 0f), new Vector2(335f, 68f));
-            CreateIcon(hygCard.transform, "HygieneIcon", "UI_Icon_Hygiene.png", new Vector2(0f, 0.5f), new Vector2(30f, 2f), new Vector2(32f, 32f));
-            var hygBg = CreatePanel(hygCard.transform, "HygieneBarBG", new Color(0.85f, 0.76f, 0.65f, 1f));
-            AnchorRect(hygBg, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-4f, 2f), new Vector2(-124f, 30f));
+            AnchorRect(hygCard, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, 0f), new Vector2(360f, 82f));
+            AddCardShadow(hygCard);
+            CreateIcon(hygCard.transform, "HygieneIcon", "UI_Icon_Hygiene.png", new Vector2(0f, 0.5f), new Vector2(32f, 2f), new Vector2(36f, 36f));
+            var hygTitle = CreateText(hygCard.transform, "HygieneLabel", "HYGIENE DAPUR", font, 13, TextAnchor.MiddleLeft, wood);
+            hygTitle.fontStyle = FontStyle.Bold;
+            AnchorRect(hygTitle.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(60f, -10f), new Vector2(-132f, 18f));
+            var hygBg = CreateBarTrack(hygCard.transform, "HygieneBarBG", Color.white);
+            AnchorRect(hygBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(-6f, 16f), new Vector2(-134f, 30f));
             var hygFill = CreateFilledImage(hygBg.transform, "HygieneFill", scallion);
             var hygText = CreateText(hygBg.transform, "HygieneText", "✓ 100%", font, 16, TextAnchor.MiddleCenter, Color.white);
             hygText.fontStyle = FontStyle.Bold;
+            AddCardShadow(hygText.gameObject, 1.5f);
             Stretch(hygText.gameObject);
-            var gradeCircle = CreateIcon(hygCard.transform, "LiveGradeBadge", "UI_BadgeCircle.png", new Vector2(1f, 0.5f), new Vector2(-34f, 2f), new Vector2(46f, 46f));
-            var hygGradeText = CreateText(gradeCircle.transform, "LiveGradeText", "S", font, 22, TextAnchor.MiddleCenter, gochujang);
+            var gradeCircle = CreateIcon(hygCard.transform, "LiveGradeBadge", "UI_BadgeCircle.png", new Vector2(1f, 0.5f), new Vector2(-38f, 2f), new Vector2(54f, 54f));
+            var hygGradeText = CreateText(gradeCircle.transform, "LiveGradeText", "S", font, 25, TextAnchor.MiddleCenter, gochujang);
             hygGradeText.fontStyle = FontStyle.Bold;
             Stretch(hygGradeText.gameObject);
 
             var truckSign = CreateSpritePanel(safeZone.transform, "TruckSign", "UI_WoodBadge.png", Color.white);
-            AnchorRect(truckSign, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, -74f), new Vector2(235f, 38f));
-            CreateIcon(truckSign.transform, "TruckIcon", "UI_Icon_Truck.png", new Vector2(0f, 0.5f), new Vector2(24f, 1f), new Vector2(24f, 24f));
-            var truckText = CreateText(truckSign.transform, "TruckStatusText", "TRUK: ! KUSAM", font, 15, TextAnchor.MiddleLeft, new Color(0.99f, 0.83f, 0.30f));
+            AnchorRect(truckSign, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, -90f), new Vector2(260f, 44f));
+            AddCardShadow(truckSign);
+            CreateIcon(truckSign.transform, "TruckIcon", "UI_Icon_Truck.png", new Vector2(0f, 0.5f), new Vector2(26f, 1f), new Vector2(26f, 26f));
+            var truckText = CreateText(truckSign.transform, "TruckStatusText", "TRUK: ! KUSAM", font, 17, TextAnchor.MiddleLeft, new Color(0.99f, 0.83f, 0.30f));
             truckText.fontStyle = FontStyle.Bold;
-            AnchorRect(truckText.gameObject, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(44f, 1f), new Vector2(-50f, 0f));
+            AnchorRect(truckText.gameObject, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(48f, 1f), new Vector2(-56f, 0f));
 
-            // Top-Center: Overcooked-style Hanging Order Rail Ticket with Recipe Hint
+            // Top-Center: Overcooked-style Hanging Order Rail Ticket with Red Clip & Crisp Patience Bar
             var orderCard = CreatePanel(safeZone.transform, "ActiveOrderTicket", Color.white);
-            AnchorRect(orderCard, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(360f, 134f));
-            CreateIcon(orderCard.transform, "ChickenIcon", "UI_Icon_ChickenBox.png", new Vector2(0f, 0.5f), new Vector2(46f, 14f), new Vector2(56f, 56f));
-            var orderTitle = CreateText(orderCard.transform, "OrderTitle", "Box Combo", font, 22, TextAnchor.MiddleLeft, ink);
+            AnchorRect(orderCard, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(390f, 146f));
+            AddCardShadow(orderCard);
+            var orderClip = CreateSpritePanel(orderCard.transform, "TicketClip", "UI_ButtonBevel.png", gochujang);
+            AnchorRect(orderClip, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(120f, 22f));
+            var clipLbl = CreateText(orderClip.transform, "ClipLabel", "PESANAN", font, 12, TextAnchor.MiddleCenter, Color.white);
+            clipLbl.fontStyle = FontStyle.Bold;
+            Stretch(clipLbl.gameObject);
+
+            CreateIcon(orderCard.transform, "ChickenIcon", "UI_Icon_ChickenBox.png", new Vector2(0f, 0.5f), new Vector2(48f, 10f), new Vector2(60f, 60f));
+            var orderTitle = CreateText(orderCard.transform, "OrderTitle", "Box Combo", font, 25, TextAnchor.MiddleLeft, ink);
             orderTitle.fontStyle = FontStyle.Bold;
-            AnchorRect(orderTitle.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(84f, -14f), new Vector2(-98f, 30f));
-            var orderSub = CreateText(orderCard.transform, "OrderSub", "ORD-001 • $25 • 60d", font, 15, TextAnchor.MiddleLeft, gochujang);
+            AnchorRect(orderTitle.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(88f, -18f), new Vector2(-104f, 32f));
+            var orderSub = CreateText(orderCard.transform, "OrderSub", "ORD-001 • $25 • 120d", font, 17, TextAnchor.MiddleLeft, gochujang);
             orderSub.fontStyle = FontStyle.Bold;
-            AnchorRect(orderSub.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(84f, -44f), new Vector2(-98f, 24f));
-            var orderRecipeHint = CreateText(orderCard.transform, "OrderRecipeHint", "Isi: Drumstick + Sayap + Boneless", font, 14, TextAnchor.MiddleLeft, wood);
-            AnchorRect(orderRecipeHint.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(84f, -68f), new Vector2(-98f, 22f));
-            var patBg = CreatePanel(orderCard.transform, "PatienceBG", new Color(0.85f, 0.76f, 0.65f, 1f));
-            AnchorRect(patBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(-32f, 20f));
+            AnchorRect(orderSub.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(88f, -50f), new Vector2(-104f, 26f));
+            var orderRecipeHint = CreateText(orderCard.transform, "OrderRecipeHint", "Isi: Drumstick + Sayap + Boneless", font, 15, TextAnchor.MiddleLeft, wood);
+            orderRecipeHint.fontStyle = FontStyle.Bold;
+            AnchorRect(orderRecipeHint.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(88f, -76f), new Vector2(-104f, 24f));
+            var patBg = CreateBarTrack(orderCard.transform, "PatienceBG", Color.white);
+            AnchorRect(patBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(-36f, 22f));
             var patFill = CreateFilledImage(patBg.transform, "PatienceFill", scallion);
 
             // Center Crosshair Ring + High-Contrast Kraft Prompt
             CreateIcon(safeZone.transform, "Crosshair", "UI_CrosshairRing.png", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(28f, 28f));
             var promptBox = CreatePanel(safeZone.transform, "PromptBox", Color.white);
-            AnchorRect(promptBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -64f), new Vector2(460f, 52f));
-            var promptText = CreateText(promptBox.transform, "PromptText", "", font, 20, TextAnchor.MiddleCenter, ink);
+            AnchorRect(promptBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -66f), new Vector2(490f, 56f));
+            AddCardShadow(promptBox);
+            var promptText = CreateText(promptBox.transform, "PromptText", "", font, 21, TextAnchor.MiddleCenter, ink);
             promptText.fontStyle = FontStyle.Bold;
             Stretch(promptText.gameObject);
-            var holdBg = CreatePanel(promptBox.transform, "HoldBar", new Color(0.85f, 0.76f, 0.65f, 1f));
-            AnchorRect(holdBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(-16f, 8f));
+            var holdBg = CreateBarTrack(promptBox.transform, "HoldBar", Color.white);
+            AnchorRect(holdBg, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 5f), new Vector2(-24f, 10f));
             var holdFill = CreateFilledImage(holdBg.transform, "HoldFill", gochujang);
 
             // Bottom-Left Keycap Shortcut Strip
-            var keyHintBar = CreateSpritePanel(safeZone.transform, "KeycapHintBar", "UI_WoodBadge.png", new Color(1f, 1f, 1f, 0.92f));
-            AnchorRect(keyHintBar, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 8f), new Vector2(390f, 38f));
-            var keyHintText = CreateText(keyHintBar.transform, "KeyHintText", "[E] Interaksi / Kasir POS   •   [ESC] Pause", font, 14, TextAnchor.MiddleCenter, paper);
+            var keyHintBar = CreateSpritePanel(safeZone.transform, "KeycapHintBar", "UI_WoodBadge.png", Color.white);
+            AnchorRect(keyHintBar, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 8f), new Vector2(440f, 44f));
+            AddCardShadow(keyHintBar);
+            var keyHintText = CreateText(keyHintBar.transform, "KeyHintText", "[E] Interaksi / Kasir POS   •   [ESC] Pause", font, 17, TextAnchor.MiddleCenter, paper);
             keyHintText.fontStyle = FontStyle.Bold;
             Stretch(keyHintText.gameObject);
 
             // Bottom-Center Feedback & Visual Sound Cue Toast
             var fbBox = CreateSpritePanel(safeZone.transform, "FeedbackToast", "UI_WoodBadge.png", Color.white);
-            AnchorRect(fbBox, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(620f, 46f));
-            var fbText = CreateText(fbBox.transform, "FeedbackText", "", font, 18, TextAnchor.MiddleCenter, paper);
+            AnchorRect(fbBox, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(640f, 48f));
+            AddCardShadow(fbBox);
+            var fbText = CreateText(fbBox.transform, "FeedbackText", "", font, 19, TextAnchor.MiddleCenter, paper);
             fbText.fontStyle = FontStyle.Bold;
             Stretch(fbText.gameObject);
 
@@ -588,13 +619,29 @@ namespace FoodTruckHustle.EditorTools
             return go;
         }
 
+        static GameObject CreateBarTrack(Transform parent, string name, Color tint)
+        {
+            return CreateSpritePanel(parent, name, "UI_BarTrack.png", tint);
+        }
+
+        static void AddCardShadow(GameObject go, float dropY = 5f)
+        {
+            var sh = go.AddComponent<Shadow>();
+            sh.effectColor = new Color(0.16f, 0.09f, 0.04f, 0.55f);
+            sh.effectDistance = new Vector2(0f, -dropY);
+        }
+
         static Image CreateFilledImage(Transform parent, string name, Color color)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
-            Stretch(go);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(3f, 3f);
+            rt.offsetMax = new Vector2(-3f, -3f);
             var img = go.GetComponent<Image>();
-            img.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+            img.sprite = UIGraphicGenerator.Load("UI_BarFill.png") ?? AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
             img.color = color;
             img.type = Image.Type.Filled;
             img.fillMethod = Image.FillMethod.Horizontal;

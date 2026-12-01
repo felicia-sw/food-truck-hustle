@@ -25,11 +25,13 @@ namespace FoodTruckHustle.EditorTools
             SaveSprite("UI_CardRounded.png", BuildBeveledPanel(128, 128, 18, 5, PaperCream, PaperLip, InkDark), new Vector4(26, 26, 26, 26));
             SaveSprite("UI_WoodBadge.png", BuildBeveledPanel(128, 64, 14, 4, WoodDark, InkDark, InkDark), new Vector4(20, 18, 20, 18));
             SaveSprite("UI_ButtonBevel.png", BuildBeveledPanel(128, 64, 14, 4, Color.white, new Color(0.75f, 0.75f, 0.75f, 1f), InkDark), new Vector4(20, 18, 20, 18));
+            SaveSprite("UI_BarTrack.png", BuildBeveledPanel(64, 32, 8, 3, new Color(0.84f, 0.75f, 0.63f, 1f), new Color(0.76f, 0.67f, 0.55f, 1f), InkDark), new Vector4(10, 6, 10, 6));
+            SaveSprite("UI_BarFill.png", BuildGlossyFill(32, 32), Vector4.zero);
             SaveSprite("UI_AwningStripe.png", BuildAwningStripe(128, 32), Vector4.zero);
             SaveSprite("UI_ReceiptBody.png", BuildReceiptBody(128, 128, 18, 5, PaperCream, InkDark), new Vector4(24, 6, 24, 24));
             SaveSprite("UI_ReceiptZigzag.png", BuildReceiptZigzag(128, 20), Vector4.zero);
             SaveSprite("UI_CrosshairRing.png", BuildRing(64, 18f, 4f, PaperCream, InkDark), Vector4.zero);
-            SaveSprite("UI_BadgeCircle.png", BuildCircle(128, 56f, PaperCream, 6f, new Color(0.85f, 0.22f, 0.12f, 1f)), Vector4.zero);
+            SaveSprite("UI_BadgeCircle.png", BuildCircle(128, 58f, PaperCream, 9f, new Color(0.85f, 0.22f, 0.12f, 1f)), Vector4.zero);
             SaveSprite("UI_Icon_Coin.png", BuildCircle(64, 26f, new Color(1f, 0.80f, 0.18f), 5f, InkDark), Vector4.zero);
             SaveSprite("UI_Icon_Clock.png", BuildClockIcon(64), Vector4.zero);
             SaveSprite("UI_Icon_Hygiene.png", BuildShieldIcon(64), Vector4.zero);
@@ -60,6 +62,22 @@ namespace FoodTruckHustle.EditorTools
                 importer.mipmapEnabled = false;
                 importer.SaveAndReimport();
             }
+        }
+
+        static Texture2D BuildGlossyFill(int w, int h)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            for (int y = 0; y < h; y++)
+            {
+                float k = (float)y / (h - 1);
+                // Crisp subtle top sheen + darker bottom grounding for gamey progress bars
+                float shade = k > 0.68f ? 1.0f : (k < 0.22f ? 0.84f : 0.94f);
+                var col = new Color(shade, shade, shade, 1f);
+                for (int x = 0; x < w; x++)
+                    tex.SetPixel(x, y, col);
+            }
+            tex.Apply();
+            return tex;
         }
 
         static Texture2D BuildBeveledPanel(int w, int h, int radius, int borderPx, Color fill, Color bottomLip, Color borderCol)
