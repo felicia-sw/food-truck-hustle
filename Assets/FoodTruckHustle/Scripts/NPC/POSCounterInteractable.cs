@@ -31,7 +31,13 @@ namespace FoodTruckHustle
             if (supplierController != null && setOpenMethod != null)
             {
                 bool currentlyOpen = isOpenProp != null && (bool)isOpenProp.GetValue(supplierController);
-                setOpenMethod.Invoke(supplierController, new object[] { !currentlyOpen });
+                bool nextOpen = !currentlyOpen;
+                setOpenMethod.Invoke(supplierController, new object[] { nextOpen });
+                if (nextOpen)
+                {
+                    var rt = supplierController.GetComponentInChildren<RectTransform>();
+                    if (rt != null) StartCoroutine(UIJuiceAnimator.PopScale(rt, 0.82f, 0.24f));
+                }
                 return;
             }
 
