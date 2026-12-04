@@ -25,6 +25,11 @@ namespace FoodTruckHustle.EditorTools
         [MenuItem("Food Truck Hustle/Build Full Game Demo Scene (Test_FullGame)")]
         public static void Build()
         {
+            if (!EditorUtility.DisplayDialog("Timpa scene?",
+                    "Menu ini membuat ulang Test_FullGame dari nol. Semua editan tangan di scene itu (badan truk, dekorasi, hitbox) akan HILANG.",
+                    "Timpa", "Batal"))
+                return;
+
             if (!File.Exists(SourceScene))
             {
                 Debug.LogError($"[FullGameTestSceneBuilder] Missing source scene: {SourceScene}");

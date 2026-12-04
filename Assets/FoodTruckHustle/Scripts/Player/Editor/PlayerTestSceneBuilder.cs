@@ -38,6 +38,11 @@ namespace FoodTruckHustle.EditorTools
         [MenuItem("Food Truck Hustle/Build Player Test Scene & Prefabs")]
         public static void BuildAll()
         {
+            if (!EditorUtility.DisplayDialog("Timpa scene?",
+                    "Menu ini membuat ulang Test_Player dari nol. Semua editan tangan di scene itu (badan truk, dekorasi, hitbox) akan HILANG.",
+                    "Timpa", "Batal"))
+                return;
+
             Directory.CreateDirectory(PrefabDir);
 
             // 1. Build standalone deliverable prefabs first in a temporary clean scene so no scene refs leak.
