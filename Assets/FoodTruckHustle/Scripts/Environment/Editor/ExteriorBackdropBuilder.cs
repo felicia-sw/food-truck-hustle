@@ -24,10 +24,21 @@ namespace FoodTruckHustle.EditorTools
             var backdropTex = AssetDatabase.LoadAssetAtPath<Texture2D>(EnvTexDir + "T_Exterior_StreetBackdrop.png");
             var backdropMat = EnsureMaterial(MatDir + "M_Exterior_StreetBackdrop.mat", "Universal Render Pipeline/Unlit", backdropTex, Vector2.one);
 
-            // Place 3 gentle wrap-around quads outside the serving window (z = -11m) so looking left/right never shows void
-            var rCenter = CreateBackdropQuad(root.transform, "Backdrop_Center", new Vector3(0f, 3.8f, -11.5f), new Vector3(0f, 180f, 0f), new Vector3(22f, 11f, 1f), backdropMat);
-            var rLeft = CreateBackdropQuad(root.transform, "Backdrop_Left", new Vector3(-13.8f, 3.8f, -7.2f), new Vector3(0f, 132f, 0f), new Vector3(16f, 11f, 1f), backdropMat);
-            var rRight = CreateBackdropQuad(root.transform, "Backdrop_Right", new Vector3(13.8f, 3.8f, -7.2f), new Vector3(0f, -132f, 0f), new Vector3(16f, 11f, 1f), backdropMat);
+            // Panels form part of a polygon around the serving window: each faces the truck and shares an edge with
+            // its neighbour, so no sky gap shows at the sides. Side panels are mirrored so the picture continues.
+            // The picture's kerb line (30% up) sits on the ground, so shop fronts and landmarks fill the window.
+            const float panelWidth = 17f, panelDistance = 11.5f, kerb = 0.30f;
+            float panelHeight = panelWidth * 768f / 1376f;
+            float step = 2f * Mathf.Atan(panelWidth * 0.5f / panelDistance) * Mathf.Rad2Deg;
+            Renderer Panel(string name, float angle, float mirror)
+            {
+                var outward = Quaternion.Euler(0f, 180f + angle, 0f);
+                var pos = new Vector3(0f, -0.1f + panelHeight * (0.5f - kerb), -1.25f) + outward * Vector3.forward * panelDistance;
+                return CreateBackdropQuad(root.transform, name, pos, outward.eulerAngles, new Vector3(panelWidth * mirror, panelHeight, 1f), backdropMat);
+            }
+            var rCenter = Panel("Backdrop_Center", 0f, 1f);
+            var rLeft = Panel("Backdrop_Left", step, -1f);
+            var rRight = Panel("Backdrop_Right", -step, -1f);
 
             var tint = root.AddComponent<ExteriorBackdropTint>();
             var jktTex = AssetDatabase.LoadAssetAtPath<Texture2D>(EnvTexDir + "T_Backdrop_Jakarta.png");
