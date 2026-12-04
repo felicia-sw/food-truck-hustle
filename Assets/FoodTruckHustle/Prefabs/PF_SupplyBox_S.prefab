@@ -937,7 +937,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e7b51c34e4f71145b16580100d8988e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.SupplyBoxInteractable
-  boxLabel: Supply Box (S)
+  boxLabel: Kardus Stok (S)
   boxAnimator: {fileID: 5747085275323828158}
   clutterItem: {fileID: 6988321307313695333}
   unpackHoldDuration: 0.75

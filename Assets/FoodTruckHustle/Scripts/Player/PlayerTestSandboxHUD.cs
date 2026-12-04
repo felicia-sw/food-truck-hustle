@@ -17,7 +17,7 @@ namespace FoodTruckHustle
         int money = 200;
         float hygiene = 100f;
         bool truckClean;
-        string toastMessage = "Welcome to Test_Player! Press Tab or P for Phone Supplier & Upgrades.";
+        string toastMessage = "Selamat datang di Test_Player! Tekan Tab atau P untuk Ponsel Supplier & Upgrade.";
         float toastUntil;
 
         GUIStyle boxStyle;
@@ -63,7 +63,7 @@ namespace FoodTruckHustle
         {
             hygiene = Mathf.Clamp(hygiene + delta, 0f, 100f);
             if (!string.IsNullOrEmpty(reason))
-                OnFeedback($"{reason} ({(delta >= 0 ? "+" : "")}{delta:0} Hygiene)");
+                OnFeedback($"{reason} ({(delta >= 0 ? "+" : "")}{delta:0} Kebersihan)");
         }
 
         void OnTruckCleanChanged(bool clean) => truckClean = clean;
@@ -134,28 +134,28 @@ namespace FoodTruckHustle
             EnsureStyles();
 
             // Top-left status card
-            string held = playerHand != null && playerHand.HasItem ? playerHand.HeldDisplayName : "Empty";
-            string handsState = HandHygiene.Dirty ? "DIRTY (wash at sink!)" : "Clean";
-            string truckState = truckClean ? "Clean (+Tips)" : "Dirty";
+            string held = playerHand != null && playerHand.HasItem ? playerHand.HeldDisplayName : "Kosong";
+            string handsState = HandHygiene.Dirty ? "KOTOR (cuci di wastafel!)" : "Bersih";
+            string truckState = truckClean ? "Bersih (+Tip)" : "Kusam";
             int clutter = 0;
             foreach (var c in ClutterItem.All)
                 if (c != null && c.IsClutter) clutter++;
 
             GUI.Box(new Rect(14, 14, 310, 132),
-                $"Money: ${money}\n" +
-                $"Hygiene: {hygiene:0}/100  |  Truck: {truckState}\n" +
-                $"Hands: {handsState}\n" +
-                $"Holding: {held}\n" +
-                $"Open Box Clutter: {clutter}",
+                $"Uang: ${money}\n" +
+                $"Kebersihan: {hygiene:0}/100  |  Truk: {truckState}\n" +
+                $"Tangan: {handsState}\n" +
+                $"Dipegang: {held}\n" +
+                $"Kardus Berserakan: {clutter}",
                 boxStyle);
 
             // Bottom-left controls card
-            GUI.Box(new Rect(14, Screen.height - 134, 360, 120),
-                "Controls (Test_Player Sandbox)\n" +
-                "WASD + Shift : Walk / Sprint   |   C / Ctrl : Crouch\n" +
-                "E / Left Click : Interact / Hold to Chop / Unpack\n" +
-                "Right Click / R : Take item from station\n" +
-                "Tab / P : Phone (Supplier & Upgrades)   |   Esc : Cursor",
+            GUI.Box(new Rect(14, Screen.height - 134, 390, 120),
+                "Kontrol (Sandbox Test_Player)\n" +
+                "WASD + Shift : Jalan / Lari   |   C / Ctrl : Jongkok\n" +
+                "E / Klik Kiri : Interaksi / Tahan untuk Potong & Bongkar\n" +
+                "Klik Kanan / R : Ambil item dari stasiun\n" +
+                "Tab / P : Ponsel (Supplier & Upgrade)   |   Esc : Kursor",
                 smallStyle);
 
             // Toast banner (top-center)

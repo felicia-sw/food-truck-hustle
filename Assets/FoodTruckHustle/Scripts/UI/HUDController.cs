@@ -216,10 +216,12 @@ namespace FoodTruckHustle
             {
                 phaseText.text = state switch
                 {
-                    GameState.Prep => "PERSIAPAN • BUKA SHUTTER",
+                    GameState.Prep => "PERSIAPAN • BUKA JENDELA",
                     GameState.Open => "● BUKA",
                     GameState.Paused => "DIJEDA",
+                    GameState.DayEnd => "HARI SELESAI",
                     GameState.DayFailed => "HARI GAGAL",
+                    GameState.MainMenu => "MENU UTAMA",
                     _ => state.ToString().ToUpperInvariant()
                 };
             }
@@ -331,7 +333,7 @@ namespace FoodTruckHustle
             "box_wings"     => "Isi: 2x Sayap Goreng",
             "box_boneless"  => "Isi: 2x Boneless Goreng",
             "box_combo"     => "Isi: Drumstick + Sayap + Boneless",
-            _               => "Kemas di Takeout Box"
+            _               => "Kemas di Kotak Takeout"
         };
 
         void HandleKitchenFeedback(string msg)

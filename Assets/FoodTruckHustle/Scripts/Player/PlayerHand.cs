@@ -30,17 +30,28 @@ namespace FoodTruckHustle
             }
         }
 
+        public static string FormatFoodState(FoodState state) => state switch
+        {
+            FoodState.Raw => "Mentah",
+            FoodState.Cut => "Potong",
+            FoodState.Floured => "Bertepung",
+            FoodState.Cooked => "Matang",
+            FoodState.Burnt => "Gosong",
+            FoodState.Spoiled => "Basi",
+            _ => state.ToString()
+        };
+
         public string HeldDisplayName
         {
             get
             {
-                if (heldFood != null) return $"{heldFood.DisplayName} ({heldFood.State})";
+                if (heldFood != null) return $"{heldFood.DisplayName} ({FormatFoodState(heldFood.State)})";
                 if (heldItem != null)
                 {
                     string baseName = heldItem.data != null && !string.IsNullOrEmpty(heldItem.data.displayName)
                         ? heldItem.data.displayName
                         : heldItem.name;
-                    return heldItem.isPackaged ? $"{baseName} [Packaged]" : baseName;
+                    return heldItem.isPackaged ? $"{baseName} [Dikemas]" : baseName;
                 }
                 return string.Empty;
             }

@@ -193,7 +193,7 @@ namespace FoodTruckHustle
             {
                 var expired = CurrentOrder;
                 CurrentOrder = null;
-                OrderManager.Instance?.FailOrder(expired, "Customer kehabisan kesabaran!");
+                OrderManager.Instance?.FailOrder(expired, "Pelanggan kehabisan kesabaran!");
             }
         }
 

@@ -261,7 +261,7 @@ namespace FoodTruckHustle.EditorTools
             var keyHintBar = CreateSpritePanel(safeZone.transform, "KeycapHintBar", "UI_WoodBadge.png", Color.white);
             AnchorRect(keyHintBar, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 8f), new Vector2(440f, 44f));
             AddCardShadow(keyHintBar);
-            var keyHintText = CreateText(keyHintBar.transform, "KeyHintText", "[E] Interaksi / Kasir POS   •   [ESC] Pause", font, 17, TextAnchor.MiddleCenter, paper);
+            var keyHintText = CreateText(keyHintBar.transform, "KeyHintText", "[E] Interaksi / Kasir POS   •   [ESC] Jeda", font, 17, TextAnchor.MiddleCenter, paper);
             keyHintText.fontStyle = FontStyle.Bold;
             Stretch(keyHintText.gameObject);
 
@@ -316,13 +316,13 @@ namespace FoodTruckHustle.EditorTools
             AnchorRect(pTitle.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(400f, 48f));
             var resumeBtn = CreateButton(pCard.transform, "ResumeButton", "LANJUT MASAK", font, scallion, new Vector2(0f, 30f));
             var restartBtn = CreateButton(pCard.transform, "RestartButton", "ULANG HARI INI", font, crispy, new Vector2(0f, -40f), null, ink);
-            var pMainBtn = CreateButton(pCard.transform, "MainMenuButton", "MAIN MENU", font, gochujang, new Vector2(0f, -110f));
+            var pMainBtn = CreateButton(pCard.transform, "MainMenuButton", "MENU UTAMA", font, gochujang, new Vector2(0f, -110f));
 
             CreateCornerVolumeWidget(pausePanel.transform, "PauseVolumeWidget", font, paper, out var pMuteBtn, out var pMuteTxt, out var pVolSlider);
 
             var confirmBox = CreatePanel(pausePanel.transform, "ConfirmQuitDialog", Color.white);
             AnchorRect(confirmBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(420f, 200f));
-            var cText = CreateText(confirmBox.transform, "ConfirmText", "Kembali ke Main Menu?\nProgres hari ini belum disimpan.", font, 19, TextAnchor.MiddleCenter, ink);
+            var cText = CreateText(confirmBox.transform, "ConfirmText", "Kembali ke Menu Utama?\nProgres hari ini belum disimpan.", font, 19, TextAnchor.MiddleCenter, ink);
             cText.fontStyle = FontStyle.Bold;
             AnchorRect(cText.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(360f, 70f));
             var cYes = CreateButton(confirmBox.transform, "ConfirmYes", "YA, KELUAR", font, gochujang, new Vector2(-95f, -50f), new Vector2(165f, 48f));
@@ -356,7 +356,7 @@ namespace FoodTruckHustle.EditorTools
             var rSummary = CreateText(rCard.transform, "RecapSummary", "...", font, 21, TextAnchor.UpperLeft, ink);
             AnchorRect(rSummary.gameObject, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(560f, 270f));
             var nextDayBtn = CreateButton(rCard.transform, "NextDayButton", "PILIH DAERAH BESOK →", font, gochujang, new Vector2(-135f, -195f), new Vector2(265f, 56f));
-            var rMenuBtn = CreateButton(rCard.transform, "RecapMainMenuButton", "MAIN MENU", font, crispy, new Vector2(145f, -195f), new Vector2(225f, 56f), ink);
+            var rMenuBtn = CreateButton(rCard.transform, "RecapMainMenuButton", "MENU UTAMA", font, crispy, new Vector2(145f, -195f), new Vector2(225f, 56f), ink);
 
             // --- Overcooked-Style Drivable Food Truck Regional Map Panel ---
             var locPanel = new GameObject("LocationSelect_Panel", typeof(RectTransform), typeof(Image));
