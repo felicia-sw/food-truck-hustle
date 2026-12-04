@@ -6,6 +6,12 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/FoodTruckHustle/Scenes/Test_FullGame.unity
+    guid: d79e0f85bcfd35f4f8768b52f4914ea5
+  - enabled: 1
+    path: Assets/FoodTruckHustle/Scenes/MapSelect.unity
+    guid: b856cf9b50fd8cf45ade9edb8bae6d39
+  - enabled: 0
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:

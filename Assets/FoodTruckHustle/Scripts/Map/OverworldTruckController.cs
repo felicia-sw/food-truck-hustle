@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -9,6 +10,7 @@ namespace FoodTruckHustle
     /// Supports WASD/Arrow driving and click-to-drive to city nodes, switches Anim_Idle / Anim_Drive via ClipPlayer,
     /// drives exhaust dust particles, and updates the floating World-Space city bubble card.
     /// </summary>
+    [DefaultExecutionOrder(-50)]
     public class OverworldTruckController : MonoBehaviour
     {
         [Header("Movement & Bounds (18m x 9m Board)")]
@@ -40,6 +42,9 @@ namespace FoodTruckHustle
         bool isDriving;
         bool autoDriving;
         Vector3 autoTarget;
+        Vector3 currentPos;
+        Quaternion baseModelRotation = Quaternion.identity;
+        Quaternion currentYaw = Quaternion.identity;
 
         public void Configure(
             ClipPlayer player, AnimationClip idle, AnimationClip drive, ParticleSystem exhaust,
@@ -66,11 +71,24 @@ namespace FoodTruckHustle
 
         void Start()
         {
+            Time.timeScale = 1f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
             if (cityNodeTransforms != null && cityNodeTransforms.Length > 0 && cityNodeTransforms[0] != null)
             {
                 Vector3 p = cityNodeTransforms[0].position;
-                transform.position = new Vector3(p.x, roadHeightY, p.z);
+                currentPos = new Vector3(p.x, roadHeightY, p.z);
             }
+            else
+            {
+                currentPos = new Vector3(transform.position.x, roadHeightY, transform.position.z);
+            }
+            baseModelRotation = transform.rotation;
+            currentYaw = Quaternion.identity;
+            transform.position = currentPos;
+            transform.rotation = currentYaw * baseModelRotation;
+
             PlayAnim(false);
             RefreshCityUI(force: true);
         }
@@ -90,12 +108,13 @@ namespace FoodTruckHustle
             }
             else if (autoDriving)
             {
-                Vector3 diff = autoTarget - transform.position;
+                Vector3 diff = autoTarget - currentPos;
                 diff.y = 0f;
                 float step = driveSpeed * 1.25f * Time.unscaledDeltaTime;
                 if (diff.magnitude <= step)
                 {
-                    transform.position = new Vector3(autoTarget.x, roadHeightY, autoTarget.z);
+                    currentPos = new Vector3(autoTarget.x, roadHeightY, autoTarget.z);
+                    transform.position = currentPos;
                     autoDriving = false;
                 }
                 else
@@ -116,6 +135,13 @@ namespace FoodTruckHustle
                 ConfirmSelectedCity();
         }
 
+        void LateUpdate()
+        {
+            // Re-apply authoritative pose after Animator/ClipPlayer evaluates root curves in Anim_Idle/Anim_Drive
+            transform.position = currentPos;
+            transform.rotation = currentYaw * baseModelRotation;
+        }
+
         Vector3 ReadMoveDirection()
         {
             var kb = Keyboard.current;
@@ -132,34 +158,45 @@ namespace FoodTruckHustle
         {
             var mouse = Mouse.current;
             if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
             var cam = Camera.main;
             if (cam == null) return;
 
             Ray ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+            Vector3 hitPoint;
             if (Physics.Raycast(ray, out RaycastHit hit, 60f))
             {
-                autoTarget = new Vector3(
-                    Mathf.Clamp(hit.point.x, xBounds.x, xBounds.y),
-                    roadHeightY,
-                    Mathf.Clamp(hit.point.z, zBounds.x, zBounds.y));
-                autoDriving = true;
+                hitPoint = hit.point;
             }
+            else
+            {
+                var boardPlane = new Plane(Vector3.up, new Vector3(0f, roadHeightY, 0f));
+                if (!boardPlane.Raycast(ray, out float enter)) return;
+                hitPoint = ray.GetPoint(enter);
+            }
+
+            autoTarget = new Vector3(
+                Mathf.Clamp(hitPoint.x, xBounds.x, xBounds.y),
+                roadHeightY,
+                Mathf.Clamp(hitPoint.z, zBounds.x, zBounds.y));
+            autoDriving = true;
         }
 
         void MoveTruck(Vector3 delta)
         {
-            Vector3 next = transform.position + delta;
-            next.x = Mathf.Clamp(next.x, xBounds.x, xBounds.y);
-            next.z = Mathf.Clamp(next.z, zBounds.x, zBounds.y);
-            next.y = roadHeightY;
-            transform.position = next;
+            currentPos += delta;
+            currentPos.x = Mathf.Clamp(currentPos.x, xBounds.x, xBounds.y);
+            currentPos.z = Mathf.Clamp(currentPos.z, zBounds.x, zBounds.y);
+            currentPos.y = roadHeightY;
+            transform.position = currentPos;
 
             Vector3 lookDir = modelFacesNegativeZ ? -delta : delta;
             lookDir.y = 0f;
             if (lookDir.sqrMagnitude > 0.00001f)
             {
-                Quaternion targetRot = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, turnSpeed * Time.unscaledDeltaTime);
+                Quaternion targetYaw = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
+                currentYaw = Quaternion.Slerp(currentYaw, targetYaw, turnSpeed * Time.unscaledDeltaTime);
+                transform.rotation = currentYaw * baseModelRotation;
             }
         }
 
@@ -188,7 +225,7 @@ namespace FoodTruckHustle
             for (int i = 0; i < cityNodeTransforms.Length && i < districts.Length; i++)
             {
                 if (cityNodeTransforms[i] == null) continue;
-                float d = Vector3.Distance(transform.position, cityNodeTransforms[i].position);
+                float d = Vector3.Distance(currentPos, cityNodeTransforms[i].position);
                 if (d < bestDist)
                 {
                     bestDist = d;
@@ -242,7 +279,7 @@ namespace FoodTruckHustle
             if (GameManager.Instance != null)
                 GameManager.Instance.SelectDistrictAndStartNextDay(d);
             else
-                Debug.Log($"[OverworldTruckController] Selected city: {d.displayName} (Popular: {d.popularMenuLabel})");
+                GameManager.ReturnFromMapSelect(d);
         }
     }
 }

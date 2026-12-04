@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 namespace FoodTruckHustle
 {
@@ -37,6 +38,35 @@ namespace FoodTruckHustle
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
+
+        public static bool HasPendingDistrict { get; private set; }
+        public static DistrictOption PendingDistrict { get; private set; }
+        public static bool PendingIsNewGame { get; private set; }
+        public static string ReturnGameplayScene { get; private set; } = "Test_FullGame";
+
+        public static void OpenMapSelect(bool isNewGame, string returnScene = null)
+        {
+            PendingIsNewGame = isNewGame;
+            ReturnGameplayScene = string.IsNullOrEmpty(returnScene)
+                ? SceneManager.GetActiveScene().name
+                : returnScene;
+            if (string.IsNullOrEmpty(ReturnGameplayScene) || ReturnGameplayScene == "MapSelect")
+                ReturnGameplayScene = "Test_FullGame";
+
+            Time.timeScale = 1f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            SceneManager.LoadScene("MapSelect");
+        }
+
+        public static void ReturnFromMapSelect(DistrictOption district)
+        {
+            PendingDistrict = district;
+            HasPendingDistrict = true;
+            Time.timeScale = 1f;
+            string target = string.IsNullOrEmpty(ReturnGameplayScene) ? "Test_FullGame" : ReturnGameplayScene;
+            SceneManager.LoadScene(target);
+        }
 
         [Header("Startup")]
         [SerializeField] GameState initialState = GameState.MainMenu;
@@ -102,6 +132,36 @@ namespace FoodTruckHustle
         {
             if (kitchenOpenings == null) kitchenOpenings = FindAnyObjectByType<KitchenOpenings>();
             if (dayNightCycle == null) dayNightCycle = FindAnyObjectByType<DayNightCycle>();
+
+            if (HasPendingDistrict)
+            {
+                HasPendingDistrict = false;
+                var chosen = PendingDistrict;
+                bool isNewGame = PendingIsNewGame;
+                PendingIsNewGame = false;
+
+                if (isNewGame)
+                {
+                    CurrentDay = 1;
+                    EconomyManager.Instance?.ResetWallet();
+                    HygieneManager.Instance?.ResetFull();
+                }
+                else
+                {
+                    CurrentDay++;
+                    HygieneManager.Instance?.ResetForNewDay();
+                }
+
+                ActiveDistrict = chosen;
+                OrderManager.Instance?.SetActiveDistrict(chosen);
+                StartPrepPhase();
+
+                if (chosen.rentCost > 0 && EconomyManager.Instance != null)
+                    EconomyManager.Instance.TrySpendMoney(chosen.rentCost);
+
+                KitchenFeedback.Say($"Hari {CurrentDay} di {chosen.displayName} • Populer: {chosen.popularMenuLabel}");
+                return;
+            }
 
             SetState(initialState, force: true);
         }
