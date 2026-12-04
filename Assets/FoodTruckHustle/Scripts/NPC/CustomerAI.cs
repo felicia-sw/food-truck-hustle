@@ -34,6 +34,7 @@ namespace FoodTruckHustle
         int slotIndex = -1;
         Vector3 targetPosition;
         bool useFallbackMove;
+        bool walkingToExit;   // a served customer still stands in the queue slot while reacting
 
         public CustomerState State { get; private set; } = CustomerState.WalkingToQueue;
         public OrderData CurrentOrder { get; private set; }
@@ -108,7 +109,7 @@ namespace FoodTruckHustle
                 case CustomerState.LeavingHappy:
                 case CustomerState.LeavingAngry:
                 case CustomerState.LeavingDismissed:
-                    if (HasArrived())
+                    if (walkingToExit && HasArrived())
                         Destroy(gameObject);
                     break;
             }
@@ -214,6 +215,7 @@ namespace FoodTruckHustle
                 ? queue.ExitPoint.position
                 : transform.position + Vector3.right * 8f;
             StartMovingTo(exitPos);
+            walkingToExit = true;
         }
 
         IEnumerator ReactAndLeaveRoutine(bool happy)
@@ -234,6 +236,7 @@ namespace FoodTruckHustle
                 ? queue.ExitPoint.position
                 : transform.position + Vector3.right * 8f;
             StartMovingTo(exitPos);
+            walkingToExit = true;
         }
 
         bool IsLeaving() =>
