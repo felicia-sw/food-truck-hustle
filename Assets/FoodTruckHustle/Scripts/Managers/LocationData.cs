@@ -34,7 +34,7 @@ namespace FoodTruckHustle
                 trafficLabel = "Ramai • Sabar",
                 patienceMultiplier = 1.15f,
                 rentCost = 0,
-                mapNormalizedPos = new Vector2(0.55f, 0.34f)
+                mapNormalizedPos = new Vector2(0.579f, 0.279f)
             },
             new DistrictOption
             {
@@ -47,7 +47,7 @@ namespace FoodTruckHustle
                 trafficLabel = "Santai • Sabar",
                 patienceMultiplier = 1.10f,
                 rentCost = 10,
-                mapNormalizedPos = new Vector2(0.32f, 0.44f)
+                mapNormalizedPos = new Vector2(0.261f, 0.478f)
             },
             new DistrictOption
             {
@@ -60,7 +60,7 @@ namespace FoodTruckHustle
                 trafficLabel = "Sangat Ramai • Terburu-buru",
                 patienceMultiplier = 0.85f,
                 rentCost = 20,
-                mapNormalizedPos = new Vector2(0.18f, 0.68f)
+                mapNormalizedPos = new Vector2(0.176f, 0.679f)
             },
             new DistrictOption
             {
@@ -73,7 +73,7 @@ namespace FoodTruckHustle
                 trafficLabel = "Ramai • Tip Besar",
                 patienceMultiplier = 1.00f,
                 rentCost = 25,
-                mapNormalizedPos = new Vector2(0.80f, 0.56f)
+                mapNormalizedPos = new Vector2(0.823f, 0.403f)
             }
         };
     }
