@@ -23,7 +23,7 @@ namespace FoodTruckHustle
         public string GetPrompt(GameObject player)
         {
             if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Prep)
-                return "[E] Buka Jendela & Mulai Jualan";
+                return "Buka Jendela & Mulai Jualan";
 
             var front = queueManager != null ? queueManager.FrontCustomer : null;
             if (front == null || !front.IsWaitingForOrder)
@@ -33,12 +33,12 @@ namespace FoodTruckHustle
             if (hand != null && hand.HasItem && hand.HeldItem != null)
             {
                 string heldName = hand.HeldItem.data != null ? hand.HeldItem.data.displayName : "Makanan";
-                return $"[E] Sajikan {heldName} (Pesanan: {front.CurrentOrder.DisplayName})";
+                return $"Sajikan {heldName} (Pesanan: {front.CurrentOrder.DisplayName})";
             }
 
             if (assemblyStation != null && assemblyStation.Packed != null)
             {
-                return $"[E] Sajikan {assemblyStation.Packed.displayName} (Pesanan: {front.CurrentOrder.DisplayName})";
+                return $"Sajikan {assemblyStation.Packed.displayName} (Pesanan: {front.CurrentOrder.DisplayName})";
             }
 
             return $"Pesanan Pelanggan: {front.CurrentOrder.DisplayName}";
