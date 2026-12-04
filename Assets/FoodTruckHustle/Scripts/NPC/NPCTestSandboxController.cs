@@ -53,14 +53,14 @@ namespace FoodTruckHustle
             }
             else if (kb.digit5Key.wasPressedThisFrame)
             {
-                GameEvents.RaiseHygieneDelta(-15f, "Dummy penalti hygiene (Test_NPC)");
-                KitchenFeedback.Say("Hygiene -15 (Simulasi kardus/tangan kotor)");
+                GameEvents.RaiseHygieneDelta(-15f, "Simulasi penalti kebersihan (Test_NPC)");
+                KitchenFeedback.Say("Kebersihan -15 (Simulasi kardus/tangan kotor)");
             }
             else if (kb.digit6Key.wasPressedThisFrame)
             {
                 truckCleanToggle = !truckCleanToggle;
                 GameEvents.RaiseTruckCleanlinessChanged(truckCleanToggle);
-                KitchenFeedback.Say(truckCleanToggle ? "Truk dibersihkan! Tip & patience membaik." : "Truk kembali kusam.");
+                KitchenFeedback.Say(truckCleanToggle ? "Truk dibersihkan! Tip & kesabaran membaik." : "Truk kembali kusam.");
             }
             else if (kb.digit7Key.wasPressedThisFrame)
             {
@@ -69,7 +69,7 @@ namespace FoodTruckHustle
             else if (kb.digit8Key.wasPressedThisFrame)
             {
                 promptToggle = !promptToggle;
-                GameEvents.RaiseInteractPromptChanged(promptToggle ? "[E] Sajikan Box Combo (Dummy Prompt)" : string.Empty, promptToggle ? 0.65f : 0f);
+                GameEvents.RaiseInteractPromptChanged(promptToggle ? "[E] Sajikan Box Combo (Contoh Prompt)" : string.Empty, promptToggle ? 0.65f : 0f);
             }
         }
 
@@ -78,7 +78,7 @@ namespace FoodTruckHustle
             var front = queueManager != null ? queueManager.FrontCustomer : null;
             if (front == null || !front.IsWaitingForOrder || OrderManager.Instance == null)
             {
-                KitchenFeedback.Say("Belum ada customer yang menunggu pesanan di jendela.");
+                KitchenFeedback.Say("Belum ada pelanggan yang menunggu pesanan di jendela.");
                 return;
             }
 
@@ -99,17 +99,17 @@ namespace FoodTruckHustle
         {
             const float w = 315f;
             const float h = 205f;
-            GUI.Box(new Rect(12, Screen.height - h - 12, w, h), "Test_NPC Sandbox Controls (Person 3)");
+            GUI.Box(new Rect(12, Screen.height - h - 12, w, h), "Kontrol Sandbox Test_NPC (Person 3)");
             GUI.Label(new Rect(22, Screen.height - h + 14, w - 20, h - 20),
-                "[1] Start / Open Shutter / Next Day\n" +
-                "[2] Spawn 1 Customer ke Antrean\n" +
-                "[3] Sajikan Pesanan BENAR (Happy + Tip)\n" +
-                "[4] Sajikan Makanan GOSONG (Angry + Penalti)\n" +
-                "[5] Hygiene -15%\n" +
-                "[6] Toggle Eksterior Truk Bersih/Kusam\n" +
-                "[7] Akhiri Hari (Daily Recap)\n" +
-                "[8] Toggle Dummy Crosshair Prompt\n" +
-                "[ESC] Pause / Resume");
+                "[1] Mulai / Buka Jendela / Hari Berikutnya\n" +
+                "[2] Munculkan 1 Pelanggan ke Antrean\n" +
+                "[3] Sajikan Pesanan BENAR (Senang + Tip)\n" +
+                "[4] Sajikan Makanan GOSONG (Marah + Penalti)\n" +
+                "[5] Kebersihan -15%\n" +
+                "[6] Ubah Eksterior Truk Bersih/Kusam\n" +
+                "[7] Akhiri Hari (Rekap Harian)\n" +
+                "[8] Ubah Contoh Prompt Interaksi\n" +
+                "[ESC] Jeda / Lanjutkan");
         }
     }
 }

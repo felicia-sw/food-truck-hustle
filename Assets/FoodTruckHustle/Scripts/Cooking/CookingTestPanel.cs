@@ -176,13 +176,13 @@ namespace FoodTruckHustle
         {
             GUILayout.BeginArea(new Rect(10, 10, 430, Screen.height - 20), GUI.skin.box);
             scroll = GUILayout.BeginScrollView(scroll);
-            GUILayout.Label("<b>Cooking test panel</b>  (Person 2)", Rich());
+            GUILayout.Label("<b>Panel Tes Memasak</b>  (Person 2)", Rich());
             foreach (var line in Help) GUILayout.Label(line);
 
             GUILayout.Space(6);
-            GUILayout.Label($"Hygiene: {hygiene:0}/100   Kardus berserakan: {(hygieneMonitor != null ? hygieneMonitor.ClutterCount : 0)}");
+            GUILayout.Label($"Kebersihan: {hygiene:0}/100   Kardus berserakan: {(hygieneMonitor != null ? hygieneMonitor.ClutterCount : 0)}");
             GUILayout.Label($"Tangan: {(HandHygiene.Dirty ? "KOTOR" : "bersih")}   Kemasan dibuat: {mealsPacked}");
-            if (cycle != null) GUILayout.Label($"Waktu: {cycle.Time01:P0} (x{cycle.Speed:0})   Lampu kabin: {(cabinLights != null && cabinLights.IsOn ? "ON" : "off")}");
+            if (cycle != null) GUILayout.Label($"Waktu: {cycle.Time01:P0} (x{cycle.Speed:0})   Lampu kabin: {(cabinLights != null && cabinLights.IsOn ? "NYALA" : "mati")}");
 
             GUILayout.Space(6);
             Station("Talenan", board, board != null ? board.Prompt : "");

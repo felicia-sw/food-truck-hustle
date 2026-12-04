@@ -24,17 +24,17 @@ namespace FoodTruckHustle
 
         public string GetPrompt(GameObject player)
         {
-            if (player == null) return "Trash Bin";
+            if (player == null) return "Tempat Sampah";
 
             var playerHand = player.GetComponent<PlayerHand>();
             if (playerHand != null && playerHand.HasItem)
-                return $"Throw away {playerHand.HeldDisplayName}";
+                return $"Buang {playerHand.HeldDisplayName}";
 
             var hand = player.GetComponent<IPlayerHand>();
             if (hand != null && hand.HasItem)
-                return "Throw away held item";
+                return "Buang barang di tangan";
 
-            return "Trash Bin (hold an item to discard)";
+            return "Tempat Sampah (pegang barang untuk membuang)";
         }
 
         public bool CanInteract(GameObject player)
@@ -57,7 +57,7 @@ namespace FoodTruckHustle
 
             hand.ClearItem();
             GameEvents.RaisePlaySfx("trash");
-            KitchenFeedback.Say($"Discarded {itemName}");
+            KitchenFeedback.Say($"Membuang {itemName}");
 
             if (lidAnimator != null)
             {

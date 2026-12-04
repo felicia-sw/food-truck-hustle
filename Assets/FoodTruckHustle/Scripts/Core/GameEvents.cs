@@ -9,7 +9,8 @@ namespace FoodTruckHustle
         Prep,
         Open,
         DayEnd,
-        Paused
+        Paused,
+        DayFailed
     }
 
     /// <summary>Lightweight order snapshot shared across HUD, Audio, and Daily Recap without coupling to Person 3's internal classes.</summary>

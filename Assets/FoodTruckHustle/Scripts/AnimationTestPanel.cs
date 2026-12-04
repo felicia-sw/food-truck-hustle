@@ -27,7 +27,7 @@ namespace FoodTruckHustle
         {
             GUILayout.BeginArea(new Rect(10, 10, 300, Screen.height - 20), GUI.skin.box);
             scroll = GUILayout.BeginScrollView(scroll);
-            GUILayout.Label("Animation test panel");
+            GUILayout.Label("Panel Tes Animasi");
 
             foreach (var t in toggles)
                 if (GUILayout.Button($"{t.name}: {(t.IsOpen ? "Close()" : "Open()")}")) t.Toggle();
@@ -44,25 +44,25 @@ namespace FoodTruckHustle
             {
                 GUILayout.Label(c.name);
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Walk")) c.Walk();
-                if (GUILayout.Button("Idle")) c.IdleWait();
-                if (GUILayout.Button("Wave")) c.Wave();
-                if (GUILayout.Button("Happy")) c.Happy();
-                if (GUILayout.Button("Angry")) c.Angry();
+                if (GUILayout.Button("Jalan")) c.Walk();
+                if (GUILayout.Button("Diam")) c.IdleWait();
+                if (GUILayout.Button("Lambaikan")) c.Wave();
+                if (GUILayout.Button("Senang")) c.Happy();
+                if (GUILayout.Button("Marah")) c.Angry();
                 GUILayout.EndHorizontal();
             }
 
             if (hands != null)
             {
-                GUILayout.Label("Chef hands");
+                GUILayout.Label("Tangan Koki");
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Pickup")) hands.Pickup();
-                if (GUILayout.Button("Place")) hands.Place();
-                if (GUILayout.Button("Chop")) hands.KnifeChop();
+                if (GUILayout.Button("Ambil")) hands.Pickup();
+                if (GUILayout.Button("Letakkan")) hands.Place();
+                if (GUILayout.Button("Potong")) hands.KnifeChop();
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Tongs")) hands.TongsGrab();
-                if (GUILayout.Button("Basket shake")) hands.BasketLiftShake();
+                if (GUILayout.Button("Penjepit")) hands.TongsGrab();
+                if (GUILayout.Button("Goyang Keranjang")) hands.BasketLiftShake();
                 GUILayout.EndHorizontal();
             }
 

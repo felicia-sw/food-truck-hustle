@@ -143,7 +143,7 @@ namespace FoodTruckHustle
                 if (holder.Accepts(playerHand.HeldFood))
                 {
                     ResetHold();
-                    EmitPrompt($"[E] Place {playerHand.HeldFood.DisplayName}", 0f);
+                    EmitPrompt($"[E] Letakkan {playerHand.HeldFood.DisplayName}", 0f);
                     if (primaryDown || secondaryDown)
                     {
                         var item = playerHand.TakeFood();
@@ -168,7 +168,7 @@ namespace FoodTruckHustle
                 if (canChopThis)
                 {
                     // E/LMB chops (hold to keep chopping), RMB/R picks the chicken back up.
-                    EmitPrompt($"[Hold E] {cutting.Prompt}  |  [RMB] Pick up {food.DisplayName}", cutting.Progress01);
+                    EmitPrompt($"[Tahan E] {cutting.Prompt}  |  [Klik Kanan] Ambil {food.DisplayName}", cutting.Progress01);
                     if (primaryHeld)
                     {
                         if (cutting.CanInteract(gameObject))
@@ -188,7 +188,7 @@ namespace FoodTruckHustle
                 if (food.Holder == null || food.Holder.CanTake)
                 {
                     ResetHold();
-                    EmitPrompt($"[E] Pick up {food.DisplayName} ({food.State})", 0f);
+                    EmitPrompt($"[E] Ambil {food.DisplayName} ({PlayerHand.FormatFoodState(food.State)})", 0f);
                     if (primaryDown || secondaryDown)
                     {
                         playerHand.TryGiveFood(food);
@@ -202,7 +202,7 @@ namespace FoodTruckHustle
             if (interactable is AssemblyStation assembly && assembly.Packed != null && playerHand != null && !playerHand.HasItem)
             {
                 ResetHold();
-                EmitPrompt($"[E] Take {assembly.Packed.displayName}", 0f);
+                EmitPrompt($"[E] Ambil {assembly.Packed.displayName}", 0f);
                 if (primaryDown)
                 {
                     var meal = assembly.TakePackedMeal();
@@ -234,7 +234,7 @@ namespace FoodTruckHustle
 
                 if (interactable.CanInteract(gameObject))
                 {
-                    string extra = canTakeFromHolder ? "  |  [RMB] Take item" : string.Empty;
+                    string extra = canTakeFromHolder ? "  |  [Klik Kanan] Ambil item" : string.Empty;
                     HandleStandardInteractable(interactable, primaryDown, primaryHeld, extra);
                     return;
                 }
@@ -244,7 +244,7 @@ namespace FoodTruckHustle
                 {
                     ResetHold();
                     var top = holder.Items[holder.Items.Count - 1];
-                    EmitPrompt($"[E] Take {top.DisplayName} ({top.State})", 0f);
+                    EmitPrompt($"[E] Ambil {top.DisplayName} ({PlayerHand.FormatFoodState(top.State)})", 0f);
                     if (primaryDown)
                     {
                         var taken = holder.TakeLast();
@@ -268,7 +268,7 @@ namespace FoodTruckHustle
             {
                 ResetHold();
                 var top = holder.Items[holder.Items.Count - 1];
-                EmitPrompt($"[E] Take {top.DisplayName}", 0f);
+                EmitPrompt($"[E] Ambil {top.DisplayName}", 0f);
                 if (primaryDown || secondaryDown)
                 {
                     var taken = holder.TakeLast();
@@ -292,7 +292,7 @@ namespace FoodTruckHustle
             // Person 2 CuttingStation supports holding interact to keep chopping.
             if (target is CuttingStation cutting)
             {
-                string prompt = string.IsNullOrEmpty(basePrompt) ? string.Empty : $"[Hold E] {basePrompt}{suffix}";
+                string prompt = string.IsNullOrEmpty(basePrompt) ? string.Empty : $"[Tahan E] {basePrompt}{suffix}";
                 EmitPrompt(prompt, cutting.Progress01);
                 if (primaryHeld && cutting.CanInteract(gameObject))
                 {
@@ -314,7 +314,7 @@ namespace FoodTruckHustle
                 {
                     holdTimer += Time.deltaTime;
                     float progress = Mathf.Clamp01(holdTimer / target.HoldDuration);
-                    EmitPrompt($"[Hold E] {basePrompt}{suffix}", progress);
+                    EmitPrompt($"[Tahan E] {basePrompt}{suffix}", progress);
 
                     if (holdTimer >= target.HoldDuration)
                     {
@@ -326,7 +326,7 @@ namespace FoodTruckHustle
                 else
                 {
                     holdTimer = 0f;
-                    EmitPrompt($"[Hold E] {basePrompt}{suffix}", 0f);
+                    EmitPrompt($"[Tahan E] {basePrompt}{suffix}", 0f);
                 }
                 return;
             }

@@ -66,7 +66,7 @@ namespace FoodTruckHustle
                     $"Saldo Saat Ini   : ${recap.currentBalance}\n\n" +
                     $"Pelanggan Puas   : {recap.customersServed}\n" +
                     $"Pelanggan Marah  : {recap.customersLost}\n" +
-                    $"Skor Hygiene     : {Mathf.RoundToInt(recap.finalHygiene)}% (Grade {recap.hygieneGrade})";
+                    $"Skor Kebersihan  : {Mathf.RoundToInt(recap.finalHygiene)}% (Grade {recap.hygieneGrade})";
             }
 
             if (animRoutine != null) StopCoroutine(animRoutine);

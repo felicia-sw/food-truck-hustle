@@ -78,7 +78,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: "Extended Reach Tongs (3.5m)  \u2014  $50"
+  m_Text: "Penjepit Jangkauan Panjang (3.5m)  \u2014  $50"
 --- !u!1 &1400548130068582677
 GameObject:
   m_ObjectHideFlags: 0
@@ -438,7 +438,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: "Non-Slip Chef Boots (+25% Speed)  \u2014  $45"
+  m_Text: "Sepatu Koki Anti-Selip (+25% Kecepatan)  \u2014  $45"
 --- !u!1 &3553300791187258128
 GameObject:
   m_ObjectHideFlags: 0
@@ -635,7 +635,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Press Tab or P anytime to close phone.
+  m_Text: Tekan Tab atau P kapan saja untuk menutup ponsel.
 --- !u!1 &3892535562280498273
 GameObject:
   m_ObjectHideFlags: 0
@@ -1139,11 +1139,11 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: 'Boxes spawn at the Delivery Point inside the truck.
+  m_Text: 'Kardus dikirim ke Titik Pengiriman di dalam truk.
 
-    Hold [E] on a box to unpack, store chicken in the Fridge,
+    Tahan [E] pada kardus untuk membongkar, simpan ayam di Kulkas,
 
-    and toss empty boxes in the Trash Bin to avoid hygiene penalties!'
+    dan buang kardus kosong ke Tempat Sampah agar kebersihan tetap terjaga!'
 --- !u!1 &4833754698256469248
 GameObject:
   m_ObjectHideFlags: 0
@@ -1585,7 +1585,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: "Clean Truck Exterior (+15 Hygiene & Tips)  \u2014  $60"
+  m_Text: "Bersihkan Eksterior Truk (+15 Kebersihan & Tip)  \u2014  $60"
 --- !u!1 &5694728566025749589
 GameObject:
   m_ObjectHideFlags: 0
@@ -1664,7 +1664,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: "Deep-Clean Sanitizer (+25 Hygiene)  \u2014  $35"
+  m_Text: "Sanitizer Pembersih Menyeluruh (+25 Kebersihan)  \u2014  $35"
 --- !u!1 &6088923033227551682
 GameObject:
   m_ObjectHideFlags: 0
@@ -1944,7 +1944,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: SUPPLIER (ORDER STOCK)
+  m_Text: SUPPLIER (PESAN STOK)
 --- !u!1 &6565454631441848735
 GameObject:
   m_ObjectHideFlags: 0
@@ -2144,7 +2144,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: "Order Small Box  \u2014  2x Ayam Utuh  \u2014  $22"
+  m_Text: "Pesan Kardus Kecil  \u2014  2x Ayam Utuh  \u2014  $22"
 --- !u!1 &7711580902561043762
 GameObject:
   m_ObjectHideFlags: 0
@@ -2223,7 +2223,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: 'Balance: $200'
+  m_Text: 'Saldo: $200'
 --- !u!1 &7826779321928009812
 GameObject:
   m_ObjectHideFlags: 0
@@ -2302,7 +2302,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: "Order Medium Box  \u2014  4x Ayam Utuh  \u2014  $40"
+  m_Text: "Pesan Kardus Sedang  \u2014  4x Ayam Utuh  \u2014  $40"
 --- !u!1 &8010528848788049167
 GameObject:
   m_ObjectHideFlags: 0
@@ -2381,7 +2381,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: KFC TRUCK PHONE
+  m_Text: PONSEL FOOD TRUCK
 --- !u!1 &8111162566000773139
 GameObject:
   m_ObjectHideFlags: 0
@@ -2460,7 +2460,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: "Order Large Box  \u2014  6x Ayam Utuh  \u2014  $56"
+  m_Text: "Pesan Kardus Besar  \u2014  6x Ayam Utuh  \u2014  $56"
 --- !u!1 &8127127747928984676
 GameObject:
   m_ObjectHideFlags: 0
@@ -2814,4 +2814,4 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: UPGRADES & CLEANING
+  m_Text: UPGRADE & KEBERSIHAN

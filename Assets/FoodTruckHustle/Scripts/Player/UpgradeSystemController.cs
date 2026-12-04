@@ -50,9 +50,9 @@ namespace FoodTruckHustle
 
             IsTruckExteriorClean = true;
             GameEvents.RaiseTruckCleanlinessChanged(true);
-            GameEvents.RaiseHygieneDelta(cleanExteriorHygieneBonus, "Truck Exterior Cleaned");
+            GameEvents.RaiseHygieneDelta(cleanExteriorHygieneBonus, "Eksterior Truk Dibersihkan");
             GameEvents.RaisePlaySfx("cash");
-            KitchenFeedback.Say("Truck exterior washed & shining! Customers stay happier.");
+            KitchenFeedback.Say("Eksterior truk dicuci & kinclong! Pelanggan makin senang.");
             OnUpgradesChanged?.Invoke();
             return true;
         }
@@ -68,7 +68,7 @@ namespace FoodTruckHustle
                 playerController.SpeedMultiplier = speedBootsMultiplier;
 
             GameEvents.RaisePlaySfx("cash");
-            KitchenFeedback.Say("Non-slip chef boots equipped! (+25% move speed)");
+            KitchenFeedback.Say("Sepatu koki anti-selip dipakai! (+25% kecepatan jalan)");
             OnUpgradesChanged?.Invoke();
             return true;
         }
@@ -84,7 +84,7 @@ namespace FoodTruckHustle
                 playerInteractor.InteractRange = extendedReachRange;
 
             GameEvents.RaisePlaySfx("cash");
-            KitchenFeedback.Say("Extended reach tongs unlocked! (3.5m interaction range)");
+            KitchenFeedback.Say("Penjepit panjang terbuka! (jarak interaksi 3,5m)");
             OnUpgradesChanged?.Invoke();
             return true;
         }
@@ -94,9 +94,9 @@ namespace FoodTruckHustle
             if (!TrySpend(deepSanitizerPrice)) return false;
 
             HandHygiene.Wash();
-            GameEvents.RaiseHygieneDelta(deepSanitizerHygieneBonus, "Deep Sanitizer");
+            GameEvents.RaiseHygieneDelta(deepSanitizerHygieneBonus, "Sanitizer Menyeluruh");
             GameEvents.RaisePlaySfx("cash");
-            KitchenFeedback.Say($"Kitchen deep-sanitized! (+{deepSanitizerHygieneBonus:0} Hygiene)");
+            KitchenFeedback.Say($"Dapur disterilkan menyeluruh! (+{deepSanitizerHygieneBonus:0} Kebersihan)");
             OnUpgradesChanged?.Invoke();
             return true;
         }
@@ -114,7 +114,7 @@ namespace FoodTruckHustle
             if (!eco.TrySpendMoney(cost))
             {
                 GameEvents.RaisePlaySfx("error");
-                KitchenFeedback.Say($"Not enough money! Need ${cost}.");
+                KitchenFeedback.Say($"Uang tidak cukup! Butuh ${cost}.");
                 return false;
             }
             return true;

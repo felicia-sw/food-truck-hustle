@@ -149,7 +149,7 @@ namespace FoodTruckHustle
             OrderData order = targetCustomer != null ? targetCustomer.CurrentOrder : (activeOrders.Count > 0 ? activeOrders[0] : null);
             if (order == null)
             {
-                feedback = "Belum ada customer yang memesan di jendela.";
+                feedback = "Belum ada pelanggan yang memesan di jendela.";
                 return ServeResult.NoActiveOrder;
             }
 
@@ -161,7 +161,7 @@ namespace FoodTruckHustle
             bool matches = string.Equals(order.ItemId, servedItemId, StringComparison.OrdinalIgnoreCase);
             if (!matches)
             {
-                feedback = $"Salah menu! Customer memesan {order.DisplayName}.";
+                feedback = $"Salah menu! Pelanggan memesan {order.DisplayName}.";
                 FailOrder(order, feedback);
                 return ServeResult.WrongItem;
             }
@@ -183,7 +183,7 @@ namespace FoodTruckHustle
 
         ServeResult HandleBadFood(CustomerAI targetCustomer, string reason, out string feedback)
         {
-            feedback = $"{reason} Customer marah & hygiene turun!";
+            feedback = $"{reason} Pelanggan marah & kebersihan turun!";
             GameEvents.RaiseHygieneDelta(-badFoodHygienePenalty, reason);
 
             OrderData order = targetCustomer != null ? targetCustomer.CurrentOrder : (activeOrders.Count > 0 ? activeOrders[0] : null);

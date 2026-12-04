@@ -247,7 +247,7 @@ namespace FoodTruckHustle.EditorTools
             itemInst.isPackaged = false;
 
             var interactable = root.AddComponent<SupplyBoxInteractable>();
-            Set(interactable, "boxLabel", $"Supply Box ({size})");
+            Set(interactable, "boxLabel", $"Kardus Stok ({size})");
             Set(interactable, "boxAnimator", oc);
             Set(interactable, "clutterItem", clutter);
             Set(interactable, "contentsItem", chickenItem);
@@ -322,10 +322,10 @@ namespace FoodTruckHustle.EditorTools
             var header = CreateChildRect(phone.transform, "Header", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -86f), new Vector2(0f, 0f));
             header.gameObject.AddComponent<Image>().color = new Color(0.17f, 0.21f, 0.28f, 1f);
 
-            var title = CreateText(header, "Title", "KFC TRUCK PHONE", font, 26, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
+            var title = CreateText(header, "Title", "PONSEL FOOD TRUCK", font, 26, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
             SetAnchored(title.rectTransform, new Vector2(0f, 0f), new Vector2(0.55f, 1f), new Vector2(24f, 0f), new Vector2(0f, 0f));
 
-            var moneyText = CreateText(header, "MoneyText", "Balance: $200", font, 24, FontStyle.Bold, new Color(0.42f, 0.95f, 0.55f), TextAnchor.MiddleRight);
+            var moneyText = CreateText(header, "MoneyText", "Saldo: $200", font, 24, FontStyle.Bold, new Color(0.42f, 0.95f, 0.55f), TextAnchor.MiddleRight);
             SetAnchored(moneyText.rectTransform, new Vector2(0.50f, 0f), new Vector2(0.84f, 1f), new Vector2(0f, 0f), new Vector2(-10f, 0f));
 
             var (closeBtn, _) = CreateButton(header, "CloseButton", "X", font, 22, new Color(0.75f, 0.24f, 0.24f, 1f));
@@ -333,46 +333,46 @@ namespace FoodTruckHustle.EditorTools
 
             // Tab row
             var tabBar = CreateChildRect(phone.transform, "TabBar", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -150f), new Vector2(-20f, -98f));
-            var (supplierTabBtn, _) = CreateButton(tabBar, "SupplierTabBtn", "SUPPLIER (ORDER STOCK)", font, 19, new Color(0.24f, 0.45f, 0.78f, 1f));
+            var (supplierTabBtn, _) = CreateButton(tabBar, "SupplierTabBtn", "SUPPLIER (PESAN STOK)", font, 19, new Color(0.24f, 0.45f, 0.78f, 1f));
             SetAnchored((RectTransform)supplierTabBtn.transform, new Vector2(0f, 0f), new Vector2(0.49f, 1f), Vector2.zero, Vector2.zero);
 
-            var (upgradesTabBtn, _) = CreateButton(tabBar, "UpgradesTabBtn", "UPGRADES & CLEANING", font, 19, new Color(0.24f, 0.55f, 0.44f, 1f));
+            var (upgradesTabBtn, _) = CreateButton(tabBar, "UpgradesTabBtn", "UPGRADE & KEBERSIHAN", font, 19, new Color(0.24f, 0.55f, 0.44f, 1f));
             SetAnchored((RectTransform)upgradesTabBtn.transform, new Vector2(0.51f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
 
             // Content area
             var supplierContent = CreateChildRect(phone.transform, "SupplierTabContent", new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(24f, 74f), new Vector2(-24f, -166f));
-            var (buySBtn, _) = CreateButton(supplierContent, "BuySmallBoxBtn", "Order Small Box  —  2x Ayam Utuh  —  $22", font, 21, new Color(0.20f, 0.26f, 0.35f, 1f));
+            var (buySBtn, _) = CreateButton(supplierContent, "BuySmallBoxBtn", "Pesan Kardus Kecil  —  2x Ayam Utuh  —  $22", font, 21, new Color(0.20f, 0.26f, 0.35f, 1f));
             SetAnchored((RectTransform)buySBtn.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -92f), new Vector2(0f, -12f));
 
-            var (buyMBtn, _) = CreateButton(supplierContent, "BuyMediumBoxBtn", "Order Medium Box  —  4x Ayam Utuh  —  $40", font, 21, new Color(0.20f, 0.26f, 0.35f, 1f));
+            var (buyMBtn, _) = CreateButton(supplierContent, "BuyMediumBoxBtn", "Pesan Kardus Sedang  —  4x Ayam Utuh  —  $40", font, 21, new Color(0.20f, 0.26f, 0.35f, 1f));
             SetAnchored((RectTransform)buyMBtn.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -190f), new Vector2(0f, -110f));
 
-            var (buyLBtn, _) = CreateButton(supplierContent, "BuyLargeBoxBtn", "Order Large Box  —  6x Ayam Utuh  —  $56", font, 21, new Color(0.20f, 0.26f, 0.35f, 1f));
+            var (buyLBtn, _) = CreateButton(supplierContent, "BuyLargeBoxBtn", "Pesan Kardus Besar  —  6x Ayam Utuh  —  $56", font, 21, new Color(0.20f, 0.26f, 0.35f, 1f));
             SetAnchored((RectTransform)buyLBtn.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -288f), new Vector2(0f, -208f));
 
             var tipText = CreateText(supplierContent, "SupplierTip",
-                "Boxes spawn at the Delivery Point inside the truck.\nHold [E] on a box to unpack, store chicken in the Fridge,\nand toss empty boxes in the Trash Bin to avoid hygiene penalties!",
+                "Kardus dikirim ke Titik Pengiriman di dalam truk.\nTahan [E] pada kardus untuk membongkar, simpan ayam di Kulkas,\ndan buang kardus kosong ke Tempat Sampah agar kebersihan tetap terjaga!",
                 font, 16, FontStyle.Normal, new Color(0.75f, 0.80f, 0.86f), TextAnchor.MiddleCenter);
             SetAnchored(tipText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 20f), new Vector2(0f, 120f));
 
             // Upgrades tab content
             var upgradesContent = CreateChildRect(phone.transform, "UpgradesTabContent", new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(24f, 74f), new Vector2(-24f, -166f));
-            var (cleanBtn, cleanLbl) = CreateButton(upgradesContent, "CleanExteriorBtn", "Clean Truck Exterior (+15 Hygiene & Tips)  —  $60", font, 19, new Color(0.18f, 0.42f, 0.36f, 1f));
+            var (cleanBtn, cleanLbl) = CreateButton(upgradesContent, "CleanExteriorBtn", "Bersihkan Eksterior Truk (+15 Kebersihan & Tip)  —  $60", font, 19, new Color(0.18f, 0.42f, 0.36f, 1f));
             SetAnchored((RectTransform)cleanBtn.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -90f), new Vector2(0f, -12f));
 
-            var (bootsBtn, bootsLbl) = CreateButton(upgradesContent, "SpeedBootsBtn", "Non-Slip Chef Boots (+25% Speed)  —  $45", font, 19, new Color(0.20f, 0.26f, 0.35f, 1f));
+            var (bootsBtn, bootsLbl) = CreateButton(upgradesContent, "SpeedBootsBtn", "Sepatu Koki Anti-Selip (+25% Kecepatan)  —  $45", font, 19, new Color(0.20f, 0.26f, 0.35f, 1f));
             SetAnchored((RectTransform)bootsBtn.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -184f), new Vector2(0f, -106f));
 
-            var (reachBtn, reachLbl) = CreateButton(upgradesContent, "ExtendedReachBtn", "Extended Reach Tongs (3.5m)  —  $50", font, 19, new Color(0.20f, 0.26f, 0.35f, 1f));
+            var (reachBtn, reachLbl) = CreateButton(upgradesContent, "ExtendedReachBtn", "Penjepit Jangkauan Panjang (3.5m)  —  $50", font, 19, new Color(0.20f, 0.26f, 0.35f, 1f));
             SetAnchored((RectTransform)reachBtn.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -278f), new Vector2(0f, -200f));
 
-            var (sanBtn, sanLbl) = CreateButton(upgradesContent, "DeepSanitizerBtn", "Deep-Clean Sanitizer (+25 Hygiene)  —  $35", font, 19, new Color(0.20f, 0.26f, 0.35f, 1f));
+            var (sanBtn, sanLbl) = CreateButton(upgradesContent, "DeepSanitizerBtn", "Sanitizer Pembersih Menyeluruh (+25 Kebersihan)  —  $35", font, 19, new Color(0.20f, 0.26f, 0.35f, 1f));
             SetAnchored((RectTransform)sanBtn.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -372f), new Vector2(0f, -294f));
 
             // Status footer
             var footer = CreateChildRect(phone.transform, "Footer", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(0f, 58f));
             footer.gameObject.AddComponent<Image>().color = new Color(0.08f, 0.09f, 0.12f, 1f);
-            var statusText = CreateText(footer, "StatusText", "Press Tab or P anytime to close phone.", font, 17, FontStyle.Italic, new Color(0.95f, 0.85f, 0.45f), TextAnchor.MiddleCenter);
+            var statusText = CreateText(footer, "StatusText", "Tekan Tab atau P kapan saja untuk menutup ponsel.", font, 17, FontStyle.Italic, new Color(0.95f, 0.85f, 0.45f), TextAnchor.MiddleCenter);
             SetAnchored(statusText.rectTransform, Vector2.zero, Vector2.one, new Vector2(16f, 0f), new Vector2(-16f, 0f));
 
             // Wire SupplierUIController references

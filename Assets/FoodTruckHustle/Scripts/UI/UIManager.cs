@@ -3,7 +3,7 @@ using UnityEngine;
 namespace FoodTruckHustle
 {
     /// <summary>
-    /// Coordinates visibility of MainMenu, In-Game HUD, PauseMenu, and DailyRecap panels
+    /// Coordinates visibility of MainMenu, In-Game HUD, PauseMenu, DailyRecap, and DayFailedStory panels
     /// in response to GameEvents.OnGameStateChanged.
     /// </summary>
     public class UIManager : MonoBehaviour
@@ -13,9 +13,19 @@ namespace FoodTruckHustle
         [SerializeField] GameObject pausePanel;
         [SerializeField] GameObject dailyRecapPanel;
         [SerializeField] GameObject locationSelectPanel;
+        [SerializeField] GameObject dayFailedPanel;
         [SerializeField] DailyRecapUI dailyRecapUI;
+        [SerializeField] DayFailedStoryUI dayFailedUI;
 
-        public void Configure(GameObject mainMenu, GameObject hud, GameObject pause, GameObject recap, DailyRecapUI recapUI, GameObject locationSelect = null)
+        public void Configure(
+            GameObject mainMenu,
+            GameObject hud,
+            GameObject pause,
+            GameObject recap,
+            DailyRecapUI recapUI,
+            GameObject locationSelect = null,
+            GameObject dayFailed = null,
+            DayFailedStoryUI failUI = null)
         {
             mainMenuPanel = mainMenu;
             hudPanel = hud;
@@ -23,6 +33,8 @@ namespace FoodTruckHustle
             dailyRecapPanel = recap;
             dailyRecapUI = recapUI;
             locationSelectPanel = locationSelect;
+            dayFailedPanel = dayFailed;
+            dayFailedUI = failUI;
         }
 
         void OnEnable()
@@ -54,6 +66,13 @@ namespace FoodTruckHustle
                 dailyRecapPanel.SetActive(showRecap);
                 if (showRecap && dailyRecapUI != null && GameManager.Instance != null)
                     dailyRecapUI.Show(GameManager.Instance.LastRecap);
+            }
+            if (dayFailedPanel != null)
+            {
+                bool showFailed = state == GameState.DayFailed;
+                dayFailedPanel.SetActive(showFailed);
+                if (showFailed && dayFailedUI != null && GameManager.Instance != null)
+                    dayFailedUI.Show(GameManager.Instance.LastRecap);
             }
         }
     }

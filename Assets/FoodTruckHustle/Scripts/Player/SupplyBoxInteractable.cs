@@ -14,7 +14,7 @@ namespace FoodTruckHustle
     public class SupplyBoxInteractable : MonoBehaviour, IInteractable
     {
         [Header("Box Setup")]
-        [SerializeField] string boxLabel = "Supply Box";
+        [SerializeField] string boxLabel = "Kardus Stok";
         [SerializeField] OpenCloseAnimator boxAnimator;
         [SerializeField] ClutterItem clutterItem;
         [SerializeField] float unpackHoldDuration = 0.75f;
@@ -58,19 +58,19 @@ namespace FoodTruckHustle
             bool handFull = hand != null && hand.HasItem;
 
             if (!unpacked)
-                return $"Unpack {boxLabel} ({remainingCount}x {(contentsItem != null ? contentsItem.displayName : "Chicken")})";
+                return $"Bongkar {boxLabel} ({remainingCount}x {(contentsItem != null ? contentsItem.displayName : "Ayam")})";
 
             if (remainingCount > 0)
             {
-                string itemName = contentsItem != null ? contentsItem.displayName : "Chicken";
+                string itemName = contentsItem != null ? contentsItem.displayName : "Ayam";
                 return handFull
-                    ? $"Hands full ({remainingCount}x {itemName} left in box)"
-                    : $"Take {itemName} ({remainingCount} left)";
+                    ? $"Tangan penuh (sisa {remainingCount}x {itemName} di kardus)"
+                    : $"Ambil {itemName} (sisa {remainingCount})";
             }
 
             return handFull
-                ? "Empty Box (free your hands to pick up & trash)"
-                : $"Pick up Empty {boxLabel} (Trash)";
+                ? "Kardus Kosong (kosongkan tangan untuk mengambil & membuang)"
+                : $"Ambil {boxLabel} Kosong (Sampah)";
         }
 
         public bool CanInteract(GameObject player)
@@ -92,7 +92,7 @@ namespace FoodTruckHustle
                 if (boxAnimator != null) boxAnimator.Open();
                 SpawnPreviewItems();
                 GameEvents.RaisePlaySfx("unpack");
-                KitchenFeedback.Say($"{boxLabel} unpacked! Store fresh chicken in the fridge.");
+                KitchenFeedback.Say($"{boxLabel} dibongkar! Simpan ayam segar di kulkas.");
                 return;
             }
 
@@ -114,7 +114,7 @@ namespace FoodTruckHustle
                     RemoveOnePreviewItem();
                     GameEvents.RaisePlaySfx("pickup");
                     if (remainingCount == 0)
-                        KitchenFeedback.Say($"{boxLabel} is now empty — toss it in the Trash Bin to avoid clutter!");
+                        KitchenFeedback.Say($"{boxLabel} sudah kosong — buang ke Tempat Sampah agar tidak menumpuk!");
                 }
                 else
                 {
