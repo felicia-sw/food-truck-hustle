@@ -293,7 +293,7 @@ namespace FoodTruckHustle.EditorTools
             var keyHintBar = CreateSpritePanel(safeZone.transform, "KeycapHintBar", "UI_WoodBadge.png", Color.white);
             AnchorRect(keyHintBar, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 8f), new Vector2(440f, 44f));
             AddCardShadow(keyHintBar);
-            var keyHintText = CreateText(keyHintBar.transform, "KeyHintText", "[E] Interaksi / Kasir POS   •   [ESC] Jeda", font, 17, TextAnchor.MiddleCenter, paper);
+            var keyHintText = CreateText(keyHintBar.transform, "KeyHintText", "[E] Interaksi   •   [Tab] Ponsel   •   [ESC] Jeda", font, 17, TextAnchor.MiddleCenter, paper);
             keyHintText.fontStyle = FontStyle.Bold;
             Stretch(keyHintText.gameObject);
 
