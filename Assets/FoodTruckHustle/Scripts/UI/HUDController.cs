@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -48,6 +49,8 @@ namespace FoodTruckHustle
         [SerializeField] Text feedbackText;
 
         string currentClock = "11:00";
+        GameObject dayBanner;
+        int bannerDay;
         float lastHygieneScore = 100f;
         int lastMoney = -1;
         float moneyPopupTimer;
@@ -129,11 +132,8 @@ namespace FoodTruckHustle
             GameEvents.OnOrderCreated += HandleOrderCreatedVisualCue;
             KitchenFeedback.Message += HandleKitchenFeedback;
 
-            if (EconomyManager.Instance != null)
-            {
-                lastMoney = EconomyManager.Instance.Balance;
-                if (moneyText != null) moneyText.text = $"${lastMoney}";
-            }
+            // The HUD is hidden between days, so it missed every event raised meanwhile.
+            RefreshFromManagers();
         }
 
         void OnDisable()
@@ -146,23 +146,29 @@ namespace FoodTruckHustle
             GameEvents.OnInteractPromptChanged -= HandleInteractPromptChanged;
             GameEvents.OnOrderCreated -= HandleOrderCreatedVisualCue;
             KitchenFeedback.Message -= HandleKitchenFeedback;
+            bannerDay = 0;
+            if (dayBanner != null) dayBanner.SetActive(false);
         }
 
-        void Start()
+        void RefreshFromManagers()
         {
             if (EconomyManager.Instance != null)
             {
                 lastMoney = EconomyManager.Instance.Balance;
                 if (moneyText != null) moneyText.text = $"${lastMoney}";
             }
-            if (moneyDeltaText != null) moneyDeltaText.gameObject.SetActive(false);
-
             if (HygieneManager.Instance != null)
             {
                 HandleHygieneChanged(HygieneManager.Instance.HygieneScore);
                 HandleTruckCleanlinessChanged(HygieneManager.Instance.IsTruckClean);
             }
             if (GameManager.Instance != null) HandleGameStateChanged(GameManager.Instance.CurrentState);
+        }
+
+        void Start()
+        {
+            if (moneyDeltaText != null) moneyDeltaText.gameObject.SetActive(false);
+            RefreshFromManagers();
             HandleTimeOfDayChanged(0f, "11:00");
             HandleInteractPromptChanged(string.Empty, 0f);
             PositionOrderCardClearOfWindow();
@@ -250,6 +256,46 @@ namespace FoodTruckHustle
                 };
             }
             RefreshClock();
+            if (state == GameState.Prep)
+            {
+                HandleTimeOfDayChanged(0f, "11:00");   // Prep is always the start of the shift
+                ShowDayBanner();
+            }
+        }
+
+        /// <summary>Big centre card once per morning: which day, which city, and what to do first.</summary>
+        void ShowDayBanner()
+        {
+            var gm = GameManager.Instance;
+            if (gm == null || feedbackContainer == null || bannerDay == gm.CurrentDay || !isActiveAndEnabled) return;
+            bannerDay = gm.CurrentDay;
+
+            if (dayBanner == null)
+            {
+                dayBanner = Instantiate(feedbackContainer, feedbackContainer.transform.parent);
+                dayBanner.name = "DayBanner";
+                var rt = dayBanner.GetComponent<RectTransform>();
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = new Vector2(0f, 190f);
+                rt.sizeDelta = new Vector2(980f, 250f);
+            }
+
+            var label = dayBanner.GetComponentInChildren<Text>(true);
+            label.resizeTextForBestFit = false;
+            label.supportRichText = true;
+            label.fontSize = 30;
+            label.lineSpacing = 1.15f;
+            label.text = $"<size=58><b>HARI KE-{gm.CurrentDay} • {gm.ActiveDistrict.displayName.ToUpperInvariant()}</b></size>\n" +
+                         $"Menu populer: {gm.ActiveDistrict.popularMenuLabel}\n" +
+                         "1. [Tab] beli stok   2. Siapkan ayam   3. Buka jendela saji";
+            dayBanner.SetActive(true);
+            StartCoroutine(HideDayBanner());
+        }
+
+        IEnumerator HideDayBanner()
+        {
+            yield return new WaitForSeconds(6f);
+            dayBanner.SetActive(false);
         }
 
         void RefreshClock()

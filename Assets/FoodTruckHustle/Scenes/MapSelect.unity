@@ -699,6 +699,18 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -5465753758251350070, guid: 78cbc39c6acc0744fb1e113bca10c9a3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 153b64704b6cff64f847bd89944d8c48, type: 2}
+    - target: {fileID: -5465753758251350070, guid: 78cbc39c6acc0744fb1e113bca10c9a3, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: fa916050ede351a409d61294fe8b4949, type: 2}
+    - target: {fileID: -5465753758251350070, guid: 78cbc39c6acc0744fb1e113bca10c9a3, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: df71684158779684997e42341c8891ba, type: 2}
     - target: {fileID: 919132149155446097, guid: 78cbc39c6acc0744fb1e113bca10c9a3, type: 3}
       propertyPath: m_Name
       value: MAP_TableBoard

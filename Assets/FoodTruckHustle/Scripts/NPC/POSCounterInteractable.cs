@@ -15,7 +15,7 @@ namespace FoodTruckHustle
         MethodInfo setOpenMethod;
         PropertyInfo isOpenProp;
 
-        public string Prompt => "[E] Buka Kasir POS (Supplier & Upgrade)";
+        public string Prompt => "Buka Kasir POS (Supplier & Upgrade)";
 
         public bool CanInteract(GameObject player)
         {
