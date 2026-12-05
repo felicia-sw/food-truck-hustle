@@ -14,6 +14,8 @@ namespace FoodTruckHustle
         [SerializeField] int capacity = 4;
         [SerializeField] int columns = 2;
         [SerializeField] float spacing = 0.08f;
+        [SerializeField] float wholeItemSpacingX = 0.24f;
+        [SerializeField] float wholeItemSpacingZ = 0.28f;
 
         readonly List<FoodItem> items = new List<FoodItem>();
 
@@ -92,12 +94,45 @@ namespace FoodTruckHustle
         protected virtual void Layout()
         {
             var root = Anchor;
-            int cols = Columns;
+            bool hasWhole = false;
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (items[i] != null && items[i].IsWhole)
+                {
+                    hasWhole = true;
+                    break;
+                }
+            }
+
+            if (hasWhole)
+            {
+                int cols = Mathf.Min(Columns, 2);
+                float stepX = Mathf.Max(spacing, wholeItemSpacingX);
+                float stepZ = Mathf.Max(spacing, wholeItemSpacingZ);
+                int totalRows = Mathf.CeilToInt((float)items.Count / cols);
+
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var t = items[i].transform;
+                    t.SetParent(root, false);
+                    int row = i / cols;
+                    int col = i % cols;
+                    int colsInRow = Mathf.Min(cols, items.Count - row * cols);
+                    t.localPosition = new Vector3(
+                        (col - (colsInRow - 1) * 0.5f) * stepX,
+                        0f,
+                        (row - (totalRows - 1) * 0.5f) * stepZ);
+                    t.localRotation = Quaternion.identity;
+                }
+                return;
+            }
+
+            int defaultCols = Columns;
             for (int i = 0; i < items.Count; i++)
             {
                 var t = items[i].transform;
                 t.SetParent(root, false);
-                t.localPosition = new Vector3((i % cols - (cols - 1) * 0.5f) * spacing, 0f, i / cols * spacing);
+                t.localPosition = new Vector3((i % defaultCols - (defaultCols - 1) * 0.5f) * spacing, 0f, i / defaultCols * spacing);
                 t.localRotation = Quaternion.identity;
             }
         }

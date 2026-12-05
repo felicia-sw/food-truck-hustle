@@ -82,18 +82,32 @@ namespace FoodTruckHustle
         protected override void Layout()
         {
             var root = Anchor;
-            int cols = Mathf.Max(2, Columns);
-            float step = Mathf.Max(Spacing, shelfSpacing);
+            bool hasWhole = false;
+            for (int i = 0; i < Items.Count; i++)
+            {
+                if (Items[i] != null && Items[i].IsWhole)
+                {
+                    hasWhole = true;
+                    break;
+                }
+            }
+
+            int cols = hasWhole ? 2 : Mathf.Max(2, Columns);
+            float stepX = hasWhole ? Mathf.Max(Spacing, shelfSpacing, 0.23f) : Mathf.Max(Spacing, shelfSpacing);
+            float stepZ = hasWhole ? Mathf.Max(Spacing, shelfSpacing, 0.28f) : Mathf.Max(Spacing, shelfSpacing);
+            int totalRows = Mathf.CeilToInt((float)Items.Count / cols);
+
             for (int i = 0; i < Items.Count; i++)
             {
                 var t = Items[i].transform;
                 t.SetParent(root, false);
                 int col = i % cols;
                 int row = i / cols;
+                int colsInRow = Mathf.Min(cols, Items.Count - row * cols);
                 t.localPosition = new Vector3(
-                    (col - (cols - 1) * 0.5f) * step,
+                    (col - (colsInRow - 1) * 0.5f) * stepX,
                     itemLiftY,
-                    row * step);
+                    hasWhole ? (row - (totalRows - 1) * 0.5f) * stepZ : row * stepZ);
                 t.localRotation = Quaternion.Euler(0f, (i % 2 == 0) ? 12f : -12f, 0f);
             }
         }
