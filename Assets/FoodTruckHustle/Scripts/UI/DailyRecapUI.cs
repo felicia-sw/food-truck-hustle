@@ -134,7 +134,11 @@ namespace FoodTruckHustle
         public void OnNextDayClicked()
         {
             GameEvents.RaisePlaySfx("click");
-            if (locationSelectUI != null)
+            if (Application.CanStreamedLevelBeLoaded("MapSelect"))
+            {
+                GameManager.OpenMapSelect(isNewGame: false);
+            }
+            else if (locationSelectUI != null)
             {
                 gameObject.SetActive(false);
                 locationSelectUI.OpenForNextDay();

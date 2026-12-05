@@ -39,14 +39,30 @@ namespace FoodTruckHustle
     {
         public static GameManager Instance { get; private set; }
 
+        static GameSaveData pendingRunSnapshot;
+
         public static bool HasPendingDistrict { get; private set; }
         public static DistrictOption PendingDistrict { get; private set; }
         public static bool PendingIsNewGame { get; private set; }
         public static string ReturnGameplayScene { get; private set; } = "Test_FullGame";
+        public static int PendingDisplayDay => pendingRunSnapshot != null ? pendingRunSnapshot.currentDay + 1 : 1;
+        public static int PendingDisplayBalance => pendingRunSnapshot != null ? pendingRunSnapshot.balance : 200;
+        public static string PendingLastDistrictId => pendingRunSnapshot != null ? pendingRunSnapshot.activeDistrictId : string.Empty;
 
         public static void OpenMapSelect(bool isNewGame, string returnScene = null)
         {
             PendingIsNewGame = isNewGame;
+
+            if (isNewGame)
+            {
+                pendingRunSnapshot = null;
+            }
+            else if (Instance != null)
+            {
+                pendingRunSnapshot = SaveSystem.CaptureCurrentState();
+                SaveSystem.Save(pendingRunSnapshot);
+            }
+
             ReturnGameplayScene = string.IsNullOrEmpty(returnScene)
                 ? SceneManager.GetActiveScene().name
                 : returnScene;
@@ -142,9 +158,21 @@ namespace FoodTruckHustle
 
                 if (isNewGame)
                 {
+                    pendingRunSnapshot = null;
                     CurrentDay = 1;
                     EconomyManager.Instance?.ResetWallet();
                     HygieneManager.Instance?.ResetFull();
+                }
+                else if (pendingRunSnapshot != null)
+                {
+                    var snap = pendingRunSnapshot;
+                    pendingRunSnapshot = null;
+                    CurrentDay = snap.currentDay + 1;
+                    EconomyManager.Instance?.SetBalance(snap.balance);
+                    HygieneManager.Instance?.RestoreForNextDay(snap.hygieneScore, snap.isTruckClean);
+                    var upg = FindAnyObjectByType<UpgradeSystemController>();
+                    upg?.RestoreUpgrades(snap.isTruckClean, snap.hasSpeedBoots, snap.hasExtendedReach);
+                    SaveSystem.RestoreFridgeContents(snap.fridgeItems);
                 }
                 else
                 {
@@ -159,7 +187,10 @@ namespace FoodTruckHustle
                 if (chosen.rentCost > 0 && EconomyManager.Instance != null)
                     EconomyManager.Instance.TrySpendMoney(chosen.rentCost);
 
-                KitchenFeedback.Say($"Hari {CurrentDay} di {chosen.displayName} • Populer: {chosen.popularMenuLabel}");
+                SaveSystem.SaveCurrentProgress();
+
+                string rentToast = chosen.rentCost > 0 ? $" (Sewa -${chosen.rentCost})" : " (Sewa Gratis)";
+                KitchenFeedback.Say($"Hari {CurrentDay} di {chosen.displayName}{rentToast} • Populer: {chosen.popularMenuLabel}");
                 return;
             }
 
@@ -195,10 +226,38 @@ namespace FoodTruckHustle
 
         public void StartNewGame()
         {
+            pendingRunSnapshot = null;
             CurrentDay = 1;
             EconomyManager.Instance?.ResetWallet();
             HygieneManager.Instance?.ResetFull();
             StartPrepPhase();
+            SaveSystem.SaveCurrentProgress();
+        }
+
+        public bool LoadSavedGame()
+        {
+            if (!SaveSystem.Load(out var save)) return false;
+
+            pendingRunSnapshot = null;
+            CurrentDay = Mathf.Max(1, save.currentDay);
+            ActiveDistrict = SaveSystem.FindDistrictById(save.activeDistrictId);
+            OrderManager.Instance?.SetActiveDistrict(ActiveDistrict);
+
+            ClearKitchenForRetry();
+            var fridge = FindAnyObjectByType<FridgeStorage>();
+            fridge?.DestroyAll();
+
+            EconomyManager.Instance?.SetBalance(save.balance);
+            HygieneManager.Instance?.RestoreForNextDay(save.hygieneScore, save.isTruckClean, dailyRecovery: 0f);
+
+            var upg = FindAnyObjectByType<UpgradeSystemController>();
+            upg?.RestoreUpgrades(save.isTruckClean, save.hasSpeedBoots, save.hasExtendedReach);
+            SaveSystem.RestoreFridgeContents(save.fridgeItems);
+
+            StartPrepPhase();
+            GameEvents.RaisePlaySfx("save");
+            KitchenFeedback.Say($"Progres dimuat: Hari {CurrentDay} di {ActiveDistrict.displayName} (${save.balance})");
+            return true;
         }
 
         public void StartPrepPhase()
@@ -271,6 +330,7 @@ namespace FoodTruckHustle
             }
             else
             {
+                SaveSystem.SaveCurrentProgress();
                 GameEvents.RaisePlaySfx("day_end");
                 SetState(GameState.DayEnd);
             }
@@ -360,7 +420,8 @@ namespace FoodTruckHustle
             if (district.rentCost > 0 && EconomyManager.Instance != null)
                 EconomyManager.Instance.TrySpendMoney(district.rentCost);
 
-            KitchenFeedback.Say($"Hari {CurrentDay} di {district.displayName} • Populer: {district.popularMenuLabel}");
+            string rentToast = district.rentCost > 0 ? $" (Sewa -${district.rentCost})" : " (Sewa Gratis)";
+            KitchenFeedback.Say($"Hari {CurrentDay} di {district.displayName}{rentToast} • Populer: {district.popularMenuLabel}");
         }
 
         public void RestartDay()
@@ -431,6 +492,12 @@ namespace FoodTruckHustle
 
         public void TogglePause()
         {
+            if (HowToPlayModalUI.IsOpenOrClosedThisFrame)
+            {
+                HowToPlayModalUI.HideIfOpen();
+                return;
+            }
+
             if (CurrentState == GameState.Prep || CurrentState == GameState.Open)
             {
                 var supplier = SupplierUIController.Instance ?? FindAnyObjectByType<SupplierUIController>();

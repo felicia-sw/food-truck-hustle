@@ -15,14 +15,43 @@ namespace FoodTruckHustle
         [SerializeField] float dirtyHandsPenalty = 5f;
 
         public MenuRecipe Packed { get; private set; }
+        public SauceType SelectedSauce { get; private set; } = SauceType.None;
+        public SauceType PackedSauce { get; private set; } = SauceType.None;
         public MenuRecipe[] Menu => menu;
 
         public override bool CanTake => Packed == null;
 
-        public string Prompt =>
-            Packed != null ? $"{Packed.displayName} siap disajikan" : Items.Count > 0 ? "Tutup kemasan" : "";
+        public string Prompt
+        {
+            get
+            {
+                if (Packed != null)
+                {
+                    string sauceTag = PackedSauce != SauceType.None ? $" + {SauceUtility.GetDisplayName(PackedSauce)}" : "";
+                    return $"{Packed.displayName}{sauceTag} siap disajikan";
+                }
+                if (Items.Count > 0)
+                {
+                    string sauceTag = SelectedSauce != SauceType.None
+                        ? $"{SauceUtility.GetDisplayName(SelectedSauce)} (+${SauceUtility.GetBonusPrice(SelectedSauce)})"
+                        : "Original";
+                    return $"Tutup kemasan ({sauceTag})";
+                }
+                return "";
+            }
+        }
 
         public bool CanInteract(GameObject player) => Packed == null && Items.Count > 0;
+
+        public void CycleSauce()
+        {
+            if (Packed != null || Items.Count == 0) return;
+            SelectedSauce = SauceUtility.Next(SelectedSauce);
+            GameEvents.RaisePlaySfx("sauce");
+            int bonus = SauceUtility.GetBonusPrice(SelectedSauce);
+            string bonusTxt = bonus > 0 ? $" (+${bonus} bonus)" : "";
+            KitchenFeedback.Say($"Pilihan saus: {SauceUtility.GetDisplayName(SelectedSauce)}{bonusTxt}");
+        }
 
         public override bool Accepts(FoodItem item) => base.Accepts(item) && Packed == null && !item.IsWhole;
 
@@ -59,10 +88,12 @@ namespace FoodTruckHustle
             }
 
             Packed = recipe;
+            PackedSauce = SelectedSauce;
             if (takeoutLid != null) takeoutLid.Close();
             if (hands != null) hands.Place();
             GameEvents.RaiseFoodPrepared(recipe.packagedItem, FoodState.Cooked);
-            KitchenFeedback.Say($"{recipe.displayName} dikemas");
+            string sauceSuffix = PackedSauce != SauceType.None ? $" + {SauceUtility.GetDisplayName(PackedSauce)}" : "";
+            KitchenFeedback.Say($"{recipe.displayName}{sauceSuffix} dikemas");
         }
 
         /// <summary>Hands over the packed meal: empties the box and opens it for the next order.</summary>
@@ -71,9 +102,17 @@ namespace FoodTruckHustle
             if (Packed == null) return null;
             var meal = Packed;
             Packed = null;
+            SelectedSauce = SauceType.None;
             DestroyAll();
             if (takeoutLid != null) takeoutLid.Open();
             return meal;
+        }
+
+        public MenuRecipe TakePackedMeal(out SauceType sauce)
+        {
+            sauce = PackedSauce;
+            PackedSauce = SauceType.None;
+            return TakePackedMeal();
         }
     }
 }

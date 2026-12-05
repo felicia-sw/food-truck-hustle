@@ -127,9 +127,11 @@ namespace FoodTruckHustle
             GameEvents.OnTimeOfDayChanged += HandleTimeOfDayChanged;
             GameEvents.OnGameStateChanged += HandleGameStateChanged;
             GameEvents.OnHygieneChanged += HandleHygieneChanged;
+            GameEvents.OnHygieneDelta += HandleHygieneDeltaReason;
             GameEvents.OnTruckCleanlinessChanged += HandleTruckCleanlinessChanged;
             GameEvents.OnInteractPromptChanged += HandleInteractPromptChanged;
             GameEvents.OnOrderCreated += HandleOrderCreatedVisualCue;
+            HandHygiene.Changed += HandleHandHygieneChanged;
             KitchenFeedback.Message += HandleKitchenFeedback;
 
             // The HUD is hidden between days, so it missed every event raised meanwhile.
@@ -142,9 +144,11 @@ namespace FoodTruckHustle
             GameEvents.OnTimeOfDayChanged -= HandleTimeOfDayChanged;
             GameEvents.OnGameStateChanged -= HandleGameStateChanged;
             GameEvents.OnHygieneChanged -= HandleHygieneChanged;
+            GameEvents.OnHygieneDelta -= HandleHygieneDeltaReason;
             GameEvents.OnTruckCleanlinessChanged -= HandleTruckCleanlinessChanged;
             GameEvents.OnInteractPromptChanged -= HandleInteractPromptChanged;
             GameEvents.OnOrderCreated -= HandleOrderCreatedVisualCue;
+            HandHygiene.Changed -= HandleHandHygieneChanged;
             KitchenFeedback.Message -= HandleKitchenFeedback;
             bannerDay = 0;
             if (dayBanner != null) dayBanner.SetActive(false);
@@ -162,6 +166,7 @@ namespace FoodTruckHustle
                 HandleHygieneChanged(HygieneManager.Instance.HygieneScore);
                 HandleTruckCleanlinessChanged(HygieneManager.Instance.IsTruckClean);
             }
+            RefreshDirtyHandsBadge(HandHygiene.Dirty);
             if (GameManager.Instance != null) HandleGameStateChanged(GameManager.Instance.CurrentState);
         }
 
@@ -286,10 +291,13 @@ namespace FoodTruckHustle
             var label = dayBanner.GetComponentInChildren<Text>(true);
             label.resizeTextForBestFit = false;
             label.supportRichText = true;
+            string rentNote = gm.ActiveDistrict.rentCost > 0
+                ? $"  •  Sewa Lokasi: -${gm.ActiveDistrict.rentCost}"
+                : "  •  Sewa Gratis";
             label.fontSize = 26;
             label.lineSpacing = 1.1f;
             label.text = $"<size=44><b>HARI KE-{gm.CurrentDay} • {gm.ActiveDistrict.displayName.ToUpperInvariant()}</b></size>\n" +
-                         $"Menu populer: {gm.ActiveDistrict.popularMenuLabel}";
+                         $"Menu populer: {gm.ActiveDistrict.popularMenuLabel}{rentNote}";
             dayBanner.SetActive(true);
             StartCoroutine(HideDayBanner());
         }
@@ -332,6 +340,89 @@ namespace FoodTruckHustle
                 if (dropped && isActiveAndEnabled && hygieneFill.transform.parent != null)
                     StartCoroutine(UIJuiceAnimator.ShakeHorizontal(hygieneFill.transform.parent as RectTransform, 8f, 0.28f));
             }
+        }
+
+        GameObject dirtyHandsBadge;
+
+        void HandleHygieneDeltaReason(float delta, string reason)
+        {
+            if (Mathf.Abs(delta) < 0.5f || string.IsNullOrEmpty(reason)) return;
+            string sign = delta > 0f ? "+" : "";
+            HandleKitchenFeedback($"Hygiene {sign}{Mathf.RoundToInt(delta)}%: {reason}");
+        }
+
+        void HandleHandHygieneChanged(bool dirty)
+        {
+            RefreshDirtyHandsBadge(dirty);
+            if (dirty)
+                HandleKitchenFeedback("Tangan kotor kena ayam mentah — cuci di wastafel sebelum mengemas!");
+        }
+
+        void RefreshDirtyHandsBadge(bool dirty)
+        {
+            if (!dirty)
+            {
+                if (dirtyHandsBadge != null) dirtyHandsBadge.SetActive(false);
+                return;
+            }
+
+            EnsureDirtyHandsBadge();
+            if (dirtyHandsBadge != null)
+            {
+                dirtyHandsBadge.SetActive(true);
+                if (isActiveAndEnabled)
+                    StartCoroutine(UIJuiceAnimator.ShakeHorizontal(dirtyHandsBadge.GetComponent<RectTransform>(), 6f, 0.25f));
+            }
+        }
+
+        void EnsureDirtyHandsBadge()
+        {
+            if (dirtyHandsBadge != null) return;
+
+            Transform parent = transform;
+            float topOffset = -148f;
+            if (truckStatusText != null && truckStatusText.transform.parent != null)
+            {
+                var truckRect = truckStatusText.transform.parent as RectTransform;
+                if (truckRect != null && truckRect.parent != null)
+                {
+                    parent = truckRect.parent;
+                    topOffset = truckRect.anchoredPosition.y - truckRect.sizeDelta.y - 8f;
+                }
+            }
+
+            dirtyHandsBadge = new GameObject("DirtyHandsBadge", typeof(RectTransform), typeof(Image));
+            dirtyHandsBadge.transform.SetParent(parent, false);
+            var rt = dirtyHandsBadge.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(1f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = new Vector2(-24f, topOffset);
+            rt.sizeDelta = new Vector2(310f, 34f);
+
+            var img = dirtyHandsBadge.GetComponent<Image>();
+            img.color = new Color(0.76f, 0.16f, 0.12f, 0.96f);
+            var shadow = dirtyHandsBadge.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.16f, 0.05f, 0.03f, 0.65f);
+            shadow.effectDistance = new Vector2(0f, -3f);
+
+            var lblGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            lblGo.transform.SetParent(dirtyHandsBadge.transform, false);
+            var lrt = lblGo.GetComponent<RectTransform>();
+            lrt.anchorMin = Vector2.zero;
+            lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = new Vector2(10f, 2f);
+            lrt.offsetMax = new Vector2(-10f, -2f);
+
+            var txt = lblGo.GetComponent<Text>();
+            txt.font = truckStatusText != null && truckStatusText.font != null
+                ? truckStatusText.font
+                : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            txt.fontSize = 15;
+            txt.fontStyle = FontStyle.Bold;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.color = new Color(1f, 0.96f, 0.88f, 1f);
+            txt.text = "! TANGAN KOTOR • CUCI DI WASTAFEL";
         }
 
         void HandleTruckCleanlinessChanged(bool isClean)
@@ -381,7 +472,7 @@ namespace FoodTruckHustle
 
             if (orderTitleText != null) orderTitleText.text = $"{first.DisplayName}{urgency}";
             if (orderSubText != null)
-                orderSubText.text = $"{first.OrderId} • ${first.RewardPrice} • {Mathf.CeilToInt(first.RemainingPatience)}d";
+                orderSubText.text = $"{first.OrderId} • ${first.RewardPrice} • {FormatPatience(first.RemainingPatience)}";
             if (orderRecipeHintText != null)
                 orderRecipeHintText.text = GetRecipeHint(first.ItemId);
 
@@ -397,6 +488,14 @@ namespace FoodTruckHustle
                 }
                 orderPatienceFill.color = baseCol;
             }
+        }
+
+        static string FormatPatience(float seconds)
+        {
+            int s = Mathf.Max(0, Mathf.CeilToInt(seconds));
+            if (s >= 60)
+                return $"{s / 60}:{s % 60:00}";
+            return $"{s} dtk";
         }
 
         static string GetRecipeHint(string itemId) => itemId switch

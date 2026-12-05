@@ -23,6 +23,42 @@ namespace FoodTruckHustle
         Trash
     }
 
+    /// <summary>Optional Korean Fried Chicken glaze sauce added at AssemblyStation before sealing the box.</summary>
+    public enum SauceType
+    {
+        None,
+        Yangnyeom,
+        SoyGarlic,
+        HoneyButter
+    }
+
+    public static class SauceUtility
+    {
+        public static string GetDisplayName(SauceType sauce) => sauce switch
+        {
+            SauceType.Yangnyeom   => "Saus Yangnyeom",
+            SauceType.SoyGarlic   => "Saus Soy Garlic",
+            SauceType.HoneyButter => "Saus Honey Butter",
+            _                     => "Original"
+        };
+
+        public static int GetBonusPrice(SauceType sauce) => sauce switch
+        {
+            SauceType.Yangnyeom   => 3,
+            SauceType.SoyGarlic   => 3,
+            SauceType.HoneyButter => 4,
+            _                     => 0
+        };
+
+        public static SauceType Next(SauceType current) => current switch
+        {
+            SauceType.None        => SauceType.Yangnyeom,
+            SauceType.Yangnyeom   => SauceType.SoyGarlic,
+            SauceType.SoyGarlic   => SauceType.HoneyButter,
+            _                     => SauceType.None
+        };
+    }
+
     /// <summary>One kind of item (ingredient, packaged meal, supply box, trash). Create via Create &gt; Food Truck Hustle &gt; Item.</summary>
     [CreateAssetMenu(menuName = "Food Truck Hustle/Item", fileName = "Item_")]
     public class ItemData : ScriptableObject

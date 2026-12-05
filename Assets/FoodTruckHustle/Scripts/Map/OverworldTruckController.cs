@@ -75,9 +75,23 @@ namespace FoodTruckHustle
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
-            if (cityNodeTransforms != null && cityNodeTransforms.Length > 0 && cityNodeTransforms[0] != null)
+            activeCityIndex = 0;
+            string lastId = GameManager.PendingLastDistrictId;
+            if (!string.IsNullOrEmpty(lastId) && districts != null)
             {
-                Vector3 p = cityNodeTransforms[0].position;
+                for (int i = 0; i < districts.Length; i++)
+                {
+                    if (districts[i].districtId == lastId)
+                    {
+                        activeCityIndex = i;
+                        break;
+                    }
+                }
+            }
+
+            if (cityNodeTransforms != null && activeCityIndex < cityNodeTransforms.Length && cityNodeTransforms[activeCityIndex] != null)
+            {
+                Vector3 p = cityNodeTransforms[activeCityIndex].position;
                 currentPos = new Vector3(p.x, roadHeightY, p.z);
             }
             else
@@ -260,8 +274,9 @@ namespace FoodTruckHustle
 
             if (hudStatusText != null)
             {
-                int bal = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : 200;
-                hudStatusText.text = $"Saldo: ${bal}  •  Wilayah Terdekat: {d.displayName} ({d.popularMenuLabel})  •  WASD / Klik Peta";
+                int bal = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : GameManager.PendingDisplayBalance;
+                int nextDay = GameManager.Instance != null ? GameManager.Instance.CurrentDay + 1 : GameManager.PendingDisplayDay;
+                hudStatusText.text = $"Hari ke-{nextDay}  •  Saldo: ${bal}  •  Wilayah: {d.displayName} ({d.popularMenuLabel})  •  WASD / Klik Peta";
             }
         }
 
@@ -275,6 +290,15 @@ namespace FoodTruckHustle
         {
             if (districts == null || activeCityIndex < 0 || activeCityIndex >= districts.Length) return;
             var d = districts[activeCityIndex];
+            int bal = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : GameManager.PendingDisplayBalance;
+            if (d.rentCost > 0 && bal < d.rentCost)
+            {
+                GameEvents.RaisePlaySfx("error");
+                if (hudStatusText != null)
+                    hudStatusText.text = $"Saldo kurang untuk {d.displayName} (Sewa ${d.rentCost}, Saldo ${bal}) — pilih Yogyakarta (GRATIS)!";
+                return;
+            }
+
             GameEvents.RaisePlaySfx("open");
             if (GameManager.Instance != null)
                 GameManager.Instance.SelectDistrictAndStartNextDay(d);

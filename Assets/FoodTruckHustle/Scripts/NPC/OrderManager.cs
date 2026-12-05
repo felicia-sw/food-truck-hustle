@@ -127,7 +127,7 @@ namespace FoodTruckHustle
                 ? item.menuRecipeId
                 : (item.data != null ? item.data.itemId : string.Empty);
 
-            return ValidateAndComplete(targetCustomer, servedId, item.foodState, out feedback);
+            return ValidateAndComplete(targetCustomer, servedId, item.foodState, out feedback, item.sauce);
         }
 
         public ServeResult TryServePackagedItem(CustomerAI targetCustomer, ItemData packagedItem, FoodState state, out string feedback)
@@ -141,10 +141,10 @@ namespace FoodTruckHustle
             if (state == FoodState.Burnt || state == FoodState.Spoiled)
                 return HandleBadFood(targetCustomer, state == FoodState.Burnt ? "Makanan gosong!" : "Makanan basi!", out feedback);
 
-            return ValidateAndComplete(targetCustomer, packagedItem.itemId, state, out feedback);
+            return ValidateAndComplete(targetCustomer, packagedItem.itemId, state, out feedback, SauceType.None);
         }
 
-        ServeResult ValidateAndComplete(CustomerAI targetCustomer, string servedItemId, FoodState state, out string feedback)
+        ServeResult ValidateAndComplete(CustomerAI targetCustomer, string servedItemId, FoodState state, out string feedback, SauceType sauce = SauceType.None)
         {
             OrderData order = targetCustomer != null ? targetCustomer.CurrentOrder : (activeOrders.Count > 0 ? activeOrders[0] : null);
             if (order == null)
@@ -166,7 +166,8 @@ namespace FoodTruckHustle
                 return ServeResult.WrongItem;
             }
 
-            int tip = 0;
+            int sauceBonus = SauceUtility.GetBonusPrice(sauce);
+            int tip = sauceBonus;
             if (order.Patience01 >= fastServePatienceThreshold) tip += fastServeTip;
             if (HygieneManager.Instance != null && HygieneManager.Instance.IsTruckClean) tip += cleanTruckTipBonus;
 
@@ -175,8 +176,9 @@ namespace FoodTruckHustle
             GameEvents.RaiseOrderCompleted(order.ToEventData(tip, "Tepat & cepat!"));
             order.Customer?.OnOrderServed(happy: true);
 
+            string sauceNote = sauce != SauceType.None ? $" + {SauceUtility.GetDisplayName(sauce)} (+${sauceBonus})" : "";
             feedback = tip > 0
-                ? $"Pesanan {order.DisplayName} selesai! +${order.RewardPrice} (+${tip} tip)"
+                ? $"Pesanan {order.DisplayName}{sauceNote} selesai! +${order.RewardPrice} (+${tip} tip/bonus)"
                 : $"Pesanan {order.DisplayName} selesai! +${order.RewardPrice}";
             return ServeResult.Success;
         }

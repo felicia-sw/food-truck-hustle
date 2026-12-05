@@ -12,6 +12,7 @@ namespace FoodTruckHustle
         public FoodState foodState = FoodState.Raw;
         public string menuRecipeId;
         public bool isPackaged;
+        public SauceType sauce = SauceType.None;
 
         public bool isSpoiled => foodState == FoodState.Spoiled;
         public bool isBurnt => foodState == FoodState.Burnt;
