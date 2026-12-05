@@ -29,17 +29,42 @@ namespace FoodTruckHustle
 
         public float Progress01 => Target == null ? 0f : (float)chops / chopsNeeded;
 
-        public string Prompt => Target == null ? "" : $"Potong {Target.DisplayName} ({chops}/{chopsNeeded})";
+        public string Prompt
+        {
+            get
+            {
+                var target = Target;
+                if (target == null) return "";
+                if (!HasSpaceForCut(target)) return "Talenan penuh — pindahkan potongan dulu";
+                return $"Potong {target.DisplayName} ({chops}/{chopsNeeded})";
+            }
+        }
 
-        public bool CanInteract(GameObject player) => !busy && Target != null;
+        public bool CanInteract(GameObject player) => !busy && Target != null && HasSpaceForCut(Target);
+
+        bool HasSpaceForCut(FoodItem whole)
+        {
+            if (whole == null || whole.CutResults == null) return true;
+            int pieceCount = 0;
+            foreach (var prefab in whole.CutResults)
+                if (prefab != null) pieceCount++;
+            return (Items.Count - 1) + pieceCount <= Capacity;
+        }
 
         public override bool Accepts(FoodItem item) =>
             base.Accepts(item) && (item.State == FoodState.Raw || item.State == FoodState.Cut);
 
         public void Interact(GameObject player)
         {
-            if (!CanInteract(player)) return;
+            if (busy) return;
             var target = Target;
+            if (target == null) return;
+            if (!HasSpaceForCut(target))
+            {
+                GameEvents.RaisePlaySfx("error");
+                KitchenFeedback.Say("Talenan terlalu penuh! Pindahkan potongan ayam dulu sebelum memotong.");
+                return;
+            }
             if (target.State == FoodState.Raw) HandHygiene.MarkDirty();
             float t = hands != null ? hands.KnifeChop() : 0f;
             StartCoroutine(Chop(target, Mathf.Max(t, minChopSeconds)));
@@ -51,6 +76,11 @@ namespace FoodTruckHustle
             yield return new WaitForSeconds(seconds);
             busy = false;
             if (target == null || target.Holder != this) { chops = 0; yield break; }
+            if (!HasSpaceForCut(target))
+            {
+                KitchenFeedback.Say("Talenan penuh! Pindahkan potongan dulu.");
+                yield break;
+            }
             chops++;
             if (chops >= chopsNeeded) Cut(target);
         }
