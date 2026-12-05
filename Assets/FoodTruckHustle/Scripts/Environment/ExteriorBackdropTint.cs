@@ -96,6 +96,7 @@ namespace FoodTruckHustle
             foreach (var r in backdropRenderers)
             {
                 if (r == null) continue;
+                if (mpb == null) mpb = new MaterialPropertyBlock();
                 r.GetPropertyBlock(mpb);
                 mpb.SetTexture(BaseMapProp, chosen);
                 mpb.SetTexture(MainTexProp, chosen);
@@ -131,6 +132,7 @@ namespace FoodTruckHustle
             foreach (var r in backdropRenderers)
             {
                 if (r == null) continue;
+                if (mpb == null) mpb = new MaterialPropertyBlock();
                 r.GetPropertyBlock(mpb);
                 mpb.SetColor(BaseColorProp, c);
                 mpb.SetColor(ColorProp, c);

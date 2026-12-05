@@ -552,7 +552,7 @@ namespace FoodTruckHustle
             "box_drumstick" => "Isi: 2x Drumstick Goreng",
             "box_wings"     => "Isi: 2x Sayap Goreng",
             "box_boneless"  => "Isi: 2x Boneless Goreng",
-            "box_combo"     => "Isi: Drumstick + Sayap + Boneless",
+            "box_combo"     => "Isi: 2x Drumstick + 2x Sayap + 2x Boneless",
             _               => "Kemas di Kotak Takeout"
         };
 
