@@ -886,7 +886,7 @@ Transform:
   m_GameObject: {fileID: 1031485139}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.12, z: 0.34}
+  m_LocalPosition: {x: 0.11, y: 0.08, z: -0.35}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3661,7 +3661,7 @@ MonoBehaviour:
   xBounds: {x: -8, y: 8}
   zBounds: {x: -3.6, y: 3.6}
   roadHeightY: 0.458
-  modelFacesNegativeZ: 1
+  modelFacesNegativeZ: 0
   clipPlayer: {fileID: 1667916518}
   idleClip: {fileID: -3335420005350228452, guid: e84a316198645a64c956376b9f765b2b, type: 3}
   driveClip: {fileID: -2206850944124016317, guid: e84a316198645a64c956376b9f765b2b, type: 3}

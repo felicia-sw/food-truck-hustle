@@ -74,7 +74,7 @@ namespace FoodTruckHustle.EditorTools
 
             var exhaustGo = new GameObject("ExhaustPuff");
             exhaustGo.transform.SetParent(truck.transform, false);
-            exhaustGo.transform.localPosition = new Vector3(0f, 0.12f, 0.34f);
+            exhaustGo.transform.localPosition = new Vector3(0.11f, 0.08f, -0.35f);
             var ps = exhaustGo.AddComponent<ParticleSystem>();
             var main = ps.main;
             main.startLifetime = 0.55f;

@@ -19,7 +19,7 @@ namespace FoodTruckHustle
         [SerializeField] Vector2 xBounds = new Vector2(-8.0f, 8.0f);
         [SerializeField] Vector2 zBounds = new Vector2(-3.6f, 3.6f);
         [SerializeField] float roadHeightY = 0.458f;
-        [SerializeField] bool modelFacesNegativeZ = true;
+        [SerializeField] bool modelFacesNegativeZ = false;
 
         [Header("Animation & FX")]
         [SerializeField] ClipPlayer clipPlayer;
@@ -99,7 +99,7 @@ namespace FoodTruckHustle
                 currentPos = new Vector3(transform.position.x, roadHeightY, transform.position.z);
             }
             baseModelRotation = transform.rotation;
-            currentYaw = Quaternion.identity;
+            currentYaw = Quaternion.Euler(0f, 115f, 0f);
             transform.position = currentPos;
             transform.rotation = currentYaw * baseModelRotation;
 
