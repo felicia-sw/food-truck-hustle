@@ -41,10 +41,6 @@ namespace FoodTruckHustle
 
         void EnsureExtraButtons()
         {
-            var board = transform.Find("MenuBoard") as RectTransform;
-            if (board != null && board.sizeDelta.y < 490f)
-                board.sizeDelta = new Vector2(board.sizeDelta.x, 490f);
-
             if (continueButton == null && playButton != null)
             {
                 var contClone = Instantiate(playButton.gameObject, playButton.transform.parent);
@@ -92,13 +88,29 @@ namespace FoodTruckHustle
             if (playLbl != null)
                 playLbl.text = hasSave ? "MULAI BARU" : "MULAI JUALAN";
 
+            var board = transform.Find("MenuBoard") as RectTransform;
             var contRt = continueButton != null ? continueButton.GetComponent<RectTransform>() : null;
             var playRt = playButton != null ? playButton.GetComponent<RectTransform>() : null;
             var helpRt = howToPlayButton != null ? howToPlayButton.GetComponent<RectTransform>() : null;
             var quitRt = quitButton != null ? quitButton.GetComponent<RectTransform>() : null;
 
-            float y = hasSave ? 18f : -12f;
-            const float step = 64f;
+            const float topHeaderBottom = 174f; // Awning (42px) + Title (-64, h=110)
+            float titleToFirstGap = hasSave ? 16f : 20f;
+            const float buttonGap = 14f;
+            const float bottomPadding = 44f;
+
+            float btnH = (playRt != null && playRt.sizeDelta.y > 0f) ? playRt.sizeDelta.y : 68f;
+            float step = btnH + buttonGap;
+            int count = (hasSave && contRt != null ? 1 : 0)
+                + (playRt != null ? 1 : 0)
+                + (helpRt != null ? 1 : 0)
+                + (quitRt != null ? 1 : 0);
+            float totalHeight = topHeaderBottom + titleToFirstGap + (count * btnH) + (Mathf.Max(0, count - 1) * buttonGap) + bottomPadding;
+
+            if (board != null)
+                board.sizeDelta = new Vector2(board.sizeDelta.x, totalHeight);
+
+            float y = (totalHeight * 0.5f) - topHeaderBottom - titleToFirstGap - (btnH * 0.5f);
             if (hasSave && contRt != null) { contRt.anchoredPosition = new Vector2(0f, y); y -= step; }
             if (playRt != null) { playRt.anchoredPosition = new Vector2(0f, y); y -= step; }
             if (helpRt != null) { helpRt.anchoredPosition = new Vector2(0f, y); y -= step; }

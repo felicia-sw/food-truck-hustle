@@ -72,9 +72,6 @@ namespace FoodTruckHustle
             if (img != null) img.color = new Color(0.95f, 0.87f, 0.72f, 1f);
 
             var board = transform.Find("PauseBoard") as RectTransform;
-            if (board != null && board.sizeDelta.y < 430f)
-                board.sizeDelta = new Vector2(board.sizeDelta.x, board.sizeDelta.y + 62f);
-
             var resRt = resumeButton != null ? resumeButton.GetComponent<RectTransform>() : null;
             var rstRt = restartDayButton.GetComponent<RectTransform>();
             var menuRt = mainMenuButton != null ? mainMenuButton.GetComponent<RectTransform>() : null;
@@ -82,11 +79,25 @@ namespace FoodTruckHustle
 
             if (resRt != null && rstRt != null && menuRt != null && helpRt != null)
             {
-                float step = Mathf.Max(58f, rstRt.sizeDelta.y + 12f);
-                resRt.anchoredPosition = new Vector2(resRt.anchoredPosition.x, resRt.anchoredPosition.y + 24f);
-                helpRt.anchoredPosition = new Vector2(rstRt.anchoredPosition.x, resRt.anchoredPosition.y - step);
-                rstRt.anchoredPosition = new Vector2(rstRt.anchoredPosition.x, helpRt.anchoredPosition.y - step);
-                menuRt.anchoredPosition = new Vector2(menuRt.anchoredPosition.x, rstRt.anchoredPosition.y - step);
+                const float topHeaderBottom = 102f; // Awning (38px) + PauseTitle (-54, h=48)
+                const float titleToFirstGap = 26f;
+                const float buttonGap = 14f;
+                const float bottomPadding = 42f;
+
+                float btnH = rstRt.sizeDelta.y > 0f ? rstRt.sizeDelta.y : 68f;
+                float step = btnH + buttonGap;
+                float totalHeight = topHeaderBottom + titleToFirstGap + (4f * btnH) + (3f * buttonGap) + bottomPadding;
+
+                if (board != null)
+                    board.sizeDelta = new Vector2(board.sizeDelta.x, totalHeight);
+
+                float halfH = totalHeight * 0.5f;
+                float firstCenterY = halfH - topHeaderBottom - titleToFirstGap - (btnH * 0.5f);
+
+                resRt.anchoredPosition = new Vector2(resRt.anchoredPosition.x, firstCenterY);
+                helpRt.anchoredPosition = new Vector2(rstRt.anchoredPosition.x, firstCenterY - step);
+                rstRt.anchoredPosition = new Vector2(rstRt.anchoredPosition.x, firstCenterY - (step * 2f));
+                menuRt.anchoredPosition = new Vector2(menuRt.anchoredPosition.x, firstCenterY - (step * 3f));
             }
         }
 
@@ -101,8 +112,9 @@ namespace FoodTruckHustle
             var board = transform.Find("PauseBoard") as RectTransform;
             if (board != null) StartCoroutine(UIJuiceAnimator.PopScale(board, 0.78f, 0.26f));
             if (resumeButton != null) StartCoroutine(UIJuiceAnimator.PopScale(resumeButton.GetComponent<RectTransform>(), 0.8f, 0.24f, 0.08f));
-            if (restartDayButton != null) StartCoroutine(UIJuiceAnimator.PopScale(restartDayButton.GetComponent<RectTransform>(), 0.8f, 0.24f, 0.14f));
-            if (mainMenuButton != null) StartCoroutine(UIJuiceAnimator.PopScale(mainMenuButton.GetComponent<RectTransform>(), 0.8f, 0.24f, 0.20f));
+            if (howToPlayButton != null) StartCoroutine(UIJuiceAnimator.PopScale(howToPlayButton.GetComponent<RectTransform>(), 0.8f, 0.24f, 0.13f));
+            if (restartDayButton != null) StartCoroutine(UIJuiceAnimator.PopScale(restartDayButton.GetComponent<RectTransform>(), 0.8f, 0.24f, 0.18f));
+            if (mainMenuButton != null) StartCoroutine(UIJuiceAnimator.PopScale(mainMenuButton.GetComponent<RectTransform>(), 0.8f, 0.24f, 0.23f));
 
             if (resumeButton != null && EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(resumeButton.gameObject);
