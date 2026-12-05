@@ -36,12 +36,14 @@ namespace FoodTruckHustle
             if (hand != null && hand.HasItem && hand.HeldItem != null)
             {
                 string heldName = hand.HeldItem.data != null ? hand.HeldItem.data.displayName : "Makanan";
-                return $"Sajikan {heldName} (Pesanan: {front.CurrentOrder.DisplayName})";
+                string sauceTag = hand.HeldItem.sauce != SauceType.None ? $" + {SauceUtility.GetDisplayName(hand.HeldItem.sauce)}" : "";
+                return $"Sajikan {heldName}{sauceTag} (Pesanan: {front.CurrentOrder.DisplayName})";
             }
 
             if (assemblyStation != null && assemblyStation.Packed != null)
             {
-                return $"Sajikan {assemblyStation.Packed.displayName} (Pesanan: {front.CurrentOrder.DisplayName})";
+                string sauceTag = assemblyStation.PackedSauce != SauceType.None ? $" + {SauceUtility.GetDisplayName(assemblyStation.PackedSauce)}" : "";
+                return $"Sajikan {assemblyStation.Packed.displayName}{sauceTag} (Pesanan: {front.CurrentOrder.DisplayName})";
             }
 
             return $"Pesanan Pelanggan: {front.CurrentOrder.DisplayName}";
@@ -96,10 +98,10 @@ namespace FoodTruckHustle
 
             if (assemblyStation != null && assemblyStation.Packed != null)
             {
-                MenuRecipe packed = assemblyStation.TakePackedMeal();
+                MenuRecipe packed = assemblyStation.TakePackedMeal(out SauceType mealSauce);
                 if (packed != null)
                 {
-                    OrderManager.Instance.TryServePackagedItem(front, packed.packagedItem, FoodState.Cooked, out string msg);
+                    OrderManager.Instance.TryServePackagedItem(front, packed.packagedItem, FoodState.Cooked, out string msg, mealSauce);
                     KitchenFeedback.Say(msg);
                 }
             }
