@@ -34,6 +34,11 @@ namespace FoodTruckHustle
 
         void Update()
         {
+            if (GameManager.Instance != null
+                && GameManager.Instance.CurrentState != GameState.Prep
+                && GameManager.Instance.CurrentState != GameState.Open)
+                return;
+
             if (item.Data == null || !item.Data.needsFridge) return;
             var s = item.State;
             if (s == FoodState.Cooked || s == FoodState.Burnt || s == FoodState.Spoiled) return;

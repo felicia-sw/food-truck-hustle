@@ -23,6 +23,11 @@ namespace FoodTruckHustle
 
         protected virtual void Update()
         {
+            if (GameManager.Instance != null
+                && GameManager.Instance.CurrentState != GameState.Prep
+                && GameManager.Instance.CurrentState != GameState.Open)
+                return;
+
             if (!Heating) return;
             for (int i = Items.Count - 1; i >= 0; i--)
             {

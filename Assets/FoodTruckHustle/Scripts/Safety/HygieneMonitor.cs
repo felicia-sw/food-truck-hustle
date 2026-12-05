@@ -26,6 +26,11 @@ namespace FoodTruckHustle
 
         void Update()
         {
+            if (GameManager.Instance != null
+                && GameManager.Instance.CurrentState != GameState.Prep
+                && GameManager.Instance.CurrentState != GameState.Open)
+                return;
+
             timer += Time.deltaTime;
             if (timer < interval) return;
             timer = 0f;
