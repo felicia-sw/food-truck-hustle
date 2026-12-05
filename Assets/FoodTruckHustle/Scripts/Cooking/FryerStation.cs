@@ -45,5 +45,17 @@ namespace FoodTruckHustle
             }
             busyUntil = Time.time + t;
         }
+
+        /// <summary>Lifts the basket if still submerged and clears burnt smoke between days or retries.</summary>
+        public void ResetStation()
+        {
+            if (IsDown)
+            {
+                if (basket != null) basket.LiftShake();
+                IsDown = false;
+            }
+            busyUntil = 0f;
+            StopSmokeIfClean();
+        }
     }
 }

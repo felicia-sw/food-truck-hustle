@@ -409,12 +409,41 @@ namespace FoodTruckHustle
             OrderManager.Instance?.SetActiveDistrict(district);
             CurrentDay++;
             HygieneManager.Instance?.ResetForNewDay();
+            ResetKitchenForNewDay();
             StartPrepPhase();
 
             if (district.rentCost > 0 && EconomyManager.Instance != null)
                 EconomyManager.Instance.TrySpendMoney(district.rentCost);
 
             KitchenFeedback.Say($"Hari {CurrentDay} di {district.displayName} • Populer: {district.popularMenuLabel}");
+        }
+
+        void ResetKitchenForNewDay()
+        {
+            HandHygiene.Wash();
+
+            foreach (var fryer in FindObjectsByType<FryerStation>())
+                if (fryer != null) fryer.ResetStation();
+
+            foreach (var stove in FindObjectsByType<StoveStation>())
+                if (stove != null) stove.ResetStation();
+
+            // Clear burnt or spoiled leftovers while preserving fresh stock stored in the fridge
+            foreach (var food in FindObjectsByType<FoodItem>())
+            {
+                if (food == null) continue;
+                if (food.State == FoodState.Burnt || food.State == FoodState.Spoiled)
+                {
+                    food.Holder?.Remove(food);
+                    Destroy(food.gameObject);
+                }
+            }
+
+            foreach (var box in FindObjectsByType<SupplyBoxInteractable>())
+            {
+                if (box != null && box.IsEmpty)
+                    Destroy(box.gameObject);
+            }
         }
 
         public void RestartDay()
@@ -439,6 +468,12 @@ namespace FoodTruckHustle
         void ClearKitchenForRetry()
         {
             HandHygiene.Wash();
+
+            foreach (var fryer in FindObjectsByType<FryerStation>())
+                if (fryer != null) fryer.ResetStation();
+
+            foreach (var stove in FindObjectsByType<StoveStation>())
+                if (stove != null) stove.ResetStation();
 
             var hand = FindAnyObjectByType<PlayerHand>();
             if (hand != null && hand.HasItem)
