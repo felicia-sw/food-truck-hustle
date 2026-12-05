@@ -89,6 +89,14 @@ namespace FoodTruckHustle
             GameEvents.RaiseHygieneScoreChanged(HygieneScore);
         }
 
+        public void RestoreForNewDay(float previousScore, bool truckClean, float dailyRecovery = 20f)
+        {
+            IsTruckClean = truckClean;
+            HygieneScore = Mathf.Clamp(previousScore + dailyRecovery, 0f, 100f);
+            LastPenaltyReason = string.Empty;
+            GameEvents.RaiseHygieneScoreChanged(HygieneScore);
+        }
+
         public void ResetFull()
         {
             HygieneScore = Mathf.Clamp(startingHygiene, 0f, 100f);

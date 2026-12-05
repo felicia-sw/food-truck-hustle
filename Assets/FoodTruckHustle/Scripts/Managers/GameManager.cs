@@ -39,6 +39,28 @@ namespace FoodTruckHustle
     {
         public static GameManager Instance { get; private set; }
 
+        struct MapSelectCarryover
+        {
+            public bool valid;
+            public int currentDay;
+            public int balance;
+            public float hygieneScore;
+            public bool isTruckExteriorClean;
+            public bool hasSpeedBoots;
+            public bool hasExtendedReach;
+        }
+
+        static MapSelectCarryover carryover;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            HasPendingDistrict = false;
+            PendingIsNewGame = false;
+            ReturnGameplayScene = "Test_FullGame";
+            carryover = default;
+        }
+
         public static bool HasPendingDistrict { get; private set; }
         public static DistrictOption PendingDistrict { get; private set; }
         public static bool PendingIsNewGame { get; private set; }
@@ -47,6 +69,25 @@ namespace FoodTruckHustle
         public static void OpenMapSelect(bool isNewGame, string returnScene = null)
         {
             PendingIsNewGame = isNewGame;
+            if (isNewGame)
+            {
+                carryover = default;
+            }
+            else
+            {
+                var upgrades = FindAnyObjectByType<UpgradeSystemController>();
+                carryover = new MapSelectCarryover
+                {
+                    valid = true,
+                    currentDay = Instance != null ? Instance.CurrentDay : 1,
+                    balance = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : 200,
+                    hygieneScore = HygieneManager.Instance != null ? HygieneManager.Instance.HygieneScore : 100f,
+                    isTruckExteriorClean = upgrades != null && upgrades.IsTruckExteriorClean,
+                    hasSpeedBoots = upgrades != null && upgrades.HasSpeedBoots,
+                    hasExtendedReach = upgrades != null && upgrades.HasExtendedReach
+                };
+            }
+
             ReturnGameplayScene = string.IsNullOrEmpty(returnScene)
                 ? SceneManager.GetActiveScene().name
                 : returnScene;
@@ -142,9 +183,22 @@ namespace FoodTruckHustle
 
                 if (isNewGame)
                 {
+                    carryover = default;
                     CurrentDay = 1;
                     EconomyManager.Instance?.ResetWallet();
                     HygieneManager.Instance?.ResetFull();
+                }
+                else if (carryover.valid)
+                {
+                    var snap = carryover;
+                    carryover = default;
+
+                    CurrentDay = snap.currentDay + 1;
+                    EconomyManager.Instance?.SetBalance(snap.balance);
+                    HygieneManager.Instance?.RestoreForNewDay(snap.hygieneScore, snap.isTruckExteriorClean);
+
+                    var upgrades = FindAnyObjectByType<UpgradeSystemController>();
+                    upgrades?.RestoreUpgrades(snap.isTruckExteriorClean, snap.hasSpeedBoots, snap.hasExtendedReach);
                 }
                 else
                 {

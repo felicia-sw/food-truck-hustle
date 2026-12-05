@@ -101,6 +101,22 @@ namespace FoodTruckHustle
             return true;
         }
 
+        public void RestoreUpgrades(bool cleanExterior, bool speedBoots, bool extendedReach)
+        {
+            IsTruckExteriorClean = cleanExterior;
+            HasSpeedBoots = speedBoots;
+            HasExtendedReach = extendedReach;
+
+            ResolvePlayerReferences();
+            if (HasSpeedBoots && playerController != null)
+                playerController.SpeedMultiplier = speedBootsMultiplier;
+            if (HasExtendedReach && playerInteractor != null)
+                playerInteractor.InteractRange = extendedReachRange;
+
+            GameEvents.RaiseTruckCleanlinessChanged(IsTruckExteriorClean);
+            OnUpgradesChanged?.Invoke();
+        }
+
         bool TrySpend(int cost, bool countAsDailyExpense = true)
         {
             var eco = PlayerEconomyBridge.Instance;
