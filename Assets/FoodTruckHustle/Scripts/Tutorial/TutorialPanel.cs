@@ -21,7 +21,7 @@ namespace FoodTruckHustle
         static readonly Color XpGreen = new Color(0.5f, 1f, 0.125f, 1f);          // #80FF20
 
         const float Px = 3f;              // one "Minecraft pixel" in reference-resolution units
-        const float Width = 600f, Height = 150f;
+        const float Width = 640f, Height = 160f;
         const float SlideSeconds = 0.25f;
 
         RectTransform toast;
@@ -70,13 +70,15 @@ namespace FoodTruckHustle
 
             // Text column, right of the slot: title on top, body below, key hints and XP bar along the bottom.
             const float left = 132f, right = 18f;
-            title = Label(toast, "Title", font, 26, Yellow, TextAnchor.UpperLeft,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(left, -48f), new Vector2(-right, -14f));
-            body = Label(toast, "Body", font, 20, Color.white, TextAnchor.UpperLeft,
-                Vector2.zero, Vector2.one, new Vector2(left, 38f), new Vector2(-right, -50f));
+            // Unity hides a line that does not fit its rect's height, so the title row is tall and may overflow.
+            title = Label(toast, "Title", font, 30, Yellow, TextAnchor.UpperLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(left, -54f), new Vector2(-right, -12f));
+            title.verticalOverflow = VerticalWrapMode.Overflow;
+            body = Label(toast, "Body", font, 22, Color.white, TextAnchor.UpperLeft,
+                Vector2.zero, Vector2.one, new Vector2(left, 38f), new Vector2(-right, -58f));
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.verticalOverflow = VerticalWrapMode.Overflow;
-            var keys = Label(toast, "Keys", font, 15, Gray, TextAnchor.LowerRight,
+            var keys = Label(toast, "Keys", font, 16, Gray, TextAnchor.LowerRight,
                 new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(left, 14f), new Vector2(-right, 36f));
             keys.text = "Enter: lewati   F1: tutup tutorial";
 

@@ -44,7 +44,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 074d3a9cbbd3a49dba1140c76c1b86c6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.TutorialManager
-  font: {fileID: 0}
+  font: {fileID: 12800000, guid: 27e201f4cce1c4b81bdcf45288366c54, type: 3}
   arrowMaterial: {fileID: 2100000, guid: 8cbd0ae91c1234d39b72164fd3f6804b, type: 2}
   welcomeAutoAdvanceSeconds: 8
   finishCloseSeconds: 6
