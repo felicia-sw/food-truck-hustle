@@ -34,6 +34,38 @@ namespace FoodTruckHustle.EditorTools
             Debug.Log("[NPCTestSceneBuilder] Rebuilt PF_MainCanvasUI.prefab with polished HUD sprites & shadows!");
         }
 
+        /// <summary>
+        /// Adds (or replaces) only the Day Failed story panel in PF_MainCanvasUI and wires it into UIManager,
+        /// keeping every hand edit made to the rest of the prefab. Without it a failed day shows an empty screen.
+        /// </summary>
+        [MenuItem("Food Truck Hustle/Add Day Failed Panel to PF_MainCanvasUI")]
+        public static void AddDayFailedPanelOnly()
+        {
+            const string path = PrefabDir + "PF_MainCanvasUI.prefab";
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var old = root.transform.Find("DayFailedStory_Panel");
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+
+                var failCtrl = BuildDayFailedPanel(root.transform, Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+
+                var uiManager = root.GetComponent<UIManager>();
+                if (uiManager == null) throw new System.InvalidOperationException("UIManager not found on PF_MainCanvasUI");
+                var so = new SerializedObject(uiManager);
+                so.FindProperty("dayFailedPanel").objectReferenceValue = failCtrl.gameObject;
+                so.FindProperty("dayFailedUI").objectReferenceValue = failCtrl;
+                so.ApplyModifiedPropertiesWithoutUndo();
+
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+            Debug.Log("[NPCTestSceneBuilder] Added DayFailedStory_Panel to PF_MainCanvasUI");
+        }
+
         [MenuItem("Food Truck Hustle/Build NPC & UI Test Scene (Person 3)")]
         public static void Build()
         {
@@ -402,9 +434,28 @@ namespace FoodTruckHustle.EditorTools
             recapCtrl.Configure(rTitle, rSummary, nextDayBtn, rMenuBtn, stampText,
                 rCard.GetComponent<RectTransform>(), stamp.GetComponent<RectTransform>(), locCtrl);
 
-            // --- Day Failed Storytelling Panel (Minimalist Text-Only Narrative Screen) ---
+            var failCtrl = BuildDayFailedPanel(canvasGo.transform, font);
+            var failPanel = failCtrl.gameObject;
+
+            uiManager.Configure(mainMenu, hud, pausePanel, recapPanel, recapCtrl, locPanel, failPanel, failCtrl);
+
+            var prefab = SavePrefab(canvasGo, PrefabDir + "PF_MainCanvasUI.prefab");
+            Object.DestroyImmediate(canvasGo);
+            return prefab;
+        }
+
+        /// <summary>
+        /// Day Failed storytelling panel (minimalist text-only narrative screen), added as the last child of
+        /// <paramref name="canvas"/> so it draws over the HUD. Starts inactive; UIManager shows it in GameState.DayFailed.
+        /// </summary>
+        static DayFailedStoryUI BuildDayFailedPanel(Transform canvas, Font font)
+        {
+            Color paper = new Color(1f, 0.96f, 0.90f, 1f);
+            Color gochujang = new Color(0.85f, 0.22f, 0.12f, 1f);
+            Color crispy = new Color(0.96f, 0.62f, 0.04f, 1f);
+
             var failPanel = new GameObject("DayFailedStory_Panel", typeof(RectTransform), typeof(Image));
-            failPanel.transform.SetParent(canvasGo.transform, false);
+            failPanel.transform.SetParent(canvas, false);
             Stretch(failPanel);
             failPanel.GetComponent<Image>().color = new Color(0.07f, 0.04f, 0.03f, 0.96f);
             failPanel.SetActive(false);
@@ -448,12 +499,7 @@ namespace FoodTruckHustle.EditorTools
             var failMenuBtn = CreateButton(storyColumn.transform, "FailMainMenuButton", "KEMBALI KE MENU", font, new Color(0.32f, 0.22f, 0.16f, 1f), new Vector2(130f, -252f), new Vector2(230f, 52f));
 
             failCtrl.Configure(failChapter, failHeadline, failStoryBody, failStats, failSkipHint, retryDayBtn, failMenuBtn);
-
-            uiManager.Configure(mainMenu, hud, pausePanel, recapPanel, recapCtrl, locPanel, failPanel, failCtrl);
-
-            var prefab = SavePrefab(canvasGo, PrefabDir + "PF_MainCanvasUI.prefab");
-            Object.DestroyImmediate(canvasGo);
-            return prefab;
+            return failCtrl;
         }
 
         // ---------------------------------------------------------------- scene
