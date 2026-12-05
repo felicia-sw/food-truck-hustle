@@ -11,6 +11,7 @@ namespace FoodTruckHustle
     public class PauseMenuUI : MonoBehaviour
     {
         [SerializeField] Button resumeButton;
+        [SerializeField] Button howToPlayButton;
         [SerializeField] Button restartDayButton;
         [SerializeField] Button mainMenuButton;
         [SerializeField] Button muteButton;
@@ -40,7 +41,9 @@ namespace FoodTruckHustle
 
         void Awake()
         {
+            EnsureHowToPlayButton();
             if (resumeButton != null) resumeButton.onClick.AddListener(OnResumeClicked);
+            if (howToPlayButton != null) howToPlayButton.onClick.AddListener(OnHowToPlayClicked);
             if (restartDayButton != null) restartDayButton.onClick.AddListener(OnRestartDayClicked);
             if (mainMenuButton != null) mainMenuButton.onClick.AddListener(OnMainMenuClicked);
             if (muteButton != null) muteButton.onClick.AddListener(OnMuteToggle);
@@ -49,9 +52,48 @@ namespace FoodTruckHustle
             if (confirmNoButton != null) confirmNoButton.onClick.AddListener(OnConfirmMainMenuNo);
         }
 
+        void EnsureHowToPlayButton()
+        {
+            if (howToPlayButton != null || restartDayButton == null) return;
+
+            var clone = Instantiate(restartDayButton.gameObject, restartDayButton.transform.parent);
+            clone.name = "HowToPlayButton";
+            howToPlayButton = clone.GetComponent<Button>();
+            howToPlayButton.onClick = new Button.ButtonClickedEvent();
+
+            var label = clone.GetComponentInChildren<Text>(true);
+            if (label != null)
+            {
+                label.text = "CARA MAIN / KONTROL";
+                label.color = new Color(0.23f, 0.14f, 0.08f, 1f);
+            }
+
+            var img = clone.GetComponent<Image>();
+            if (img != null) img.color = new Color(0.96f, 0.62f, 0.04f, 1f);
+
+            var board = transform.Find("PauseBoard") as RectTransform;
+            if (board != null && board.sizeDelta.y < 430f)
+                board.sizeDelta = new Vector2(board.sizeDelta.x, board.sizeDelta.y + 62f);
+
+            var resRt = resumeButton != null ? resumeButton.GetComponent<RectTransform>() : null;
+            var rstRt = restartDayButton.GetComponent<RectTransform>();
+            var menuRt = mainMenuButton != null ? mainMenuButton.GetComponent<RectTransform>() : null;
+            var helpRt = clone.GetComponent<RectTransform>();
+
+            if (resRt != null && rstRt != null && menuRt != null && helpRt != null)
+            {
+                float step = Mathf.Max(58f, rstRt.sizeDelta.y + 12f);
+                resRt.anchoredPosition = new Vector2(resRt.anchoredPosition.x, resRt.anchoredPosition.y + 24f);
+                helpRt.anchoredPosition = new Vector2(rstRt.anchoredPosition.x, resRt.anchoredPosition.y - step);
+                rstRt.anchoredPosition = new Vector2(rstRt.anchoredPosition.x, helpRt.anchoredPosition.y - step);
+                menuRt.anchoredPosition = new Vector2(menuRt.anchoredPosition.x, rstRt.anchoredPosition.y - step);
+            }
+        }
+
         void OnEnable()
         {
             if (confirmQuitPanel != null) confirmQuitPanel.SetActive(false);
+            HowToPlayModalUI.HideIfOpen();
             float vol = AudioManager.Instance != null ? AudioManager.Instance.MasterVolume : GameSettings.MasterVolume;
             if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(vol);
             RefreshMuteIcon(vol);
@@ -64,6 +106,12 @@ namespace FoodTruckHustle
 
             if (resumeButton != null && EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(resumeButton.gameObject);
+        }
+
+        public void OnHowToPlayClicked()
+        {
+            GameEvents.RaisePlaySfx("click");
+            HowToPlayModalUI.Show(transform.root);
         }
 
         public void OnResumeClicked()

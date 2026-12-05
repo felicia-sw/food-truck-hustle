@@ -43,6 +43,24 @@ namespace FoodTruckHustle
             GameEvents.RaiseTruckCleanlinessChanged(IsTruckExteriorClean);
         }
 
+        public void RestoreUpgrades(bool cleanExterior, bool speedBoots, bool extendedReach)
+        {
+            ResolvePlayerReferences();
+
+            IsTruckExteriorClean = cleanExterior;
+            HasSpeedBoots = speedBoots;
+            HasExtendedReach = extendedReach;
+
+            if (HasSpeedBoots && playerController != null)
+                playerController.SpeedMultiplier = speedBootsMultiplier;
+
+            if (HasExtendedReach && playerInteractor != null)
+                playerInteractor.InteractRange = extendedReachRange;
+
+            GameEvents.RaiseTruckCleanlinessChanged(IsTruckExteriorClean);
+            OnUpgradesChanged?.Invoke();
+        }
+
         public bool TryBuyCleanExterior()
         {
             if (IsTruckExteriorClean) return false;

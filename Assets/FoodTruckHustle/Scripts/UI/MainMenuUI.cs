@@ -10,6 +10,7 @@ namespace FoodTruckHustle
     public class MainMenuUI : MonoBehaviour
     {
         [SerializeField] Button playButton;
+        [SerializeField] Button howToPlayButton;
         [SerializeField] Button quitButton;
         [SerializeField] Button muteButton;
         [SerializeField] Text muteIconText;
@@ -28,10 +29,40 @@ namespace FoodTruckHustle
 
         void Awake()
         {
+            EnsureHowToPlayButton();
             if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
+            if (howToPlayButton != null) howToPlayButton.onClick.AddListener(OnHowToPlayClicked);
             if (quitButton != null) quitButton.onClick.AddListener(OnQuitClicked);
             if (muteButton != null) muteButton.onClick.AddListener(OnMuteToggle);
             if (volumeSlider != null) volumeSlider.onValueChanged.AddListener(OnVolumeChanged);
+        }
+
+        void EnsureHowToPlayButton()
+        {
+            if (howToPlayButton != null || quitButton == null) return;
+
+            var clone = Instantiate(quitButton.gameObject, quitButton.transform.parent);
+            clone.name = "HowToPlayButton";
+            howToPlayButton = clone.GetComponent<Button>();
+            howToPlayButton.onClick = new Button.ButtonClickedEvent();
+
+            var label = clone.GetComponentInChildren<Text>(true);
+            if (label != null) label.text = "CARA MAIN / KONTROL";
+
+            var img = clone.GetComponent<Image>();
+            if (img != null) img.color = new Color(0.96f, 0.62f, 0.04f, 1f);
+            if (label != null) label.color = new Color(0.23f, 0.14f, 0.08f, 1f);
+
+            var playRt = playButton != null ? playButton.GetComponent<RectTransform>() : null;
+            var quitRt = quitButton.GetComponent<RectTransform>();
+            var helpRt = clone.GetComponent<RectTransform>();
+
+            if (playRt != null && quitRt != null && helpRt != null)
+            {
+                float gap = Mathf.Max(64f, quitRt.sizeDelta.y + 14f);
+                helpRt.anchoredPosition = quitRt.anchoredPosition;
+                quitRt.anchoredPosition = new Vector2(quitRt.anchoredPosition.x, quitRt.anchoredPosition.y - gap);
+            }
         }
 
         void OnEnable()
@@ -43,10 +74,17 @@ namespace FoodTruckHustle
             var board = transform.Find("MenuBoard") as RectTransform;
             if (board != null) StartCoroutine(UIJuiceAnimator.SlideIn(board, new Vector2(0f, 140f), 0.36f));
             if (playButton != null) StartCoroutine(UIJuiceAnimator.PopScale(playButton.GetComponent<RectTransform>(), 0.75f, 0.28f, 0.14f));
+            if (howToPlayButton != null) StartCoroutine(UIJuiceAnimator.PopScale(howToPlayButton.GetComponent<RectTransform>(), 0.75f, 0.28f, 0.18f));
             if (quitButton != null) StartCoroutine(UIJuiceAnimator.PopScale(quitButton.GetComponent<RectTransform>(), 0.75f, 0.28f, 0.22f));
 
             if (playButton != null && EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(playButton.gameObject);
+        }
+
+        public void OnHowToPlayClicked()
+        {
+            GameEvents.RaisePlaySfx("click");
+            HowToPlayModalUI.Show(transform.root);
         }
 
         public void OnPlayClicked()

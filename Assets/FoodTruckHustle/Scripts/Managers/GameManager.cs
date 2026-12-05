@@ -39,14 +39,54 @@ namespace FoodTruckHustle
     {
         public static GameManager Instance { get; private set; }
 
+        struct PendingRunSnapshot
+        {
+            public bool hasSnapshot;
+            public int dayNumber;
+            public int balance;
+            public float hygieneScore;
+            public bool isTruckClean;
+            public bool hasSpeedBoots;
+            public bool hasExtendedReach;
+            public string lastDistrictId;
+        }
+
+        static PendingRunSnapshot runSnapshot;
+
         public static bool HasPendingDistrict { get; private set; }
         public static DistrictOption PendingDistrict { get; private set; }
         public static bool PendingIsNewGame { get; private set; }
         public static string ReturnGameplayScene { get; private set; } = "Test_FullGame";
+        public static int PendingDisplayDay => runSnapshot.hasSnapshot ? runSnapshot.dayNumber + 1 : 1;
+        public static int PendingDisplayBalance => runSnapshot.hasSnapshot ? runSnapshot.balance : 200;
+        public static string PendingLastDistrictId => runSnapshot.hasSnapshot ? runSnapshot.lastDistrictId : string.Empty;
 
         public static void OpenMapSelect(bool isNewGame, string returnScene = null)
         {
             PendingIsNewGame = isNewGame;
+
+            if (isNewGame)
+            {
+                runSnapshot = default;
+            }
+            else if (Instance != null)
+            {
+                var econ = EconomyManager.Instance;
+                var hyg = HygieneManager.Instance;
+                var upg = FindAnyObjectByType<UpgradeSystemController>();
+                runSnapshot = new PendingRunSnapshot
+                {
+                    hasSnapshot = true,
+                    dayNumber = Instance.CurrentDay,
+                    balance = econ != null ? econ.Balance : 200,
+                    hygieneScore = hyg != null ? hyg.HygieneScore : 100f,
+                    isTruckClean = upg != null ? upg.IsTruckExteriorClean : (hyg != null && hyg.IsTruckClean),
+                    hasSpeedBoots = upg != null && upg.HasSpeedBoots,
+                    hasExtendedReach = upg != null && upg.HasExtendedReach,
+                    lastDistrictId = Instance.ActiveDistrict.districtId
+                };
+            }
+
             ReturnGameplayScene = string.IsNullOrEmpty(returnScene)
                 ? SceneManager.GetActiveScene().name
                 : returnScene;
@@ -142,9 +182,20 @@ namespace FoodTruckHustle
 
                 if (isNewGame)
                 {
+                    runSnapshot = default;
                     CurrentDay = 1;
                     EconomyManager.Instance?.ResetWallet();
                     HygieneManager.Instance?.ResetFull();
+                }
+                else if (runSnapshot.hasSnapshot)
+                {
+                    var snap = runSnapshot;
+                    runSnapshot = default;
+                    CurrentDay = snap.dayNumber + 1;
+                    EconomyManager.Instance?.SetBalance(snap.balance);
+                    HygieneManager.Instance?.RestoreForNextDay(snap.hygieneScore, snap.isTruckClean);
+                    var upg = FindAnyObjectByType<UpgradeSystemController>();
+                    upg?.RestoreUpgrades(snap.isTruckClean, snap.hasSpeedBoots, snap.hasExtendedReach);
                 }
                 else
                 {
@@ -159,7 +210,8 @@ namespace FoodTruckHustle
                 if (chosen.rentCost > 0 && EconomyManager.Instance != null)
                     EconomyManager.Instance.TrySpendMoney(chosen.rentCost);
 
-                KitchenFeedback.Say($"Hari {CurrentDay} di {chosen.displayName} • Populer: {chosen.popularMenuLabel}");
+                string rentToast = chosen.rentCost > 0 ? $" (Sewa -${chosen.rentCost})" : " (Sewa Gratis)";
+                KitchenFeedback.Say($"Hari {CurrentDay} di {chosen.displayName}{rentToast} • Populer: {chosen.popularMenuLabel}");
                 return;
             }
 
@@ -360,7 +412,8 @@ namespace FoodTruckHustle
             if (district.rentCost > 0 && EconomyManager.Instance != null)
                 EconomyManager.Instance.TrySpendMoney(district.rentCost);
 
-            KitchenFeedback.Say($"Hari {CurrentDay} di {district.displayName} • Populer: {district.popularMenuLabel}");
+            string rentToast = district.rentCost > 0 ? $" (Sewa -${district.rentCost})" : " (Sewa Gratis)";
+            KitchenFeedback.Say($"Hari {CurrentDay} di {district.displayName}{rentToast} • Populer: {district.popularMenuLabel}");
         }
 
         public void RestartDay()
@@ -431,6 +484,12 @@ namespace FoodTruckHustle
 
         public void TogglePause()
         {
+            if (HowToPlayModalUI.IsOpen)
+            {
+                HowToPlayModalUI.HideIfOpen();
+                return;
+            }
+
             if (CurrentState == GameState.Prep || CurrentState == GameState.Open)
             {
                 stateBeforePause = CurrentState;
