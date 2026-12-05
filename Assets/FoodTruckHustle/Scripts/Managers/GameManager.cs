@@ -351,23 +351,75 @@ namespace FoodTruckHustle
 
         public void SelectDistrictAndStartNextDay(DistrictOption district)
         {
-            if (district.rentCost > 0 && EconomyManager.Instance != null)
-                EconomyManager.Instance.TrySpendMoney(district.rentCost);
-
             ActiveDistrict = district;
             OrderManager.Instance?.SetActiveDistrict(district);
             CurrentDay++;
             HygieneManager.Instance?.ResetForNewDay();
             StartPrepPhase();
+
+            if (district.rentCost > 0 && EconomyManager.Instance != null)
+                EconomyManager.Instance.TrySpendMoney(district.rentCost);
+
             KitchenFeedback.Say($"Hari {CurrentDay} di {district.displayName} • Populer: {district.popularMenuLabel}");
         }
 
         public void RestartDay()
         {
             Time.timeScale = 1f;
+
+            var econ = EconomyManager.Instance;
+            if (econ != null)
+            {
+                int restored = Mathf.Max(econ.Balance + econ.DailyExpenses, 30);
+                econ.SetBalance(restored);
+            }
+
+            ClearKitchenForRetry();
+
             if (CurrentState == GameState.DayFailed)
                 HygieneManager.Instance?.ResetFull();
+
             StartPrepPhase();
+        }
+
+        void ClearKitchenForRetry()
+        {
+            HandHygiene.Wash();
+
+            var hand = FindAnyObjectByType<PlayerHand>();
+            if (hand != null && hand.HasItem)
+            {
+                var heldObj = hand.HeldObject;
+                hand.ClearItem();
+                if (heldObj != null) Destroy(heldObj);
+            }
+
+            var assembly = FindAnyObjectByType<AssemblyStation>();
+            if (assembly != null && assembly.Packed != null)
+                assembly.TakePackedMeal();
+
+            var holders = FindObjectsByType<ItemHolder>();
+            foreach (var holder in holders)
+            {
+                while (holder.Items.Count > 0)
+                {
+                    var item = holder.TakeLast();
+                    if (item != null) Destroy(item.gameObject);
+                }
+            }
+
+            var looseFoods = FindObjectsByType<FoodItem>();
+            foreach (var food in looseFoods)
+            {
+                if (food != null) Destroy(food.gameObject);
+            }
+
+            var boxes = FindObjectsByType<SupplyBoxInteractable>();
+            foreach (var box in boxes)
+            {
+                if (box != null && box.IsUnpacked)
+                    Destroy(box.gameObject);
+            }
         }
 
         public void ReturnToMainMenu()

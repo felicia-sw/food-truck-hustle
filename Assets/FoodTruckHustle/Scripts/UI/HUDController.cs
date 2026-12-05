@@ -128,6 +128,12 @@ namespace FoodTruckHustle
             GameEvents.OnInteractPromptChanged += HandleInteractPromptChanged;
             GameEvents.OnOrderCreated += HandleOrderCreatedVisualCue;
             KitchenFeedback.Message += HandleKitchenFeedback;
+
+            if (EconomyManager.Instance != null)
+            {
+                lastMoney = EconomyManager.Instance.Balance;
+                if (moneyText != null) moneyText.text = $"${lastMoney}";
+            }
         }
 
         void OnDisable()
@@ -159,6 +165,24 @@ namespace FoodTruckHustle
             if (GameManager.Instance != null) HandleGameStateChanged(GameManager.Instance.CurrentState);
             HandleTimeOfDayChanged(0f, "11:00");
             HandleInteractPromptChanged(string.Empty, 0f);
+            PositionOrderCardClearOfWindow();
+        }
+
+        void PositionOrderCardClearOfWindow()
+        {
+            if (orderCardContainer == null) return;
+            var rt = orderCardContainer.GetComponent<RectTransform>();
+            if (rt == null) return;
+
+            // Default prefab places the order card at top-center (0.5, 1.0), which overlaps the customer's head
+            // through the serving window. Dock it cleanly at top-left under the Cash/Clock pills instead.
+            if (Mathf.Approximately(rt.anchorMin.x, 0.5f) && Mathf.Approximately(rt.anchorMax.x, 0.5f))
+            {
+                rt.anchorMin = new Vector2(0f, 1f);
+                rt.anchorMax = new Vector2(0f, 1f);
+                rt.pivot = new Vector2(0f, 1f);
+                rt.anchoredPosition = new Vector2(0f, -104f);
+            }
         }
 
         void Update()

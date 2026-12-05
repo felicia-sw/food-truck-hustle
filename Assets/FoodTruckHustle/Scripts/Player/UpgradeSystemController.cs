@@ -46,7 +46,7 @@ namespace FoodTruckHustle
         public bool TryBuyCleanExterior()
         {
             if (IsTruckExteriorClean) return false;
-            if (!TrySpend(cleanExteriorPrice)) return false;
+            if (!TrySpend(cleanExteriorPrice, countAsDailyExpense: false)) return false;
 
             IsTruckExteriorClean = true;
             GameEvents.RaiseTruckCleanlinessChanged(true);
@@ -60,7 +60,7 @@ namespace FoodTruckHustle
         public bool TryBuySpeedBoots()
         {
             if (HasSpeedBoots) return false;
-            if (!TrySpend(speedBootsPrice)) return false;
+            if (!TrySpend(speedBootsPrice, countAsDailyExpense: false)) return false;
 
             HasSpeedBoots = true;
             ResolvePlayerReferences();
@@ -76,7 +76,7 @@ namespace FoodTruckHustle
         public bool TryBuyExtendedReach()
         {
             if (HasExtendedReach) return false;
-            if (!TrySpend(extendedReachPrice)) return false;
+            if (!TrySpend(extendedReachPrice, countAsDailyExpense: false)) return false;
 
             HasExtendedReach = true;
             ResolvePlayerReferences();
@@ -91,7 +91,7 @@ namespace FoodTruckHustle
 
         public bool TryBuyDeepSanitizer()
         {
-            if (!TrySpend(deepSanitizerPrice)) return false;
+            if (!TrySpend(deepSanitizerPrice, countAsDailyExpense: true)) return false;
 
             HandHygiene.Wash();
             GameEvents.RaiseHygieneDelta(deepSanitizerHygieneBonus, "Sanitizer Menyeluruh");
@@ -101,7 +101,7 @@ namespace FoodTruckHustle
             return true;
         }
 
-        bool TrySpend(int cost)
+        bool TrySpend(int cost, bool countAsDailyExpense = true)
         {
             var eco = PlayerEconomyBridge.Instance;
             if (eco == null)
@@ -111,7 +111,7 @@ namespace FoodTruckHustle
                     eco = gameObject.AddComponent<PlayerEconomyBridge>();
             }
 
-            if (!eco.TrySpendMoney(cost))
+            if (!eco.TrySpendMoney(cost, countAsDailyExpense))
             {
                 GameEvents.RaisePlaySfx("error");
                 KitchenFeedback.Say($"Uang tidak cukup! Butuh ${cost}.");

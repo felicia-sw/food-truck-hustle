@@ -18,6 +18,7 @@ namespace FoodTruckHustle
         int currentBalance;
         Component externalEconomy;
         MethodInfo trySpendMethod;
+        MethodInfo trySpendWithFlagMethod;
         MethodInfo addMoneyMethod;
         PropertyInfo balanceProp;
         FieldInfo balanceField;
@@ -69,15 +70,19 @@ namespace FoodTruckHustle
             currentBalance = total;
         }
 
-        public bool TrySpendMoney(int amount)
+        public bool TrySpendMoney(int amount) => TrySpendMoney(amount, true);
+
+        public bool TrySpendMoney(int amount, bool countAsDailyExpense)
         {
             if (amount <= 0) return true;
 
             if (externalEconomy == null) BindExternalEconomy();
-            if (externalEconomy != null && trySpendMethod != null)
+            if (externalEconomy != null)
             {
-                bool ok = (bool)trySpendMethod.Invoke(externalEconomy, new object[] { amount });
-                return ok;
+                if (trySpendWithFlagMethod != null)
+                    return (bool)trySpendWithFlagMethod.Invoke(externalEconomy, new object[] { amount, countAsDailyExpense });
+                if (trySpendMethod != null)
+                    return (bool)trySpendMethod.Invoke(externalEconomy, new object[] { amount });
             }
 
             if (currentBalance < amount) return false;
@@ -116,6 +121,8 @@ namespace FoodTruckHustle
 
                 externalEconomy = mb;
                 trySpendMethod = spend;
+                var spendWithFlag = t.GetMethod("TrySpendMoney", BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(int), typeof(bool) }, null);
+                trySpendWithFlagMethod = (spendWithFlag != null && spendWithFlag.ReturnType == typeof(bool)) ? spendWithFlag : null;
                 addMoneyMethod = t.GetMethod("AddMoney", BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(int) }, null);
                 balanceProp = t.GetProperty("Money") ?? t.GetProperty("Balance") ?? t.GetProperty("CurrentMoney");
                 balanceField = t.GetField("money") ?? t.GetField("balance") ?? t.GetField("currentMoney");

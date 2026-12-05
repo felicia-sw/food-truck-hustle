@@ -42,7 +42,9 @@ namespace FoodTruckHustle
 
         public bool CanAfford(int amount) => amount <= 0 || Balance >= amount;
 
-        public bool TrySpendMoney(int amount)
+        public bool TrySpendMoney(int amount) => TrySpendMoney(amount, true);
+
+        public bool TrySpendMoney(int amount, bool countAsDailyExpense)
         {
             if (amount <= 0) return true;
             if (Balance < amount)
@@ -52,10 +54,17 @@ namespace FoodTruckHustle
             }
 
             Balance -= amount;
-            DailyExpenses += amount;
+            if (countAsDailyExpense)
+                DailyExpenses += amount;
             GameEvents.RaiseMoneyChanged(Balance);
             GameEvents.RaisePlaySfx("cash");
             return true;
+        }
+
+        public void SetBalance(int newBalance)
+        {
+            Balance = Mathf.Max(0, newBalance);
+            GameEvents.RaiseMoneyChanged(Balance);
         }
 
         public void AddMoney(int amount)
