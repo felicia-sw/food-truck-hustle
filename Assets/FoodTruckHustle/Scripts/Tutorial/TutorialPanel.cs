@@ -25,6 +25,7 @@ namespace FoodTruckHustle
         const float SlideSeconds = 0.25f;
 
         RectTransform toast;
+        CanvasGroup group;
         Text slotNumber, title, body;
         RectTransform xpFill;
 
@@ -51,7 +52,10 @@ namespace FoodTruckHustle
         {
             toast = Rect("Toast", transform, new Vector2(1f, 1f), new Vector2(1f, 1f));
             toast.sizeDelta = new Vector2(Width, Height);
-            toast.anchoredPosition = new Vector2(-24f, -170f);   // under the hygiene card and truck badge
+            toast.anchoredPosition = new Vector2(-24f, -250f);   // below the hygiene card and the truck badge under it
+            group = toast.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;   // never eat clicks meant for the phone or the HUD under it
+            group.interactable = false;
 
             // Tooltip body: two overlapping rectangles leave the 1-pixel corner notches Minecraft tooltips have.
             Fill(toast, "BgWide", TooltipBg, new Vector4(0, Px, 0, Px));
@@ -101,6 +105,9 @@ namespace FoodTruckHustle
         }
 
         public void Hide() => gameObject.SetActive(false);
+
+        /// <summary>Hides the toast while another screen (the phone) is in front, without losing the step.</summary>
+        public void SetCovered(bool covered) => group.alpha = covered ? 0f : 1f;
 
         // Toasts come in from the right edge with a plain ease-out, no bounce.
         IEnumerator SlideIn()

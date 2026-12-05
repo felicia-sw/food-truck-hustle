@@ -118,6 +118,7 @@ namespace FoodTruckHustle
             HandleKeys();
             if (!running || !IsGameplayState()) return;
             stepElapsed += Time.unscaledDeltaTime;
+            panel.SetCovered(phone != null && phone.IsOpen);
 
             if (Time.unscaledTime >= nextRefresh)
             {
