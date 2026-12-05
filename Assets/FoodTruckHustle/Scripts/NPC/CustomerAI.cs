@@ -144,15 +144,19 @@ namespace FoodTruckHustle
 
         bool HasArrived()
         {
+            Vector3 diff = targetPosition - transform.position;
+            diff.y = 0f;
+            float threshold = stoppingDistance + 0.08f;
+
             if (!useFallbackMove && agent != null && agent.isOnNavMesh)
             {
                 if (agent.pathPending) return false;
-                return agent.remainingDistance <= stoppingDistance + 0.08f;
+                // Guard against invalid/zero remainingDistance causing instant arrival far from destination
+                if (diff.sqrMagnitude > (threshold + 0.4f) * (threshold + 0.4f)) return false;
+                return agent.remainingDistance <= threshold;
             }
 
-            Vector3 diff = targetPosition - transform.position;
-            diff.y = 0f;
-            return diff.sqrMagnitude <= (stoppingDistance + 0.08f) * (stoppingDistance + 0.08f);
+            return diff.sqrMagnitude <= threshold * threshold;
         }
 
         void OnArrivedAtSlot()
@@ -223,9 +227,6 @@ namespace FoodTruckHustle
             StopMoving();
             State = happy ? CustomerState.LeavingHappy : CustomerState.LeavingAngry;
 
-            // Free the queue slot immediately so Customer 2 advances right away
-            queue?.LeaveQueue(this);
-
             float reactDuration = 0.8f;
             if (anim != null)
                 reactDuration = happy ? anim.Happy() : anim.Angry();
@@ -237,6 +238,9 @@ namespace FoodTruckHustle
                 : transform.position + Vector3.right * 8f;
             StartMovingTo(exitPos);
             walkingToExit = true;
+
+            // Free the queue slot once this customer starts stepping away so Customer 2 does not overlap them
+            queue?.LeaveQueue(this);
         }
 
         bool IsLeaving() =>

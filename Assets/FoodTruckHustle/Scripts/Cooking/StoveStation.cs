@@ -41,5 +41,13 @@ namespace FoodTruckHustle
             if (glow.enabled)
                 glow.intensity = glowBase * (1f - glowFlicker + glowFlicker * Mathf.PerlinNoise(Time.time * 8f, 0f));
         }
+
+        /// <summary>Turns off the burner and clears burnt smoke between days or retries.</summary>
+        public void ResetStation()
+        {
+            if (knob != null && knob.IsOpen) knob.Close();
+            if (glow != null) glow.enabled = false;
+            StopSmokeIfClean();
+        }
     }
 }
