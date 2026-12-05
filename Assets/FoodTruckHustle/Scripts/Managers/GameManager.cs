@@ -433,6 +433,13 @@ namespace FoodTruckHustle
         {
             if (CurrentState == GameState.Prep || CurrentState == GameState.Open)
             {
+                var supplier = SupplierUIController.Instance ?? FindAnyObjectByType<SupplierUIController>();
+                if (supplier != null && supplier.IsOpen)
+                {
+                    supplier.SetOpen(false);
+                    return;
+                }
+
                 stateBeforePause = CurrentState;
                 SetState(GameState.Paused);
             }

@@ -59,10 +59,13 @@ namespace FoodTruckHustle
         bool isOpen;
         int deliveredCount;
 
+        public static SupplierUIController Instance { get; private set; }
+
         public bool IsOpen => isOpen;
 
         void Awake()
         {
+            Instance = this;
             if (inputActions != null)
             {
                 var playerMap = inputActions.FindActionMap("Player", true);
@@ -91,6 +94,11 @@ namespace FoodTruckHustle
                 upgradeSystem.OnUpgradesChanged -= RefreshUpgradeButtons;
         }
 
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
         void Start()
         {
             if (playerController == null) playerController = FindAnyObjectByType<PlayerFPSController>();
@@ -113,7 +121,7 @@ namespace FoodTruckHustle
             {
                 SetOpen(!isOpen);
             }
-            else if (isOpen && pauseAction != null && pauseAction.WasPressedThisFrame())
+            else if (isOpen && GameManager.Instance == null && pauseAction != null && pauseAction.WasPressedThisFrame())
             {
                 SetOpen(false);
             }
