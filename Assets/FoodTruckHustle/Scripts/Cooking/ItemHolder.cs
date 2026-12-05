@@ -82,13 +82,17 @@ namespace FoodTruckHustle
             if (items.Remove(item)) Changed?.Invoke();
         }
 
+        protected Transform Anchor => anchor != null ? anchor : transform;
+        protected int Columns => Mathf.Max(1, columns);
+        protected float Spacing => spacing;
+
         protected virtual void OnPlaced(FoodItem item) { }
         protected virtual void OnRemoved(FoodItem item) { }
 
-        void Layout()
+        protected virtual void Layout()
         {
-            var root = anchor != null ? anchor : transform;
-            int cols = Mathf.Max(1, columns);
+            var root = Anchor;
+            int cols = Columns;
             for (int i = 0; i < items.Count; i++)
             {
                 var t = items[i].transform;

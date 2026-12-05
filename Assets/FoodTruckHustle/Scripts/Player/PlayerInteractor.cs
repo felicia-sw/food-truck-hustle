@@ -202,18 +202,53 @@ namespace FoodTruckHustle
             if (interactable is AssemblyStation assembly && assembly.Packed != null && playerHand != null && !playerHand.HasItem)
             {
                 ResetHold();
-                EmitPrompt($"[E] Ambil {assembly.Packed.displayName}", 0f);
+                string sauceTag = assembly.PackedSauce != SauceType.None ? $" + {SauceUtility.GetDisplayName(assembly.PackedSauce)}" : "";
+                EmitPrompt($"[E] Ambil {assembly.Packed.displayName}{sauceTag}", 0f);
                 if (primaryDown)
                 {
-                    var meal = assembly.TakePackedMeal();
+                    var meal = assembly.TakePackedMeal(out SauceType mealSauce);
                     if (meal != null)
                     {
-                        var packedGo = SpawnCarriedMeal(meal);
+                        var packedGo = SpawnCarriedMeal(meal, mealSauce);
                         playerHand.TryGiveItem(packedGo);
                         GameEvents.RaisePlaySfx("pickup");
                     }
                 }
                 return;
+            }
+
+            // 3b. Open FridgeStorage with items inside -> [E] directly grabs the chicken piece, [RMB/R] closes the door!
+            if (interactable is FridgeStorage openFridge && openFridge.IsOpen && openFridge.Items.Count > 0 && playerHand != null && !playerHand.HasItem)
+            {
+                ResetHold();
+                var topFood = openFridge.PeekLast();
+                string itemLabel = topFood != null ? topFood.DisplayName : "Item";
+                EmitPrompt($"[E] Ambil {itemLabel} ({openFridge.Items.Count} di kulkas)  |  [Klik Kanan / R] Tutup kulkas", 0f);
+                if (primaryDown)
+                {
+                    var taken = openFridge.TakeLast();
+                    if (taken != null)
+                    {
+                        playerHand.TryGiveFood(taken);
+                        GameEvents.RaisePlaySfx("pickup");
+                    }
+                }
+                else if (secondaryDown)
+                {
+                    openFridge.Interact(gameObject);
+                }
+                return;
+            }
+
+            // 3c. AssemblyStation with cooked items -> allow [Q] to add/cycle Korean Fried Chicken sauce before sealing!
+            if (interactable is AssemblyStation openAssembly && openAssembly.Packed == null && openAssembly.Items.Count > 0)
+            {
+                bool sauceKeyDown = Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame;
+                if (sauceKeyDown)
+                {
+                    openAssembly.CycleSauce();
+                    return;
+                }
             }
 
             // 4. Standard IInteractable (plus optional RMB/R take-from-holder shortcut on stations that are also ItemHolders).
@@ -234,7 +269,9 @@ namespace FoodTruckHustle
 
                 if (interactable.CanInteract(gameObject))
                 {
-                    string extra = canTakeFromHolder ? "  |  [Klik Kanan] Ambil item" : string.Empty;
+                    string extra = interactable is AssemblyStation
+                        ? "  |  [Q] Tambah/Ganti Saus" + (canTakeFromHolder ? "  |  [Klik Kanan] Ambil" : "")
+                        : (canTakeFromHolder ? "  |  [Klik Kanan] Ambil item" : string.Empty);
                     HandleStandardInteractable(interactable, primaryDown, primaryHeld, extra);
                     return;
                 }
@@ -339,7 +376,7 @@ namespace FoodTruckHustle
                 target.Interact(gameObject);
         }
 
-        static ItemInstance SpawnCarriedMeal(MenuRecipe recipe)
+        static ItemInstance SpawnCarriedMeal(MenuRecipe recipe, SauceType sauce = SauceType.None)
         {
             GameObject visual = null;
             if (recipe.packagedItem != null && recipe.packagedItem.prefab != null)
@@ -358,6 +395,7 @@ namespace FoodTruckHustle
             if (inst == null) inst = visual.AddComponent<ItemInstance>();
             inst.data = recipe.packagedItem;
             inst.foodState = FoodState.Cooked;
+            inst.sauce = sauce;
             inst.menuRecipeId = recipe.packagedItem != null ? recipe.packagedItem.itemId : recipe.name;
             inst.isPackaged = true;
             return inst;

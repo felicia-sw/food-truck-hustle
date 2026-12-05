@@ -143,7 +143,8 @@ namespace FoodTruckHustle
 
         public void OnConfirmMainMenuYes()
         {
-            GameEvents.RaisePlaySfx("click");
+            SaveSystem.SaveCurrentProgress();
+            GameEvents.RaisePlaySfx("save");
             GameManager.Instance?.ReturnToMainMenu();
         }
 

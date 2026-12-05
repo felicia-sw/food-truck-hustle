@@ -22,11 +22,17 @@ namespace FoodTruckHustle
         }
 
         [SerializeField] AudioSource sfxSource;
+        [SerializeField] AudioSource bgmSource;
+        [SerializeField] AudioClip bgmClip;
         [SerializeField, Range(0f, 1f)] float masterVolume = 0.8f;
+        [SerializeField, Range(0f, 1f)] float bgmVolume = 0.28f;
+        [SerializeField] bool playBgmOnStart = true;
         [SerializeField] SfxEntry[] clips;
 
         readonly Dictionary<string, SfxEntry> clipMap = new Dictionary<string, SfxEntry>(StringComparer.OrdinalIgnoreCase);
         readonly Dictionary<string, AudioClip> proceduralCache = new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
+        static AudioClip cachedProceduralBgm;
+        float bgmDuckMultiplier = 1f;
 
         public float MasterVolume
         {
@@ -35,6 +41,7 @@ namespace FoodTruckHustle
             {
                 masterVolume = Mathf.Clamp01(value);
                 AudioListener.volume = masterVolume;
+                UpdateBgmVolume();
             }
         }
 
@@ -55,8 +62,26 @@ namespace FoodTruckHustle
                 sfxSource.spatialBlend = 0f;
             }
 
+            if (bgmSource == null)
+            {
+                var bgmGo = new GameObject("BGM_AudioSource");
+                bgmGo.transform.SetParent(transform, false);
+                bgmSource = bgmGo.AddComponent<AudioSource>();
+                bgmSource.playOnAwake = false;
+                bgmSource.loop = true;
+                bgmSource.spatialBlend = 0f;
+            }
+
             RebuildClipMap();
+            masterVolume = GameSettings.MasterVolume;
             AudioListener.volume = masterVolume;
+            UpdateBgmVolume();
+        }
+
+        void Start()
+        {
+            if (playBgmOnStart)
+                StartBgm();
         }
 
         void OnEnable()
@@ -65,6 +90,7 @@ namespace FoodTruckHustle
             GameEvents.OnOrderCreated += HandleOrderCreated;
             GameEvents.OnOrderCompleted += HandleOrderCompleted;
             GameEvents.OnOrderFailed += HandleOrderFailed;
+            GameEvents.OnGameStateChanged += HandleGameStateChanged;
         }
 
         void OnDisable()
@@ -73,6 +99,34 @@ namespace FoodTruckHustle
             GameEvents.OnOrderCreated -= HandleOrderCreated;
             GameEvents.OnOrderCompleted -= HandleOrderCompleted;
             GameEvents.OnOrderFailed -= HandleOrderFailed;
+            GameEvents.OnGameStateChanged -= HandleGameStateChanged;
+        }
+
+        void HandleGameStateChanged(GameState state)
+        {
+            bgmDuckMultiplier = (state == GameState.Paused || state == GameState.DayFailed) ? 0.45f : 1f;
+            UpdateBgmVolume();
+        }
+
+        public void StartBgm()
+        {
+            if (bgmSource == null) return;
+            AudioClip clipToPlay = bgmClip != null ? bgmClip : GetOrCreateProceduralBgm();
+            if (clipToPlay == null) return;
+
+            if (bgmSource.clip != clipToPlay)
+                bgmSource.clip = clipToPlay;
+
+            bgmSource.loop = true;
+            UpdateBgmVolume();
+            if (!bgmSource.isPlaying)
+                bgmSource.Play();
+        }
+
+        void UpdateBgmVolume()
+        {
+            if (bgmSource != null)
+                bgmSource.volume = bgmVolume * bgmDuckMultiplier;
         }
 
         void OnDestroy()
@@ -128,11 +182,87 @@ namespace FoodTruckHustle
                 "trash"   => BuildTone(140f, 0.12f, decay: 10f),
                 "open"    => BuildTwoTone(440f, 660f, 0.20f),
                 "day_end" => BuildTwoTone(660f, 440f, 0.30f),
+                "fail"    => BuildTwoTone(280f, 165f, 0.38f),
+                "sauce"   => BuildTwoTone(480f, 720f, 0.14f),
+                "pickup"  => BuildTone(560f, 0.06f, decay: 16f),
+                "place"   => BuildTone(380f, 0.07f, decay: 16f),
+                "save"    => BuildTwoTone(523.25f, 783.99f, 0.18f),
                 _         => BuildTone(520f, 0.08f, decay: 12f),
             };
 
             proceduralCache[key] = clip;
             return clip;
+        }
+
+        static AudioClip GetOrCreateProceduralBgm()
+        {
+            if (cachedProceduralBgm != null) return cachedProceduralBgm;
+
+            // Cozy 16-beat (8-second) cafe/food-truck loop at 120 BPM (Cmaj7 -> Am7 -> Fmaj7 -> G7)
+            const int sampleRate = 22050;
+            const float beatDur = 0.5f;
+            const int totalBeats = 16;
+            float totalDur = beatDur * totalBeats;
+            int totalSamples = Mathf.RoundToInt(sampleRate * totalDur);
+            float[] data = new float[totalSamples];
+
+            float[] bassRoots = { 130.81f, 110.00f, 87.31f, 98.00f }; // C3, A2, F2, G2
+            float[][] chordNotes =
+            {
+                new[] { 261.63f, 329.63f, 392.00f, 493.88f }, // Cmaj7
+                new[] { 220.00f, 261.63f, 329.63f, 392.00f }, // Am7
+                new[] { 174.61f, 220.00f, 261.63f, 329.63f }, // Fmaj7
+                new[] { 196.00f, 246.94f, 293.66f, 349.23f }, // G7
+            };
+            float[] melody =
+            {
+                523.25f, 659.25f, 587.33f, 523.25f,
+                440.00f, 523.25f, 659.25f, 587.33f,
+                523.25f, 440.00f, 523.25f, 659.25f,
+                587.33f, 493.88f, 392.00f, 493.88f
+            };
+
+            for (int i = 0; i < totalSamples; i++)
+            {
+                float t = (float)i / sampleRate;
+                int beatIdx = Mathf.Clamp(Mathf.FloorToInt(t / beatDur), 0, totalBeats - 1);
+                int barIdx = beatIdx / 4;
+                float beatT = t - beatIdx * beatDur;
+                float barT = t - barIdx * (beatDur * 4f);
+
+                // Warm bass pulse on beats 0 & 2 of each bar
+                float bassEnv = Mathf.Exp(-3.2f * (barT % (beatDur * 2f)));
+                float bass = Mathf.Sin(2f * Mathf.PI * bassRoots[barIdx] * t) * bassEnv * 0.22f;
+
+                // Soft electric-piano chord pad
+                float padEnv = Mathf.Sin(Mathf.Clamp01(barT / (beatDur * 4f)) * Mathf.PI) * 0.85f + 0.15f;
+                float pad = 0f;
+                var notes = chordNotes[barIdx];
+                for (int n = 0; n < notes.Length; n++)
+                    pad += Mathf.Sin(2f * Mathf.PI * notes[n] * t);
+                pad = (pad / notes.Length) * padEnv * 0.16f;
+
+                // Gentle marimba/kalimba melody pluck with smooth attack
+                float attack = Mathf.Clamp01(beatT / 0.015f);
+                float melEnv = attack * Mathf.Exp(-5.5f * beatT);
+                float mel = (Mathf.Sin(2f * Mathf.PI * melody[beatIdx] * t) +
+                             0.25f * Mathf.Sin(4f * Mathf.PI * melody[beatIdx] * t)) * melEnv * 0.18f;
+
+                data[i] = Mathf.Clamp(bass + pad + mel, -0.75f, 0.75f);
+            }
+
+            // Crossfade seam edges (20ms) so the loop is completely click-free
+            int fadeSamples = Mathf.Min(441, totalSamples / 10);
+            for (int i = 0; i < fadeSamples; i++)
+            {
+                float k = (float)i / fadeSamples;
+                data[i] *= k;
+                data[totalSamples - 1 - i] *= k;
+            }
+
+            cachedProceduralBgm = AudioClip.Create("BGM_FoodTruckCozy", totalSamples, 1, sampleRate, false);
+            cachedProceduralBgm.SetData(data, 0);
+            return cachedProceduralBgm;
         }
 
         static AudioClip BuildTone(float freq, float duration, float decay)

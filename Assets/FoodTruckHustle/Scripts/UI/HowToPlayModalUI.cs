@@ -113,6 +113,7 @@ namespace FoodTruckHustle
                 "<b>[Mouse]</b>  —  Arahkan pandangan\n\n" +
                 "<b>[E] / [Klik Kiri]</b>  —  Ambil, taruh, dan interaksi\n" +
                 "<i>(Tahan untuk memotong ayam / cuci tangan)</i>\n\n" +
+                "<b>[Q]</b>  —  Tambah / ganti saus di Meja Kemas (+bonus)\n\n" +
                 "<b>[Tab] / [P]</b>  —  Buka HP (Beli stok & Upgrade)\n\n" +
                 "<b>[ESC]</b>  —  Jeda permainan / Tutup menu";
 
