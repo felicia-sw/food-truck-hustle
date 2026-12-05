@@ -75,8 +75,6 @@ namespace FoodTruckHustle
         void HandleTruckCleanlinessChanged(bool isClean)
         {
             IsTruckClean = isClean;
-            if (isClean)
-                ApplyDelta(15f, "Eksterior truk dibersihkan");
         }
 
         public void ApplyDelta(float delta, string reason = "")
