@@ -245,7 +245,10 @@ namespace FoodTruckHustle
             }
         }
 
-        /// <summary>Big centre card once per morning: which day, which city, and what to do first.</summary>
+        /// <summary>
+        /// Short strip under the top bar once per morning: which day, which city, and its popular menu. It stays off the
+        /// crosshair and leaves step-by-step instructions to the tutorial, so the player never gets two at once.
+        /// </summary>
         void ShowDayBanner()
         {
             var gm = GameManager.Instance;
@@ -257,26 +260,25 @@ namespace FoodTruckHustle
                 dayBanner = Instantiate(feedbackContainer, feedbackContainer.transform.parent);
                 dayBanner.name = "DayBanner";
                 var rt = dayBanner.GetComponent<RectTransform>();
-                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.anchoredPosition = new Vector2(0f, 190f);
-                rt.sizeDelta = new Vector2(980f, 250f);
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
+                rt.anchoredPosition = new Vector2(0f, -112f);   // just under the money / clock / hygiene tiles
+                rt.sizeDelta = new Vector2(760f, 120f);
             }
 
             var label = dayBanner.GetComponentInChildren<Text>(true);
             label.resizeTextForBestFit = false;
             label.supportRichText = true;
-            label.fontSize = 30;
-            label.lineSpacing = 1.15f;
-            label.text = $"<size=58><b>HARI KE-{gm.CurrentDay} • {gm.ActiveDistrict.displayName.ToUpperInvariant()}</b></size>\n" +
-                         $"Menu populer: {gm.ActiveDistrict.popularMenuLabel}\n" +
-                         "1. [Tab] beli stok   2. Siapkan ayam   3. Buka jendela saji";
+            label.fontSize = 26;
+            label.lineSpacing = 1.1f;
+            label.text = $"<size=44><b>HARI KE-{gm.CurrentDay} • {gm.ActiveDistrict.displayName.ToUpperInvariant()}</b></size>\n" +
+                         $"Menu populer: {gm.ActiveDistrict.popularMenuLabel}";
             dayBanner.SetActive(true);
             StartCoroutine(HideDayBanner());
         }
 
         IEnumerator HideDayBanner()
         {
-            yield return new WaitForSeconds(6f);
+            yield return new WaitForSeconds(4f);
             dayBanner.SetActive(false);
         }
 
