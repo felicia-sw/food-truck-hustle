@@ -130,7 +130,7 @@ namespace FoodTruckHustle
             return ValidateAndComplete(targetCustomer, servedId, item.foodState, out feedback, item.sauce);
         }
 
-        public ServeResult TryServePackagedItem(CustomerAI targetCustomer, ItemData packagedItem, FoodState state, out string feedback)
+        public ServeResult TryServePackagedItem(CustomerAI targetCustomer, ItemData packagedItem, FoodState state, out string feedback, SauceType sauce = SauceType.None)
         {
             if (packagedItem == null)
             {
@@ -141,7 +141,7 @@ namespace FoodTruckHustle
             if (state == FoodState.Burnt || state == FoodState.Spoiled)
                 return HandleBadFood(targetCustomer, state == FoodState.Burnt ? "Makanan gosong!" : "Makanan basi!", out feedback);
 
-            return ValidateAndComplete(targetCustomer, packagedItem.itemId, state, out feedback, SauceType.None);
+            return ValidateAndComplete(targetCustomer, packagedItem.itemId, state, out feedback, sauce);
         }
 
         ServeResult ValidateAndComplete(CustomerAI targetCustomer, string servedItemId, FoodState state, out string feedback, SauceType sauce = SauceType.None)

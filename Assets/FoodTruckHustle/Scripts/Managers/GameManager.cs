@@ -330,7 +330,7 @@ namespace FoodTruckHustle
             }
             else
             {
-                SaveSystem.SaveCurrentProgress();
+                SaveSystem.SaveCurrentProgress(dayOverride: CurrentDay + 1);
                 GameEvents.RaisePlaySfx("day_end");
                 SetState(GameState.DayEnd);
             }
