@@ -714,7 +714,10 @@ namespace FoodTruckHustle.EditorTools
 
         static GameObject CreateBarTrack(Transform parent, string name, Color tint)
         {
-            return CreateSpritePanel(parent, name, "UI_BarTrack.png", tint);
+            var go = CreateSpritePanel(parent, name, "UI_BarTrack.png", tint);
+            var mask = go.AddComponent<Mask>();
+            mask.showMaskGraphic = true;
+            return go;
         }
 
         static void AddCardShadow(GameObject go, float dropY = 5f)
@@ -731,10 +734,10 @@ namespace FoodTruckHustle.EditorTools
             var rt = go.GetComponent<RectTransform>();
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
-            rt.offsetMin = new Vector2(3f, 3f);
-            rt.offsetMax = new Vector2(-3f, -3f);
+            rt.offsetMin = new Vector2(3f, 2f);
+            rt.offsetMax = new Vector2(-3f, -2f);
             var img = go.GetComponent<Image>();
-            img.sprite = UIGraphicGenerator.Load("UI_BarFill.png") ?? AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+            img.sprite = UIGraphicGenerator.Load("UI_BarFill.png");
             img.color = color;
             img.type = Image.Type.Filled;
             img.fillMethod = Image.FillMethod.Horizontal;
@@ -831,13 +834,18 @@ namespace FoodTruckHustle.EditorTools
             go.transform.SetParent(parent, false);
             AnchorRect(go, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(280f, 24f));
 
-            var bg = CreatePanel(go.transform, "Background", new Color(0.22f, 0.26f, 0.34f, 1f));
+            var bg = CreateBarTrack(go.transform, "Background", new Color(0.22f, 0.26f, 0.34f, 1f));
             Stretch(bg);
 
             var fillArea = new GameObject("Fill Area", typeof(RectTransform));
-            fillArea.transform.SetParent(go.transform, false);
-            Stretch(fillArea);
-            var fill = CreatePanel(fillArea.transform, "Fill", new Color(0.95f, 0.55f, 0.15f, 1f));
+            fillArea.transform.SetParent(bg.transform, false);
+            var faRt = fillArea.GetComponent<RectTransform>();
+            faRt.anchorMin = Vector2.zero;
+            faRt.anchorMax = Vector2.one;
+            faRt.offsetMin = new Vector2(3f, 2f);
+            faRt.offsetMax = new Vector2(-3f, -2f);
+            var fill = CreateSpritePanel(fillArea.transform, "Fill", "UI_BarFill.png", new Color(0.95f, 0.55f, 0.15f, 1f));
+            fill.GetComponent<Image>().type = Image.Type.Simple;
             Stretch(fill);
 
             var slider = go.GetComponent<Slider>();

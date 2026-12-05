@@ -111,9 +111,58 @@ namespace FoodTruckHustle
             feedbackText = fbText;
         }
 
+        static Sprite runtimeBarFillSprite;
+
         void Awake()
         {
             Instance = this;
+            EnsureEdgeToEdgeBar(dayProgressFill);
+            EnsureEdgeToEdgeBar(hygieneFill);
+            EnsureEdgeToEdgeBar(orderPatienceFill);
+            EnsureEdgeToEdgeBar(holdProgressFill);
+        }
+
+        static void EnsureEdgeToEdgeBar(Image fill)
+        {
+            if (fill == null) return;
+
+            if (fill.sprite == null || fill.sprite.name == "UISprite")
+                fill.sprite = GetOrCreateBarFillSprite();
+
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+
+            var rt = fill.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(3f, 2f);
+            rt.offsetMax = new Vector2(-3f, -2f);
+
+            var parent = fill.transform.parent;
+            if (parent != null && parent.GetComponent<Image>() != null && parent.GetComponent<Mask>() == null)
+            {
+                var mask = parent.gameObject.AddComponent<Mask>();
+                mask.showMaskGraphic = true;
+            }
+        }
+
+        static Sprite GetOrCreateBarFillSprite()
+        {
+            if (runtimeBarFillSprite != null) return runtimeBarFillSprite;
+            const int w = 4, h = 32;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < h; y++)
+            {
+                float k = (float)y / (h - 1);
+                float shade = k > 0.68f ? 1.0f : (k < 0.22f ? 0.84f : 0.94f);
+                var col = new Color(shade, shade, shade, 1f);
+                for (int x = 0; x < w; x++) tex.SetPixel(x, y, col);
+            }
+            tex.Apply();
+            runtimeBarFillSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+            runtimeBarFillSprite.name = "RuntimeBarFill";
+            return runtimeBarFillSprite;
         }
 
         void OnDestroy()

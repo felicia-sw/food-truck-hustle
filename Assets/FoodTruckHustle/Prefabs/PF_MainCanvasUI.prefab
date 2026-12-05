@@ -496,7 +496,6 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 713032183792213068}
-  - {fileID: 1311025392720058766}
   m_Father: {fileID: 579719298356644367}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -1021,6 +1020,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.PauseMenuUI
   resumeButton: {fileID: 2632490528091711009}
+  howToPlayButton: {fileID: 0}
   restartDayButton: {fileID: 381503864854442732}
   mainMenuButton: {fileID: 6451109769947840776}
   muteButton: {fileID: 1560403198443254241}
@@ -1137,12 +1137,12 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7342599907200882340}
-  m_Father: {fileID: 5799637790961942420}
+  m_Father: {fileID: 1503816985944522128}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: -6, y: -4}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1242721452868114861
 GameObject:
@@ -1555,6 +1555,7 @@ GameObject:
   - component: {fileID: 1503816985944522128}
   - component: {fileID: 3377688170169860420}
   - component: {fileID: 6390684773730133002}
+  - component: {fileID: 3706025278551453001}
   m_Layer: 0
   m_Name: Background
   m_TagString: Untagged
@@ -1573,7 +1574,8 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 8026033734360253498}
   m_Father: {fileID: 5799637790961942420}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -1609,7 +1611,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 57b7b6c0b6346d54aad4f663a4bca134, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 9882cdb3730318d4bb386ffba8ccaadc, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1619,6 +1621,19 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3706025278551453001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1296812871071425243}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31a19414c41e5ae4aae2af33fee712f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Mask
+  m_ShowMaskGraphic: 1
 --- !u!1 &1308124267840744598
 GameObject:
   m_ObjectHideFlags: 0
@@ -2076,8 +2091,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 57b7b6c0b6346d54aad4f663a4bca134, type: 3}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: 9c191f9049636d44aaeaa15ea0532bba, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -2392,6 +2407,7 @@ GameObject:
   - component: {fileID: 5349940954982192341}
   - component: {fileID: 3634993028331675217}
   - component: {fileID: 5354277604647514940}
+  - component: {fileID: 3952498470198538099}
   m_Layer: 0
   m_Name: DayProgressBG
   m_TagString: Untagged
@@ -2447,7 +2463,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 57b7b6c0b6346d54aad4f663a4bca134, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 9882cdb3730318d4bb386ffba8ccaadc, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2457,6 +2473,19 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3952498470198538099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1807222839562359674}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31a19414c41e5ae4aae2af33fee712f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Mask
+  m_ShowMaskGraphic: 1
 --- !u!1 &1893782209476664848
 GameObject:
   m_ObjectHideFlags: 0
@@ -4191,12 +4220,12 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5635688721718004137}
-  m_Father: {fileID: 133810184738700583}
+  m_Father: {fileID: 713032183792213068}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: -6, y: -4}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &2892969551867985477
 GameObject:
@@ -5058,7 +5087,6 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1503816985944522128}
-  - {fileID: 8026033734360253498}
   m_Father: {fileID: 3805359702443958520}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -5594,6 +5622,7 @@ GameObject:
   - component: {fileID: 2416251030372006371}
   - component: {fileID: 6669146866214134981}
   - component: {fileID: 1985577379571639080}
+  - component: {fileID: 3405749844969121250}
   m_Layer: 0
   m_Name: HoldBar
   m_TagString: Untagged
@@ -5649,7 +5678,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 57b7b6c0b6346d54aad4f663a4bca134, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 9882cdb3730318d4bb386ffba8ccaadc, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -5659,6 +5688,19 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3405749844969121250
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4096211617879287479}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31a19414c41e5ae4aae2af33fee712f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Mask
+  m_ShowMaskGraphic: 1
 --- !u!1 &4142507908640861316
 GameObject:
   m_ObjectHideFlags: 0
@@ -7249,6 +7291,7 @@ GameObject:
   - component: {fileID: 7765871289059900087}
   - component: {fileID: 6771923100878317319}
   - component: {fileID: 2182562693834231816}
+  - component: {fileID: 2066102900936797679}
   m_Layer: 0
   m_Name: HygieneBarBG
   m_TagString: Untagged
@@ -7305,7 +7348,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 57b7b6c0b6346d54aad4f663a4bca134, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 9882cdb3730318d4bb386ffba8ccaadc, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -7315,6 +7358,19 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &2066102900936797679
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6136545371354241150}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31a19414c41e5ae4aae2af33fee712f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Mask
+  m_ShowMaskGraphic: 1
 --- !u!1 &6190170210572514523
 GameObject:
   m_ObjectHideFlags: 0
@@ -7560,6 +7616,7 @@ GameObject:
   - component: {fileID: 713032183792213068}
   - component: {fileID: 4009734989810453490}
   - component: {fileID: 3407512073073343220}
+  - component: {fileID: 3667955446401587008}
   m_Layer: 0
   m_Name: Background
   m_TagString: Untagged
@@ -7578,7 +7635,8 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1311025392720058766}
   m_Father: {fileID: 133810184738700583}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -7614,7 +7672,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 57b7b6c0b6346d54aad4f663a4bca134, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 9882cdb3730318d4bb386ffba8ccaadc, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -7624,6 +7682,19 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3667955446401587008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6288582116185608983}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31a19414c41e5ae4aae2af33fee712f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Mask
+  m_ShowMaskGraphic: 1
 --- !u!1 &6508217830063207664
 GameObject:
   m_ObjectHideFlags: 0
@@ -7659,7 +7730,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: -6, y: -4}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3711120223856139994
 CanvasRenderer:
@@ -7689,7 +7760,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: 9c191f9049636d44aaeaa15ea0532bba, type: 3}
   m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -7971,7 +8042,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: -6, y: -4}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6272532725857433970
 CanvasRenderer:
@@ -8001,7 +8072,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: 9c191f9049636d44aaeaa15ea0532bba, type: 3}
   m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -8581,8 +8652,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 57b7b6c0b6346d54aad4f663a4bca134, type: 3}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: 9c191f9049636d44aaeaa15ea0532bba, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -8681,7 +8752,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfd5df6564af42a7b1ed1439c47ead14, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.MainMenuUI
+  continueButton: {fileID: 0}
   playButton: {fileID: 3219574364943397659}
+  howToPlayButton: {fileID: 0}
   quitButton: {fileID: 6754138973805739090}
   muteButton: {fileID: 6497541132580837359}
   muteIconText: {fileID: 6481184419594973653}
@@ -8958,7 +9031,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: -6, y: -4}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6049241647743256842
 CanvasRenderer:
@@ -8988,7 +9061,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: 9c191f9049636d44aaeaa15ea0532bba, type: 3}
   m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -9819,6 +9892,7 @@ GameObject:
   - component: {fileID: 3961955548864850270}
   - component: {fileID: 2697652962543729215}
   - component: {fileID: 8371786314795640910}
+  - component: {fileID: 2396676116426021270}
   m_Layer: 0
   m_Name: PatienceBG
   m_TagString: Untagged
@@ -9874,7 +9948,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 57b7b6c0b6346d54aad4f663a4bca134, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 9882cdb3730318d4bb386ffba8ccaadc, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -9884,6 +9958,19 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &2396676116426021270
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8852334232077622389}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31a19414c41e5ae4aae2af33fee712f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Mask
+  m_ShowMaskGraphic: 1
 --- !u!1 &8864963907222101423
 GameObject:
   m_ObjectHideFlags: 0
@@ -10351,7 +10438,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: -6, y: -4}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1056476348143325734
 CanvasRenderer:
@@ -10381,7 +10468,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: 9c191f9049636d44aaeaa15ea0532bba, type: 3}
   m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1
