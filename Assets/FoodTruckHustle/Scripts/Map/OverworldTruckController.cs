@@ -290,6 +290,15 @@ namespace FoodTruckHustle
         {
             if (districts == null || activeCityIndex < 0 || activeCityIndex >= districts.Length) return;
             var d = districts[activeCityIndex];
+            int bal = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : GameManager.PendingDisplayBalance;
+            if (d.rentCost > 0 && bal < d.rentCost)
+            {
+                GameEvents.RaisePlaySfx("error");
+                if (hudStatusText != null)
+                    hudStatusText.text = $"Saldo kurang untuk {d.displayName} (Sewa ${d.rentCost}, Saldo ${bal}) — pilih Yogyakarta (GRATIS)!";
+                return;
+            }
+
             GameEvents.RaisePlaySfx("open");
             if (GameManager.Instance != null)
                 GameManager.Instance.SelectDistrictAndStartNextDay(d);

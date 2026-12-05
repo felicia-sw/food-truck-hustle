@@ -12,10 +12,12 @@ namespace FoodTruckHustle
     public class HowToPlayModalUI : MonoBehaviour
     {
         static HowToPlayModalUI activeModal;
+        static int lastClosedFrame = -1;
 
         [SerializeField] Button closeButton;
 
         public static bool IsOpen => activeModal != null && activeModal.gameObject.activeSelf;
+        public static bool IsOpenOrClosedThisFrame => IsOpen || lastClosedFrame == Time.frameCount;
 
         public static HowToPlayModalUI Show(Transform canvasRoot)
         {
@@ -56,6 +58,7 @@ namespace FoodTruckHustle
 
         public void Close()
         {
+            lastClosedFrame = Time.frameCount;
             GameEvents.RaisePlaySfx("click");
             gameObject.SetActive(false);
         }

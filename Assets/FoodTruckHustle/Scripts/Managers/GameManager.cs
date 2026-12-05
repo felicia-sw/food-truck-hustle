@@ -484,7 +484,7 @@ namespace FoodTruckHustle
 
         public void TogglePause()
         {
-            if (HowToPlayModalUI.IsOpen)
+            if (HowToPlayModalUI.IsOpenOrClosedThisFrame)
             {
                 HowToPlayModalUI.HideIfOpen();
                 return;

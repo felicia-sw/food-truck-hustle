@@ -69,7 +69,7 @@ namespace FoodTruckHustle
             }
 
             var img = clone.GetComponent<Image>();
-            if (img != null) img.color = new Color(0.96f, 0.62f, 0.04f, 1f);
+            if (img != null) img.color = new Color(0.95f, 0.87f, 0.72f, 1f);
 
             var board = transform.Find("PauseBoard") as RectTransform;
             if (board != null && board.sizeDelta.y < 430f)
