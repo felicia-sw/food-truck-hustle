@@ -100,6 +100,7 @@ namespace FoodTruckHustle
                 heldItem = null;
                 heldFood = null;
                 Destroy(go);
+                if (handsAnimator != null) handsAnimator.Place();
                 return;
             }
 
@@ -108,6 +109,7 @@ namespace FoodTruckHustle
                 var go = heldFood.gameObject;
                 heldFood = null;
                 Destroy(go);
+                if (handsAnimator != null) handsAnimator.Place();
             }
         }
 
