@@ -193,7 +193,7 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: df5987ea77bd7614db21294082a72327, type: 2}
   state: 0
   cookSeconds: 20
-  burnSeconds: 6
+  burnSeconds: 8
   cutResults:
   - {fileID: 7474278142169686126, guid: 3987c295f1b0b6b4985fec6697c8169d, type: 3}
   - {fileID: 7474278142169686126, guid: 3987c295f1b0b6b4985fec6697c8169d, type: 3}

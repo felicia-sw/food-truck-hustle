@@ -71,7 +71,7 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: fd2764c29be5c8e46909abd2ac324680, type: 2}
   state: 0
   cookSeconds: 5
-  burnSeconds: 6
+  burnSeconds: 8
   cutResults: []
   raw: {fileID: 2100000, guid: 36b404aa4477b564f8c8a72c070dd197, type: 2}
   floured: {fileID: 2100000, guid: f6e061ba751ceeb4eadd463322c24cc6, type: 2}
