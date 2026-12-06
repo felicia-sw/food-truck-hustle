@@ -40,7 +40,7 @@ namespace FoodTruckHustle
                 if (Items.Count > 0)
                 {
                     string sauceTag = SelectedSauce != SauceType.None
-                        ? $"{SauceUtility.GetDisplayName(SelectedSauce)} (+${SauceUtility.GetBonusPrice(SelectedSauce)})"
+                        ? $"{SauceUtility.GetDisplayName(SelectedSauce)} (+{CurrencyFormatter.FormatCompact(SauceUtility.GetBonusPrice(SelectedSauce))})"
                         : "Original";
                     return $"Tutup kemasan ({sauceTag})";
                 }
@@ -56,7 +56,7 @@ namespace FoodTruckHustle
             SelectedSauce = SauceUtility.Next(SelectedSauce);
             GameEvents.RaisePlaySfx("sauce");
             int bonus = SauceUtility.GetBonusPrice(SelectedSauce);
-            string bonusTxt = bonus > 0 ? $" (+${bonus} bonus)" : "";
+            string bonusTxt = bonus > 0 ? $" (+{CurrencyFormatter.FormatCompact(bonus)} bonus)" : "";
             KitchenFeedback.Say($"Pilihan saus: {SauceUtility.GetDisplayName(SelectedSauce)}{bonusTxt}");
         }
 

@@ -40,11 +40,16 @@ namespace FoodTruckHustle
     {
         public static GameManager Instance { get; private set; }
 
-        public const int MotherTreatmentGoal = 500;
+        public const int InitialCapital = 600000;
+        public const int VictoryTargetCash = 1500000;
+        public const int MotherTreatmentGoal = VictoryTargetCash; // Backwards-compatible alias
+        public const int MaxChallengeDays = 5;
 
         static GameSaveData pendingRunSnapshot;
         static bool pendingSnapshotHasDailyRecovery;
         static readonly Dictionary<string, CityProfitRecord> cityHistory = new Dictionary<string, CityProfitRecord>(StringComparer.OrdinalIgnoreCase);
+
+        public static bool HasSeenPrologue { get; set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -55,6 +60,7 @@ namespace FoodTruckHustle
             pendingRunSnapshot = null;
             pendingSnapshotHasDailyRecovery = false;
             cityHistory.Clear();
+            HasSeenPrologue = false;
         }
 
         public static bool HasPendingDistrict { get; private set; }
@@ -62,7 +68,7 @@ namespace FoodTruckHustle
         public static bool PendingIsNewGame { get; private set; }
         public static string ReturnGameplayScene { get; private set; } = "Test_FullGame";
         public static int PendingDisplayDay => pendingRunSnapshot != null ? pendingRunSnapshot.currentDay + 1 : 1;
-        public static int PendingDisplayBalance => pendingRunSnapshot != null ? pendingRunSnapshot.balance : 200;
+        public static int PendingDisplayBalance => pendingRunSnapshot != null ? pendingRunSnapshot.balance : InitialCapital;
         public static string PendingLastDistrictId => pendingRunSnapshot != null ? pendingRunSnapshot.activeDistrictId : string.Empty;
 
         public static bool TryGetCityHistory(string cityId, out CityProfitRecord record)
@@ -271,6 +277,15 @@ namespace FoodTruckHustle
         int paidRentToday;
         readonly Dictionary<string, int> todayOrderCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
+        public int TotalBoxesSold { get; private set; }
+        public int TotalPiecesSold { get; private set; }
+        public float CumulativeHygieneScore { get; private set; }
+        public int CompletedDaysCount { get; private set; }
+        public bool ChallengeDeadlineFailed { get; private set; }
+        public float AverageHygieneScore => CompletedDaysCount > 0
+            ? CumulativeHygieneScore / CompletedDaysCount
+            : (HygieneManager.Instance != null ? HygieneManager.Instance.HygieneScore : 100f);
+
         void Awake()
         {
             if (Instance != null && Instance != this)
@@ -323,6 +338,11 @@ namespace FoodTruckHustle
                     cityHistory.Clear();
                     CurrentDay = 1;
                     TotalCustomersServed = 0;
+                    TotalBoxesSold = 0;
+                    TotalPiecesSold = 0;
+                    CumulativeHygieneScore = 0f;
+                    CompletedDaysCount = 0;
+                    ChallengeDeadlineFailed = false;
                     VictoryReached = false;
                     EconomyManager.Instance?.ResetWallet();
                     HygieneManager.Instance?.ResetFull();
@@ -335,6 +355,12 @@ namespace FoodTruckHustle
                     pendingSnapshotHasDailyRecovery = false;
                     CurrentDay = Mathf.Max(1, snap.currentDay + 1);
                     TotalCustomersServed = snap.totalCustomersServed;
+                    TotalBoxesSold = snap.totalBoxesSold;
+                    TotalPiecesSold = snap.totalPiecesSold;
+                    CumulativeHygieneScore = snap.cumulativeHygieneScore;
+                    CompletedDaysCount = snap.completedDaysCount;
+                    HasSeenPrologue = snap.hasSeenPrologue || HasSeenPrologue;
+                    ChallengeDeadlineFailed = false;
                     VictoryReached = snap.victoryReached;
                     if (snap.cityRecords != null && snap.cityRecords.Length > 0)
                         RestoreCityRecords(snap.cityRecords);
@@ -420,8 +446,8 @@ namespace FoodTruckHustle
 
         void EnsureMinimumOperatingFunds()
         {
-            const int cheapestCrateCost = 22;
-            const int emergencyFloor = 25;
+            const int cheapestCrateCost = 66000;
+            const int emergencyGrant = 75000;
             var econ = EconomyManager.Instance;
             if (econ == null || econ.Balance >= cheapestCrateCost) return;
 
@@ -429,14 +455,19 @@ namespace FoodTruckHustle
             bool hasStock = fridge != null && fridge.Items.Count > 0;
             if (hasStock) return;
 
-            econ.SetBalance(emergencyFloor);
-            KitchenFeedback.Say($"Dana darurat UMKM: saldo ditambah ke ${emergencyFloor} biar tetap bisa beli stok.");
+            econ.SetBalance(econ.Balance + emergencyGrant);
+            KitchenFeedback.Say($"Dana darurat UMKM: +{CurrencyFormatter.FormatFull(emergencyGrant)} biar Althaf tetap bisa beli stok.");
         }
 
         void HandleOrderCompleted(OrderEventData data)
         {
             CustomersServedToday++;
             TotalCustomersServed++;
+            TotalBoxesSold++;
+            bool isCombo = data.RequestedItem != null &&
+                           string.Equals(data.RequestedItem.itemId, "box_combo", StringComparison.OrdinalIgnoreCase);
+            TotalPiecesSold += isCombo ? 6 : 2;
+
             if (data.RequestedItem != null && !string.IsNullOrEmpty(data.RequestedItem.displayName))
             {
                 todayOrderCounts.TryGetValue(data.RequestedItem.displayName, out int c);
@@ -453,9 +484,16 @@ namespace FoodTruckHustle
             paidRentToday = 0;
             CurrentDay = 1;
             TotalCustomersServed = 0;
+            TotalBoxesSold = 0;
+            TotalPiecesSold = 0;
+            CumulativeHygieneScore = 0f;
+            CompletedDaysCount = 0;
+            ChallengeDeadlineFailed = false;
             VictoryReached = false;
+            ClearKitchenForRetry(preserveFridge: false);
             EconomyManager.Instance?.ResetWallet();
             HygieneManager.Instance?.ResetFull();
+            FindAnyObjectByType<UpgradeSystemController>()?.RestoreUpgrades(false, false, false);
             StorySubtitleController.ResetStoryForNewGame();
             StartPrepPhase();
             CaptureDayStartCheckpoint(saveToDisk: true);
@@ -471,6 +509,12 @@ namespace FoodTruckHustle
             paidRentToday = 0;
             CurrentDay = Mathf.Max(1, save.currentDay);
             TotalCustomersServed = save.totalCustomersServed;
+            TotalBoxesSold = save.totalBoxesSold > 0 ? save.totalBoxesSold : save.totalCustomersServed;
+            TotalPiecesSold = save.totalPiecesSold;
+            CumulativeHygieneScore = save.cumulativeHygieneScore;
+            CompletedDaysCount = save.completedDaysCount;
+            HasSeenPrologue = save.hasSeenPrologue || HasSeenPrologue;
+            ChallengeDeadlineFailed = false;
             VictoryReached = save.victoryReached;
             RestoreCityRecords(save.cityRecords);
             ActiveDistrict = SaveSystem.FindDistrictById(save.activeDistrictId);
@@ -489,7 +533,7 @@ namespace FoodTruckHustle
             CaptureDayStartCheckpoint(saveToDisk: false);
             StorySubtitleController.EnsureInstance();
             GameEvents.RaisePlaySfx("save");
-            KitchenFeedback.Say($"Progres dimuat: Hari {CurrentDay} di {ActiveDistrict.displayName} (${save.balance})");
+            KitchenFeedback.Say($"Progres dimuat: Hari {CurrentDay} di {ActiveDistrict.displayName} ({CurrencyFormatter.FormatFull(save.balance)})");
             return true;
         }
 
@@ -561,7 +605,11 @@ namespace FoodTruckHustle
             };
 
             recap.failReasons = EvaluateDayFail(recap);
-            recap.dayFailed = enableDayFailState && recap.failReasons != DayFailReason.None;
+            bool hitWinTarget = !VictoryReached && recap.currentBalance >= VictoryTargetCash && CurrentDay <= MaxChallengeDays;
+            bool missedFiveDayDeadline = !VictoryReached && !hitWinTarget && CurrentDay >= MaxChallengeDays && recap.currentBalance < VictoryTargetCash;
+
+            ChallengeDeadlineFailed = missedFiveDayDeadline;
+            recap.dayFailed = missedFiveDayDeadline || (!hitWinTarget && enableDayFailState && recap.failReasons != DayFailReason.None);
             LastRecap = recap;
 
             if (recap.dayFailed)
@@ -571,8 +619,10 @@ namespace FoodTruckHustle
             }
             else
             {
+                CumulativeHygieneScore += recap.finalHygiene;
+                CompletedDaysCount++;
                 RecordCityShift(ActiveDistrict.districtId, recap.totalRevenue, recap.netProfit, recap.customersServed);
-                bool newlyWon = !VictoryReached && recap.currentBalance >= MotherTreatmentGoal;
+                bool newlyWon = hitWinTarget;
                 if (newlyWon) VictoryReached = true;
 
                 var nextDaySave = SaveSystem.CaptureCurrentState(dayOverride: CurrentDay + 1);
@@ -586,7 +636,14 @@ namespace FoodTruckHustle
                 if (newlyWon)
                 {
                     GetBestCity(out string bestCityName, out int bestCityProfit);
-                    VictoryStoryUI.Show(CurrentDay, recap.currentBalance, bestCityName, bestCityProfit, TotalCustomersServed, recap.finalHygiene);
+                    VictoryStoryUI.Show(
+                        CurrentDay,
+                        recap.currentBalance,
+                        bestCityName,
+                        bestCityProfit,
+                        TotalBoxesSold,
+                        TotalPiecesSold,
+                        AverageHygieneScore);
                 }
             }
         }
@@ -714,13 +771,20 @@ namespace FoodTruckHustle
         {
             Time.timeScale = 1f;
 
+            if (ChallengeDeadlineFailed)
+            {
+                ChallengeDeadlineFailed = false;
+                StartNewGame();
+                return;
+            }
+
             var econ = EconomyManager.Instance;
             if (econ != null)
             {
                 // Revert today's income and non-rent operational expenses while keeping permanent upgrade costs & paid rent accounted for
                 int nonRentExpenses = Mathf.Max(0, econ.DailyExpenses - paidRentToday);
                 paidRentToday = 0;
-                int restored = Mathf.Max(econ.Balance - econ.DailyIncome + nonRentExpenses, 30);
+                int restored = Mathf.Max(econ.Balance - econ.DailyIncome + nonRentExpenses, 75000);
                 econ.SetBalance(restored);
             }
 

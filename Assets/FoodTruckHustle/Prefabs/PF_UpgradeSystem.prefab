@@ -45,7 +45,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 33f56a65a0dfc454fbc1079abcb33931, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.PlayerEconomyBridge
-  fallbackStartingMoney: 200
+  fallbackStartingMoney: 600000
 --- !u!114 &4390289939257018813
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -58,10 +58,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 80c01363f86fc6d43b516c41bf7f1098, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.UpgradeSystemController
-  cleanExteriorPrice: 60
-  speedBootsPrice: 45
-  extendedReachPrice: 50
-  deepSanitizerPrice: 35
+  cleanExteriorPrice: 165000
+  speedBootsPrice: 135000
+  extendedReachPrice: 150000
+  deepSanitizerPrice: 100000
   cleanExteriorHygieneBonus: 15
   deepSanitizerHygieneBonus: 25
   speedBootsMultiplier: 1.25

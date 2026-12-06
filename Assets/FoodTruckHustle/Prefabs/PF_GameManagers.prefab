@@ -65,7 +65,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 42d93db1b61d4dc6adcf441c6c5cd601, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.EconomyManager
-  startingMoney: 200
+  startingMoney: 600000
 --- !u!114 &9058559993480684361
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -120,7 +120,7 @@ MonoBehaviour:
   minPatienceSeconds: 110
   maxPatienceSeconds: 150
   fastServePatienceThreshold: 0.55
-  fastServeTip: 2
-  cleanTruckTipBonus: 2
+  fastServeTip: 6000
+  cleanTruckTipBonus: 5000
   badFoodHygienePenalty: 12
   lostCustomerHygienePenalty: 5

@@ -78,7 +78,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: "Penjepit Jangkauan Panjang (3.5m)  \u2014  $50"
+  m_Text: "Penjepit Jangkauan Panjang (3.5m)  \u2014  Rp150.000"
 --- !u!1 &1400548130068582677
 GameObject:
   m_ObjectHideFlags: 0
@@ -514,7 +514,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: "Sepatu Koki Anti-Selip (+25% Kecepatan)  \u2014  $45"
+  m_Text: "Sepatu Koki Anti-Selip (+25% Kecepatan)  \u2014  Rp135.000"
 --- !u!1 &3553300791187258128
 GameObject:
   m_ObjectHideFlags: 0
@@ -1131,9 +1131,9 @@ MonoBehaviour:
   supplyBoxLargePrefab: {fileID: 526620649880621910, guid: da13e4ad7de883649b96371c3365cc46, type: 3}
   defaultDeliveryPosition: {x: 0.15, y: 0.05, z: 0.35}
   deliveryPoint: {fileID: 0}
-  smallBoxPrice: 22
-  mediumBoxPrice: 40
-  largeBoxPrice: 56
+  smallBoxPrice: 66000
+  mediumBoxPrice: 120000
+  largeBoxPrice: 168000
   phonePanel: {fileID: 2697004656825210920}
   moneyText: {fileID: 4125309943051499738}
   statusText: {fileID: 5795456665782764986}
@@ -1675,7 +1675,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: "Bersihkan Eksterior Truk (+15 Kebersihan & Tip)  \u2014  $60"
+  m_Text: "Bersihkan Eksterior Truk (+15 Kebersihan & Tip)  \u2014  Rp165.000"
 --- !u!1 &5694728566025749589
 GameObject:
   m_ObjectHideFlags: 0
@@ -1754,7 +1754,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: "Sanitizer Pembersih Menyeluruh (+25 Kebersihan)  \u2014  $35"
+  m_Text: "Sanitizer Pembersih Menyeluruh (+25 Kebersihan)  \u2014  Rp100.000"
 --- !u!1 &6088923033227551682
 GameObject:
   m_ObjectHideFlags: 0
@@ -2250,7 +2250,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: Kardus Kecil (2 Ayam)  -  $22
+  m_Text: Kardus Kecil (2 Ayam)  -  Rp66.000
 --- !u!1 &7711580902561043762
 GameObject:
   m_ObjectHideFlags: 0
@@ -2329,7 +2329,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: 'Saldo: $200'
+  m_Text: 'Saldo: Rp600.000'
 --- !u!1 &7826779321928009812
 GameObject:
   m_ObjectHideFlags: 0
@@ -2408,7 +2408,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: Kardus Sedang (4 Ayam)  -  $40
+  m_Text: Kardus Sedang (4 Ayam)  -  Rp120.000
 --- !u!1 &8010528848788049167
 GameObject:
   m_ObjectHideFlags: 0
@@ -2582,7 +2582,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: Kardus Besar (6 Ayam)  -  $56
+  m_Text: Kardus Besar (6 Ayam)  -  Rp168.000
 --- !u!1 &8127127747928984676
 GameObject:
   m_ObjectHideFlags: 0

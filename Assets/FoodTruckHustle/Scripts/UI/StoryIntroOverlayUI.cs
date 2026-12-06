@@ -17,13 +17,17 @@ namespace FoodTruckHustle
         struct IntroSlide
         {
             public string tag;
+            public string visualBadge;
             public string body;
+            public string sfxId;
             public float autoHoldSeconds;
 
-            public IntroSlide(string tag, string body, float autoHoldSeconds = 3.8f)
+            public IntroSlide(string tag, string visualBadge, string body, string sfxId, float autoHoldSeconds = 4.0f)
             {
                 this.tag = tag;
+                this.visualBadge = visualBadge;
                 this.body = body;
+                this.sfxId = sfxId;
                 this.autoHoldSeconds = autoHoldSeconds;
             }
         }
@@ -31,21 +35,29 @@ namespace FoodTruckHustle
         static readonly IntroSlide[] Slides =
         {
             new IntroSlide(
-                "PROLOG",
-                "Ibu membutuhkan biaya pengobatan sebesar <b>$500</b>.\n\nTabungan terakhir hanya tersisa <b>$200</b>—dan waktu terus berjalan.",
-                4.0f),
-            new IntroSlide(
-                "TRUK TUA KELUARGA",
-                "Di sudut garasi, truk tua keluarga masih bisa dinyalakan.\n\nDengan kompor, penggorengan, dan resep <b>Korean Fried Chicken</b>, perjuangan dimulai hari ini.",
+                "BEAT 1  •  KEBIASAAN ALTHAF",
+                "[ KOTAK AYAM GORENG KOSONG ]",
+                "Althaf makan <b>Korean Fried Chicken</b> hampir tiap hari…\n\nsampai suatu malam…",
+                "click",
                 4.2f),
             new IntroSlide(
-                "EMPAT KOTA DI PULAU JAWA",
-                "Jelajahi <b>Yogyakarta, Bandung, Jakarta, dan Surabaya</b>.\n\nJaga kebersihan dapur, simpan stok di kulkas agar tak terbuang, dan pelajari sendiri kota paling untung lewat <b>Riwayat Kota</b>.",
-                4.8f),
+                "BEAT 2  •  AHA MOMENT!",
+                "[ IDE BRILIAN MENYALA ]",
+                "<b>AHA!</b> Ketemu resep ayam goreng paling gacor se-Pulau Jawa!",
+                "bell",
+                4.2f),
             new IntroSlide(
-                "HARI KE-1 DIMULAI",
-                "Nyalakan mesin trukmu.\n\nKumpulkan <b>$500</b> untuk kesembuhan Ibu.",
-                3.2f)
+                "BEAT 3  •  TANTANGAN 5 HARI MAMA",
+                "[ TRUK TUA KELUARGA  •  MODAL Rp600.000 ]",
+                "Mama: <i>\"Nih modal <b>Rp600.000</b> dan kunci truk lama. Buktikan dalam <b>5 hari</b> saldo tembus <b>Rp1.500.000</b>—kalau gagal, truknya Mama jual!\"</i>",
+                "click",
+                6.5f),
+            new IntroSlide(
+                "BEAT 4  •  SAATNYA TES OMBAK!",
+                "[ SHUTTER TRUK TERBUKA  •  4 KOTA JAWA ]",
+                "Althaf pun siap keliling Pulau Jawa buat tes ombak.\n\nWaktunya jadi <b>Jutawan KFC</b>!",
+                "open",
+                4.2f)
         };
 
         static StoryIntroOverlayUI active;
@@ -127,11 +139,14 @@ namespace FoodTruckHustle
             for (int i = 0; i < Slides.Length && !skipRequested; i++)
             {
                 var slide = Slides[i];
-                tagText.text = slide.tag;
+                tagText.text = $"{slide.tag}   •   {slide.visualBadge}";
                 progressText.text = $"{i + 1} / {Slides.Length}";
                 bodyText.text = string.Empty;
                 hintText.text = "[Klik / Spasi] Lanjut";
                 advanceRequested = false;
+
+                if (!string.IsNullOrEmpty(slide.sfxId))
+                    GameEvents.RaisePlaySfx(slide.sfxId);
 
                 yield return FadeGroup(textGroup, 0f, 1f, 0.25f);
 
@@ -161,6 +176,7 @@ namespace FoodTruckHustle
             }
 
             finishing = true;
+            GameManager.HasSeenPrologue = true;
             yield return FadeGroup(textGroup, textGroup.alpha, 0f, 0.25f);
 
             var cb = onCompleted;

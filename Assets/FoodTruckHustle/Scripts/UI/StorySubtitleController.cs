@@ -181,31 +181,44 @@ namespace FoodTruckHustle
 
         // --- Story Trigger API ---
 
+        static readonly string[] MorningChats =
+        {
+            "Mama: Modal Rp600rb & kunci truk udah Mama kasih ya, Thaf. 5 hari harus tembus Rp1,5jt!",
+            "Althaf: Bosen nih di tempat yang sama, coba cek Riwayat Kota atau tes ombak ke kota lain ah!",
+            "Mama: Udah hari ke-3 nih Thaf! Gimana omzetnya? Jangan lupa jaga kebersihan dapur & stok kulkas!",
+            "Althaf: Tinggal 2 hari lagi! Saatnya gas ke kota yang paling cuan dan manfaatin upgrade!",
+            "Mama: HARI TERAKHIR, Thaf! Jam 17:00 sore ini Mama cek saldomu. Semangat jadi jutawan!"
+        };
+
+        public static string GetMorningChatForDay(int dayNumber)
+        {
+            int idx = Mathf.Clamp(dayNumber - 1, 0, MorningChats.Length - 1);
+            return MorningChats[idx];
+        }
+
         public void TriggerMapSelectIntro()
         {
-            if (!TryMarkMilestone("map_intro_day1")) return;
-            Enqueue(
-                new StoryBeat("Aku",
-                    "Ibu lagi sakit di rumah dan butuh biaya berobat. Truk tua ini satu-satunya yang kupunya buat mulai usaha.",
-                    GoldAccent, 5.0f),
-                new StoryBeat("Catatan",
-                    "Keliling dari kota ke kota, cari lokasi paling untung sampai terkumpul $500 buat biaya berobat Ibu.",
-                    RedAccent, 5.2f)
-            );
+            int day = GameManager.PendingDisplayDay;
+            string key = $"map_chat_day_{day}";
+            if (!TryMarkMilestone(key)) return;
+
+            string chat = GetMorningChatForDay(day);
+            bool isMama = chat.StartsWith("Mama:");
+            string speaker = isMama ? "Mama" : "Althaf";
+            string body = chat.Substring(chat.IndexOf(':') + 1).Trim();
+            Enqueue(new StoryBeat(speaker, body, isMama ? MomAccent : GoldAccent, 5.8f));
         }
 
         public void TriggerDayOpening(int dayNumber, DistrictOption district)
         {
-            if (dayNumber == 1 && TryMarkMilestone("day1_opening"))
+            string dayKey = $"day_chat_{dayNumber}";
+            if (TryMarkMilestone(dayKey))
             {
-                Enqueue(
-                    new StoryBeat("Aku",
-                        "Truk tua ini akhirnya jalan juga. Semoga ayam goreng Korea resepku laku hari ini.",
-                        GoldAccent, 4.8f),
-                    new StoryBeat("Aku",
-                        "Setiap porsi yang laku bisa kusisihkan buat biaya berobat Ibu.",
-                        MomAccent, 4.8f)
-                );
+                string chat = GetMorningChatForDay(dayNumber);
+                bool isMama = chat.StartsWith("Mama:");
+                string speaker = isMama ? "Mama" : "Althaf";
+                string body = chat.Substring(chat.IndexOf(':') + 1).Trim();
+                Enqueue(new StoryBeat(speaker, body, isMama ? MomAccent : GoldAccent, 5.2f));
             }
 
             string cityKey = "city_" + (string.IsNullOrEmpty(district.districtId) ? "default" : district.districtId);
@@ -213,10 +226,10 @@ namespace FoodTruckHustle
             {
                 string cityLine = (district.districtId ?? string.Empty).ToLowerInvariant() switch
                 {
-                    "yogyakarta" => "Mulai dari Jogja dulu, sewa tempatnya gratis. Kita lihat menu apa yang paling sering dipesan orang sini.",
-                    "bandung"    => "Sampai di Bandung. Suasananya beda, perhatikan pesanan pembeli dan bandingkan labanya nanti malam.",
-                    "jakarta"    => "Jakarta ramai banget dan pembelinya buru-buru. Kita lihat omzetnya nutup biaya sewa atau nggak.",
-                    "surabaya"   => "Sewa di Surabaya paling mahal. Harus teliti lihat omzet dan laba bersih biar tahu sepadan atau nggak.",
+                    "yogyakarta" => "Mulai dari Jogja dulu, sewa tempatnya gratis. Kita tes ombak menu apa yang paling laris di sini.",
+                    "bandung"    => "Sampai di Bandung. Suasananya beda, cek pesanan pembeli dan bandingkan labanya nanti malam.",
+                    "jakarta"    => "Jakarta ramai banget dan pembelinya buru-buru. Kita lihat omzetnya nutup sewa Rp65rb atau nggak.",
+                    "surabaya"   => "Sewa di Surabaya Rp95rb, paling mahal. Harus teliti lihat omzet dan laba bersih di Riwayat Kota.",
                     _            => $"Hari ke-{dayNumber} di {district.displayName}. Amati pesanan pembeli biar tahu strategi terbaik."
                 };
                 Enqueue(new StoryBeat(district.displayName, cityLine, GoldAccent, 5.2f));
@@ -227,8 +240,8 @@ namespace FoodTruckHustle
         {
             if (TryMarkMilestone("first_sale"))
             {
-                Enqueue(new StoryBeat("Aku",
-                    "Akhirnya ada pembeli pertama. Lumayan buat mulai nabung biaya berobat Ibu.",
+                Enqueue(new StoryBeat("Althaf",
+                    "Akhirnya pecah telur! Pembeli pertama doyan resep rahasiaku—gas menuju Rp1,5jt!",
                     GreenAccent, 4.8f));
             }
         }
@@ -238,8 +251,8 @@ namespace FoodTruckHustle
             if (!isClean) return;
             if (TryMarkMilestone("truck_cleaned"))
             {
-                Enqueue(new StoryBeat("Aku",
-                    "Truknya udah bersih lagi. Kalau rapi gini pembeli biasanya kasih tip lebih.",
+                Enqueue(new StoryBeat("Althaf",
+                    "Truk tua Mama udah kinclong lagi! Pembeli makin betah dan tip naik Rp5.000/order.",
                     GoldAccent, 4.8f));
             }
         }
@@ -249,16 +262,16 @@ namespace FoodTruckHustle
             if (GameManager.Instance == null || (GameManager.Instance.CurrentState != GameState.Prep && GameManager.Instance.CurrentState != GameState.Open))
                 return;
 
-            if (total >= 300 && TryMarkMilestone("milestone_300"))
+            if (total >= 1000000 && TryMarkMilestone("milestone_1m"))
             {
-                Enqueue(new StoryBeat("Ibu",
-                    "\"Nak, jangan lupa makan ya. Ibu di rumah selalu doain jualanmu lancar.\"",
+                Enqueue(new StoryBeat("Mama",
+                    "\"Wah udah tembus Rp1 juta nih, Thaf! Sedikit lagi resmi jadi Jutawan KFC!\"",
                     MomAccent, 5.6f));
             }
-            else if (total >= 500 && TryMarkMilestone("milestone_500"))
+            else if (total >= GameManager.VictoryTargetCash && TryMarkMilestone("milestone_1500k"))
             {
-                Enqueue(new StoryBeat("Aku",
-                    "Saldo udah tembus $500. Cukup buat kirim biaya berobat Ibu bulan ini!",
+                Enqueue(new StoryBeat("Althaf",
+                    "YES! Saldo tembus Rp1.500.000! Truk tua aman dan Althaf resmi jadi Jutawan Muda KFC!",
                     GreenAccent, 5.6f));
             }
         }

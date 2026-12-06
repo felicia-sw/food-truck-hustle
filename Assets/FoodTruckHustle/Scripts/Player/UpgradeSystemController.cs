@@ -11,10 +11,10 @@ namespace FoodTruckHustle
     public class UpgradeSystemController : MonoBehaviour
     {
         [Header("Upgrade Prices")]
-        [SerializeField] int cleanExteriorPrice = 60;
-        [SerializeField] int speedBootsPrice = 45;
-        [SerializeField] int extendedReachPrice = 50;
-        [SerializeField] int deepSanitizerPrice = 35;
+        [SerializeField] int cleanExteriorPrice = 165000;
+        [SerializeField] int speedBootsPrice = 135000;
+        [SerializeField] int extendedReachPrice = 150000;
+        [SerializeField] int deepSanitizerPrice = 100000;
 
         [Header("Upgrade Effects")]
         [SerializeField] float cleanExteriorHygieneBonus = 15f;
@@ -138,7 +138,7 @@ namespace FoodTruckHustle
             if (!eco.TrySpendMoney(cost, countAsDailyExpense))
             {
                 GameEvents.RaisePlaySfx("error");
-                KitchenFeedback.Say($"Uang tidak cukup! Butuh ${cost}.");
+                KitchenFeedback.Say($"Uang tidak cukup! Butuh {CurrencyFormatter.FormatFull(cost)}.");
                 return false;
             }
             return true;

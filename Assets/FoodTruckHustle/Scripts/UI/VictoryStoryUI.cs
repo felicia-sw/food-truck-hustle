@@ -15,6 +15,9 @@ namespace FoodTruckHustle
 
         Button continueBtn;
         Button menuBtn;
+        Text titleText;
+        Text tierBadgeText;
+        Text storyText;
         Text statsText;
         Text sdgText;
 
@@ -23,32 +26,80 @@ namespace FoodTruckHustle
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => active = null;
 
-        public static void Show(int daysTaken, int balance, string bestCityName, int bestCityProfit, int totalServed, float hygieneScore)
+        public static void Show(
+            int daysTaken,
+            int balance,
+            string bestCityName,
+            int bestCityProfit,
+            int totalBoxesSold,
+            int totalPiecesSold,
+            float avgHygieneScore)
         {
             if (active == null)
                 active = BuildOverlay();
 
             if (active == null) return;
 
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            string cashFormatted = CurrencyFormatter.FormatFull(balance);
+            string tierCode;
+            string tierTitle;
+            string epilogue;
+
+            if (daysTaken <= 3 && avgHygieneScore >= 80f)
+            {
+                tierCode = "TIER S";
+                tierTitle = "SULTAN KOREAN FRIED CHICKEN";
+                epilogue =
+                    $"REKOR {daysTaken} HARI! Berawal dari modal Rp600rb & truk tua Mama, Althaf resmi jadi Jutawan Muda KFC " +
+                    $"setelah menjual {totalBoxesSold} box ({totalPiecesSold} potong) ayam super higienis! " +
+                    "Antrean mengular dari Jogja sampai Surabaya—kerajaan bisnis Althaf resmi dimulai!";
+            }
+            else if (daysTaken <= 4)
+            {
+                tierCode = "TIER A";
+                tierTitle = "BOS FOOD TRUCK JAWA";
+                epilogue =
+                    $"Luar biasa! Dalam {daysTaken} hari keliling Pulau Jawa, Althaf resmi jadi Jutawan dengan saldo {cashFormatted} " +
+                    $"setelah menjual {totalBoxesSold} box ({totalPiecesSold} potong) Korean Fried Chicken. " +
+                    "Resep Althaf mulai viral dan siap naik kelas!";
+            }
+            else
+            {
+                tierCode = "TIER B";
+                tierTitle = "JUTAWAN RINTISAN";
+                epilogue =
+                    $"Tepat di hari terakhir! Althaf resmi jadi Jutawan Muda setelah menjual {totalBoxesSold} box ({totalPiecesSold} potong) " +
+                    "Korean Fried Chicken. Mama puas, kunci truk resmi jadi milik Althaf, dan bisnis siap melaju lebih jauh!";
+            }
+
+            if (active.titleText != null)
+                active.titleText.text = $"{tierCode} — {tierTitle}!";
+
+            if (active.storyText != null)
+                active.storyText.text = epilogue;
+
             string bestLine = !string.IsNullOrEmpty(bestCityName)
-                ? $"{bestCityName} (+${bestCityProfit})"
+                ? $"{bestCityName} ({CurrencyFormatter.FormatSignedFull(bestCityProfit)})"
                 : "Yogyakarta";
 
             if (active.statsText != null)
             {
                 active.statsText.text =
-                    $"Hari Ditempuh : {daysTaken} hari\n" +
-                    $"Saldo Terkumpul : ${balance} / ${GameManager.MotherTreatmentGoal}\n" +
-                    $"Kota Paling Untung : {bestLine}\n" +
-                    $"Total Pembeli Puas : {totalServed} orang";
+                    $"Hari Ditempuh      : {daysTaken} / {GameManager.MaxChallengeDays} hari\n" +
+                    $"Saldo Akhir        : {cashFormatted} / {CurrencyFormatter.FormatFull(GameManager.VictoryTargetCash)}\n" +
+                    $"Total Terjual      : {totalBoxesSold} box ({totalPiecesSold} potong ayam)\n" +
+                    $"Rata-rata Hygiene  : {Mathf.RoundToInt(avgHygieneScore)}%   •   Kota Terbaik: {bestLine}";
             }
 
             if (active.sdgText != null)
             {
                 active.sdgText.text =
-                    $"SDG 3 (Kesehatan): Biaya berobat Ibu terkumpul, kebersihan dapur {Mathf.RoundToInt(hygieneScore)}%.\n" +
-                    "SDG 8 (Ekonomi UMKM): Riset pasar lintas kota membantu usaha kecil berkembang.\n" +
-                    "SDG 12 (Kurangi Limbah): Kelola stok kulkas & buang sampah kardus biar tidak mubazir.";
+                    $"SDG 3 (Kesehatan): Kebersihan dapur rata-rata {Mathf.RoundToInt(avgHygieneScore)}% — ayam goreng aman & higienis.\n" +
+                    "SDG 8 (Ekonomi UMKM): Dari modal Rp600rb tembus Rp1,5jt lewat riset pasar lintas kota.\n" +
+                    "SDG 12 (Kurangi Limbah): Stok kulkas terjaga & kardus dikelola agar bahan tidak mubazir.";
             }
 
             active.gameObject.SetActive(true);
@@ -125,15 +176,13 @@ namespace FoodTruckHustle
             hrt.anchoredPosition = Vector2.zero;
             hrt.sizeDelta = new Vector2(0f, 76f);
 
-            var title = MakeText(header.transform, "Title", "BIAYA BEROBAT IBU TERKUMPUL!", displayFont, 32, TextAnchor.MiddleCenter, paper);
-            Stretch(title.rectTransform, 16f, 0f, -16f, 0f);
+            comp.titleText = MakeText(header.transform, "Title", "ALTHAF RESMI JADI JUTAWAN!", displayFont, 28, TextAnchor.MiddleCenter, paper);
+            Stretch(comp.titleText.rectTransform, 16f, 0f, -16f, 0f);
 
-            // Heartfelt plain story line
-            var story = MakeText(card.transform, "Story",
-                "Uang hasil keliling kota dengan truk tua ini akhirnya cukup buat dikirim ke rumah. Ibu bisa lanjut berobat tanpa khawatir biaya, dan usaha ayam goreng Korea ini siap jalan terus.",
-                bodyFont, 21, TextAnchor.UpperLeft, ink);
-            story.lineSpacing = 1.25f;
-            SetTopBox(story.rectTransform, 40f, -96f, -40f, 110f);
+            // Dynamic 3-Tier Epilogue
+            comp.storyText = MakeText(card.transform, "Story", "", bodyFont, 19, TextAnchor.UpperLeft, ink);
+            comp.storyText.lineSpacing = 1.24f;
+            SetTopBox(comp.storyText.rectTransform, 40f, -92f, -40f, 118f);
 
             // Stats box
             comp.statsText = MakeText(card.transform, "Stats", "", bodyFont, 20, TextAnchor.UpperLeft, ink);

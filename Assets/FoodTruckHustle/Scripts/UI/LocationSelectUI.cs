@@ -165,18 +165,16 @@ namespace FoodTruckHustle
         {
             if (districts == null || selectedIndex < 0 || selectedIndex >= districts.Length) return;
             var d = districts[selectedIndex];
-            int balance = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : 200;
+            int balance = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : GameManager.InitialCapital;
             bool canAfford = balance >= d.rentCost;
-            string rentStr = d.rentCost > 0 ? $"Sewa Lapak: ${d.rentCost}" : "Sewa Lapak: GRATIS";
+            string rentStr = d.rentCost > 0 ? $"Sewa Lapak: {CurrencyFormatter.FormatFull(d.rentCost)}" : "Sewa Lapak: GRATIS";
 
             if (cityInfoText != null)
             {
                 string histLine;
                 if (GameManager.TryGetCityHistory(d.districtId, out var h))
                 {
-                    string sign = h.lastProfit >= 0 ? "+" : "";
-                    string bestSign = h.bestProfit >= 0 ? "+" : "";
-                    histLine = $"Riwayat ({h.visits}x): Omzet ${h.lastRevenue} | Laba {sign}${h.lastProfit} | Rekor {bestSign}${h.bestProfit}";
+                    histLine = $"Riwayat ({h.visits}x): Omzet {CurrencyFormatter.FormatFull(h.lastRevenue)} | Laba {CurrencyFormatter.FormatSignedFull(h.lastProfit)} | Rekor {CurrencyFormatter.FormatSignedFull(h.bestProfit)}";
                 }
                 else
                 {
@@ -193,7 +191,7 @@ namespace FoodTruckHustle
         {
             if (districts == null || selectedIndex < 0 || selectedIndex >= districts.Length) return;
             var d = districts[selectedIndex];
-            int balance = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : 200;
+            int balance = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : GameManager.InitialCapital;
             if (balance < d.rentCost)
             {
                 GameEvents.RaisePlaySfx("error");

@@ -24,9 +24,9 @@ namespace FoodTruckHustle
         [SerializeField] Transform deliveryPoint;
 
         [Header("Supplier Prices")]
-        [SerializeField] int smallBoxPrice = 22;
-        [SerializeField] int mediumBoxPrice = 40;
-        [SerializeField] int largeBoxPrice = 56;
+        [SerializeField] int smallBoxPrice = 66000;
+        [SerializeField] int mediumBoxPrice = 120000;
+        [SerializeField] int largeBoxPrice = 168000;
 
         [Header("UI Wiring")]
         [SerializeField] GameObject phonePanel;
@@ -106,11 +106,26 @@ namespace FoodTruckHustle
             if (upgradeSystem != null)
                 upgradeSystem.OnUpgradesChanged += RefreshUpgradeButtons;
 
-            int initialMoney = PlayerEconomyBridge.Instance != null ? PlayerEconomyBridge.Instance.Balance : 200;
+            int initialMoney = PlayerEconomyBridge.Instance != null ? PlayerEconomyBridge.Instance.Balance : 600000;
             UpdateMoneyUI(initialMoney);
+            RefreshSupplierBoxLabels();
             ShowSupplierTab();
             RefreshUpgradeButtons();
             SetOpen(false);
+        }
+
+        void RefreshSupplierBoxLabels()
+        {
+            SetButtonLabel(buySmallBoxButton, $"Kardus Kecil (2 Ayam)  -  {CurrencyFormatter.FormatFull(smallBoxPrice)}");
+            SetButtonLabel(buyMediumBoxButton, $"Kardus Sedang (4 Ayam)  -  {CurrencyFormatter.FormatFull(mediumBoxPrice)}");
+            SetButtonLabel(buyLargeBoxButton, $"Kardus Besar (6 Ayam)  -  {CurrencyFormatter.FormatFull(largeBoxPrice)}");
+        }
+
+        static void SetButtonLabel(Button btn, string text)
+        {
+            if (btn == null) return;
+            var lbl = btn.GetComponentInChildren<Text>(true);
+            if (lbl != null) lbl.text = text;
         }
 
         void Update()
@@ -176,7 +191,7 @@ namespace FoodTruckHustle
             if (!eco.TrySpendMoney(cost))
             {
                 GameEvents.RaisePlaySfx("error");
-                SetStatus($"Uang tidak cukup untuk {label} (${cost})");
+                SetStatus($"Uang tidak cukup untuk {label} ({CurrencyFormatter.FormatFull(cost)})");
                 return;
             }
 
@@ -189,7 +204,7 @@ namespace FoodTruckHustle
             box.name = $"{prefab.name}_{deliveredCount}";
 
             GameEvents.RaisePlaySfx("cash");
-            SetStatus($"{label} terkirim (-${cost})");
+            SetStatus($"{label} terkirim (-{CurrencyFormatter.FormatFull(cost)})");
             KitchenFeedback.Say($"Stok terkirim: {label}");
         }
 
@@ -240,26 +255,26 @@ namespace FoodTruckHustle
             if (cleanExteriorLabel != null)
                 cleanExteriorLabel.text = upgradeSystem.IsTruckExteriorClean
                     ? "Bersihkan Eksterior Truk  [DIMILIKI]"
-                    : $"Bersihkan Eksterior Truk (+15 Kebersihan & Tip)  -  ${upgradeSystem.CleanExteriorPrice}";
+                    : $"Bersihkan Eksterior Truk (+15 Kebersihan & Tip)  -  {CurrencyFormatter.FormatFull(upgradeSystem.CleanExteriorPrice)}";
 
             if (speedBootsButton != null) speedBootsButton.interactable = !upgradeSystem.HasSpeedBoots;
             if (speedBootsLabel != null)
                 speedBootsLabel.text = upgradeSystem.HasSpeedBoots
                     ? "Sepatu Koki Anti-Selip (+25% Kecepatan)  [DIMILIKI]"
-                    : $"Sepatu Koki Anti-Selip (+25% Kecepatan)  -  ${upgradeSystem.SpeedBootsPrice}";
+                    : $"Sepatu Koki Anti-Selip (+25% Kecepatan)  -  {CurrencyFormatter.FormatFull(upgradeSystem.SpeedBootsPrice)}";
 
             if (extendedReachButton != null) extendedReachButton.interactable = !upgradeSystem.HasExtendedReach;
             if (extendedReachLabel != null)
                 extendedReachLabel.text = upgradeSystem.HasExtendedReach
                     ? "Penjepit Jangkauan Panjang (3.5m)  [DIMILIKI]"
-                    : $"Penjepit Jangkauan Panjang (3.5m)  -  ${upgradeSystem.ExtendedReachPrice}";
+                    : $"Penjepit Jangkauan Panjang (3.5m)  -  {CurrencyFormatter.FormatFull(upgradeSystem.ExtendedReachPrice)}";
 
             bool alreadyFullHygiene = HygieneManager.Instance != null && HygieneManager.Instance.HygieneScore >= 99.5f;
             if (deepSanitizerButton != null) deepSanitizerButton.interactable = !alreadyFullHygiene;
             if (deepSanitizerLabel != null)
                 deepSanitizerLabel.text = alreadyFullHygiene
                     ? "Sanitizer Pembersih Menyeluruh  [KEBERSIHAN 100%]"
-                    : $"Sanitizer Pembersih Menyeluruh (+25 Kebersihan)  -  ${upgradeSystem.DeepSanitizerPrice}";
+                    : $"Sanitizer Pembersih Menyeluruh (+25 Kebersihan)  -  {CurrencyFormatter.FormatFull(upgradeSystem.DeepSanitizerPrice)}";
         }
 
         void OnGameStateChanged(GameState state)
@@ -272,7 +287,7 @@ namespace FoodTruckHustle
         void UpdateMoneyUI(int total)
         {
             if (moneyText != null)
-                moneyText.text = $"Saldo: ${total}";
+                moneyText.text = $"Saldo: {CurrencyFormatter.FormatFull(total)}";
         }
 
         void SetStatus(string msg)

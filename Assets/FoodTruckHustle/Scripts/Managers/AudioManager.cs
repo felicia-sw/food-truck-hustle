@@ -33,6 +33,7 @@ namespace FoodTruckHustle
         readonly Dictionary<string, AudioClip> proceduralCache = new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
         static AudioClip cachedProceduralBgm;
         float bgmDuckMultiplier = 1f;
+        bool isUrgentBgmPitch;
 
         public float MasterVolume
         {
@@ -91,6 +92,7 @@ namespace FoodTruckHustle
             GameEvents.OnOrderCompleted += HandleOrderCompleted;
             GameEvents.OnOrderFailed += HandleOrderFailed;
             GameEvents.OnGameStateChanged += HandleGameStateChanged;
+            GameEvents.OnTimeOfDayChanged += HandleTimeOfDayChanged;
         }
 
         void OnDisable()
@@ -100,12 +102,36 @@ namespace FoodTruckHustle
             GameEvents.OnOrderCompleted -= HandleOrderCompleted;
             GameEvents.OnOrderFailed -= HandleOrderFailed;
             GameEvents.OnGameStateChanged -= HandleGameStateChanged;
+            GameEvents.OnTimeOfDayChanged -= HandleTimeOfDayChanged;
         }
 
         void HandleGameStateChanged(GameState state)
         {
             bgmDuckMultiplier = (state == GameState.Paused || state == GameState.DayFailed) ? 0.45f : 1f;
+            bool isFinalDay = GameManager.Instance != null && GameManager.Instance.CurrentDay >= GameManager.MaxChallengeDays;
+            if (state == GameState.Open)
+                SetBgmTension(isFinalDay);
+            else
+                SetBgmTension(false);
             UpdateBgmVolume();
+        }
+
+        void HandleTimeOfDayChanged(float t01, string _)
+        {
+            if (GameManager.Instance == null || GameManager.Instance.CurrentState != GameState.Open) return;
+            // Final hour (16:00-17:00, ~last 60s) or Day 5 raises BGM pitch to 1.05f for urgency
+            bool isFinalHour = t01 >= (5f / 6f);
+            bool isFinalDay = GameManager.Instance.CurrentDay >= GameManager.MaxChallengeDays;
+            SetBgmTension(isFinalHour || isFinalDay);
+        }
+
+        void SetBgmTension(bool urgent)
+        {
+            if (isUrgentBgmPitch == urgent && bgmSource != null && Mathf.Approximately(bgmSource.pitch, urgent ? 1.05f : 1f))
+                return;
+            isUrgentBgmPitch = urgent;
+            if (bgmSource != null)
+                bgmSource.pitch = urgent ? 1.05f : 1.0f;
         }
 
         public void StartBgm()

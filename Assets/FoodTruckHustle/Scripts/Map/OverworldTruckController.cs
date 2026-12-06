@@ -297,11 +297,11 @@ namespace FoodTruckHustle
         {
             if (districts == null || activeCityIndex < 0 || activeCityIndex >= districts.Length) return;
             var d = districts[activeCityIndex];
-            string rent = d.rentCost > 0 ? $"Sewa ${d.rentCost}" : "GRATIS";
+            string rent = d.rentCost > 0 ? $"Sewa {CurrencyFormatter.FormatCompact(d.rentCost)}" : "GRATIS";
 
             bool visited = GameManager.TryGetCityHistory(d.districtId, out var hist);
             string historyLine = visited
-                ? $"Riwayat ({hist.visits}x): Laba terakhir {(hist.lastProfit >= 0 ? "+" : "")}${hist.lastProfit}"
+                ? $"Riwayat ({hist.visits}x): Laba terakhir {CurrencyFormatter.FormatSignedCompact(hist.lastProfit)}"
                 : "Belum pernah dikunjungi";
 
             if (bubbleTitleText != null)
@@ -314,7 +314,17 @@ namespace FoodTruckHustle
             {
                 int bal = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : GameManager.PendingDisplayBalance;
                 int nextDay = GameManager.Instance != null ? GameManager.Instance.CurrentDay + 1 : GameManager.PendingDisplayDay;
-                hudStatusText.text = $"Hari ke-{nextDay}  |  Tabungan Ibu: ${bal} / ${GameManager.MotherTreatmentGoal}  |  {d.displayName}  |  Hover Kota: Riwayat";
+                int daysLeft = Mathf.Max(0, GameManager.MaxChallengeDays - nextDay);
+                hudStatusText.text =
+                    $"Hari ke-{nextDay}/{GameManager.MaxChallengeDays} (Sisa {daysLeft} Hari)  |  " +
+                    $"{CurrencyFormatter.FormatFull(bal)} / Rp1.500.000  |  {d.displayName}  |  Hover Kota: Riwayat";
+
+                if (nextDay == GameManager.MaxChallengeDays - 1)
+                    hudStatusText.color = new Color(1f, 0.78f, 0.25f, 1f);
+                else if (nextDay >= GameManager.MaxChallengeDays)
+                    hudStatusText.color = new Color(1f, 0.36f, 0.30f, 1f);
+                else
+                    hudStatusText.color = new Color(1f, 0.96f, 0.89f, 1f);
             }
         }
 
@@ -387,7 +397,7 @@ namespace FoodTruckHustle
 
         void PopulateHoverHistoryCard(DistrictOption d)
         {
-            string rent = d.rentCost > 0 ? $"Sewa ${d.rentCost}" : "Sewa Gratis";
+            string rent = d.rentCost > 0 ? $"Sewa {CurrencyFormatter.FormatFull(d.rentCost)}" : "Sewa Gratis";
             bool visited = GameManager.TryGetCityHistory(d.districtId, out var h);
 
             if (hoverHeaderBg != null)
@@ -404,12 +414,10 @@ namespace FoodTruckHustle
                 {
                     hoverBodyText.text =
                         "Belum ada catatan jualan di kota ini.\n\n" +
-                        "Coba mangkal di sini untuk melihat ramai-tidaknya pembeli serta mencatat omzet dan laba bersihmu.";
+                        "Coba mangkal di sini untuk tes ombak serta mencatat omzet dan laba bersihmu.";
                 }
                 else
                 {
-                    string lastSign = h.lastProfit >= 0 ? "+" : "";
-                    string bestSign = h.bestProfit >= 0 ? "+" : "";
                     string topMenuLine = !string.IsNullOrEmpty(h.topOrderedMenu)
                         ? $"\nSering dipesan : {h.topOrderedMenu}"
                         : string.Empty;
@@ -417,9 +425,9 @@ namespace FoodTruckHustle
                     hoverBodyText.text =
                         $"Hari dikunjungi : {h.visits} hari\n" +
                         $"Pembeli dilayani : {h.totalServed} orang\n" +
-                        $"Omzet terakhir : ${h.lastRevenue}\n" +
-                        $"Laba terakhir : {lastSign}${h.lastProfit}\n" +
-                        $"Rekor laba : {bestSign}${h.bestProfit}" +
+                        $"Omzet terakhir : {CurrencyFormatter.FormatFull(h.lastRevenue)}\n" +
+                        $"Laba terakhir : {CurrencyFormatter.FormatSignedFull(h.lastProfit)}\n" +
+                        $"Rekor laba : {CurrencyFormatter.FormatSignedFull(h.bestProfit)}" +
                         topMenuLine;
                 }
             }
@@ -530,7 +538,7 @@ namespace FoodTruckHustle
             {
                 GameEvents.RaisePlaySfx("error");
                 if (hudStatusText != null)
-                    hudStatusText.text = $"Saldo kurang untuk {d.displayName} (Sewa ${d.rentCost}, Saldo ${bal}), pilih Yogyakarta (GRATIS)!";
+                    hudStatusText.text = $"Saldo kurang untuk {d.displayName} (Sewa {CurrencyFormatter.FormatFull(d.rentCost)}, Saldo {CurrencyFormatter.FormatFull(bal)}), pilih Yogyakarta (GRATIS)!";
                 return;
             }
 
