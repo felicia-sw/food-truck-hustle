@@ -370,9 +370,9 @@ namespace FoodTruckHustle
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            // Inherit crisp Nunito/Fredoka from the scene UI (never blurry PixelifySans or default Arial!)
-            Font bodyFont = FindSceneFont("Nunito") ?? FindSceneFont("Fredoka");
-            Font displayFont = FindSceneFont("Fredoka") ?? bodyFont;
+            // Full pixel Minecraft-inspired look: inherit PixelifySans from the scene UI
+            Font bodyFont = FindSceneFont("Pixelify");
+            Font displayFont = bodyFont;
 
             boxRoot = new GameObject("SubtitleBox", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
             boxRoot.transform.SetParent(canvasGo.transform, false);

@@ -218,7 +218,7 @@ namespace FoodTruckHustle
         {
             foreach (var t in FindObjectsByType<Text>())
             {
-                if (t != null && t.font != null && t.font.name.IndexOf("Nunito", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                if (t != null && t.font != null && t.font.name.IndexOf("Pixelify", System.StringComparison.OrdinalIgnoreCase) >= 0)
                     return t.font;
             }
             return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

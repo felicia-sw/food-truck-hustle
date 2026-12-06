@@ -286,7 +286,7 @@ namespace FoodTruckHustle
 
         static StoryIntroOverlayUI BuildOverlay()
         {
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font font = FindPixelFont();
             Color cream = new Color(1f, 0.96f, 0.89f, 1f);
             Color amber = new Color(0.96f, 0.68f, 0.14f, 1f);
             Color muted = new Color(0.76f, 0.70f, 0.62f, 0.80f);
@@ -353,6 +353,17 @@ namespace FoodTruckHustle
             });
 
             return overlay;
+        }
+
+        static Font FindPixelFont()
+        {
+            foreach (var t in FindObjectsByType<Text>())
+                if (t != null && t.font != null && t.font.name.IndexOf("Pixelify", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return t.font;
+            foreach (var f in Resources.FindObjectsOfTypeAll<Font>())
+                if (f != null && f.name.IndexOf("Pixelify", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return f;
+            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         }
 
         static Text CreateText(Transform parent, string name, string content, Font font, int size, TextAnchor align, Color color, FontStyle style)

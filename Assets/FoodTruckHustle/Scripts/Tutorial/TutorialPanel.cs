@@ -51,11 +51,11 @@ namespace FoodTruckHustle
 
         static Font ResolveReadableFont(Font requested)
         {
-            if (requested != null && requested.name.IndexOf("Pixelify", System.StringComparison.OrdinalIgnoreCase) < 0)
+            if (requested != null && requested.name.IndexOf("Pixelify", System.StringComparison.OrdinalIgnoreCase) >= 0)
                 return requested;
             foreach (var txt in FindObjectsByType<Text>())
             {
-                if (txt != null && txt.font != null && txt.font.name.IndexOf("Nunito", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                if (txt != null && txt.font != null && txt.font.name.IndexOf("Pixelify", System.StringComparison.OrdinalIgnoreCase) >= 0)
                     return txt.font;
             }
             return requested != null ? requested : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

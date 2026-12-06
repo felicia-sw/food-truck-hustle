@@ -139,8 +139,8 @@ namespace FoodTruckHustle
 
             var comp = canvasGo.AddComponent<VictoryStoryUI>();
 
-            Font displayFont = FindFont("Fredoka");
-            Font bodyFont    = FindFont("Nunito");
+            Font displayFont = FindFont("Pixelify");
+            Font bodyFont    = FindFont("Pixelify");
             Color ink        = new Color(0.13f, 0.07f, 0.05f, 1f);
             Color paper      = new Color(1f, 0.96f, 0.87f, 1f);
             Color red        = new Color(0.85f, 0.22f, 0.12f, 1f);

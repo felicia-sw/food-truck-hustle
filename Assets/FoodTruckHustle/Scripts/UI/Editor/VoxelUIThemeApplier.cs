@@ -17,9 +17,9 @@ namespace FoodTruckHustle.EditorTools
     /// </summary>
     public static class VoxelUIThemeApplier
     {
-        const string DisplayFontPath = "Assets/FoodTruckHustle/Fonts/Fredoka-Bold.ttf";
-        const string BodyFontPath    = "Assets/FoodTruckHustle/Fonts/Nunito-Bold.ttf";
-        const string SoftFontPath    = "Assets/FoodTruckHustle/Fonts/Nunito-SemiBold.ttf";
+        const string DisplayFontPath = "Assets/FoodTruckHustle/Fonts/PixelifySans.ttf";
+        const string BodyFontPath    = "Assets/FoodTruckHustle/Fonts/PixelifySans.ttf";
+        const string SoftFontPath    = "Assets/FoodTruckHustle/Fonts/PixelifySans.ttf";
         const string HudPath         = "Assets/FoodTruckHustle/Prefabs/PF_MainCanvasUI.prefab";
         const string PhonePath       = "Assets/FoodTruckHustle/Prefabs/PF_SupplierUI.prefab";
         const string MapScenePath    = "Assets/FoodTruckHustle/Scenes/MapSelect.unity";
