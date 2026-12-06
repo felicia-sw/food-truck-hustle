@@ -158,11 +158,15 @@ namespace FoodTruckHustle
 
         public void OnPlayClicked()
         {
+            if (StoryIntroOverlayUI.IsPlaying) return;
             GameEvents.RaisePlaySfx("click");
-            if (Application.CanStreamedLevelBeLoaded("MapSelect"))
-                GameManager.OpenMapSelect(isNewGame: true);
-            else
-                GameManager.Instance?.StartNewGame();
+            StoryIntroOverlayUI.Play(() =>
+            {
+                if (Application.CanStreamedLevelBeLoaded("MapSelect"))
+                    GameManager.OpenMapSelect(isNewGame: true);
+                else
+                    GameManager.Instance?.StartNewGame();
+            });
         }
 
         public void OnMuteToggle()
