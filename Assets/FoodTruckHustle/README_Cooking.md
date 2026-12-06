@@ -44,7 +44,12 @@ Alur lengkap satu ayam: `1` ayam utuh → tahan `C` (3 potongan) → `F` (2 drum
 ## Aturan food safety
 
 - Bahan dengan `ItemData.needsFridge` basi setelah 90 detik total di luar kulkas (waktu di kulkas/di penggorengan tidak dihitung).
+  Peringatan "hampir basi" muncul 30 detik sebelumnya.
 - Memotong ayam mentah membuat tangan kotor; mengemas dengan tangan kotor ditolak sampai cuci tangan.
+- Waktu matang: boneless 5 detik, sayap 7 detik, drumstick 9 detik. Gosong 8 detik setelah matang, jadi keranjang
+  campur (drumstick + sayap + boneless) masih aman diangkat 4 detik setelah drumstick matang.
+- Bar masak di atas keranjang/panci: `MASAK...` mengikuti potongan paling lambat, `ANGKAT!` saat semua matang,
+  `ANGKAT SEKARANG!` / `HAMPIR GOSONG!` saat potongan tercepat mendekati gosong.
 - Masak terlalu lama → gosong + asap hitam; gosong/basi tidak bisa dikemas, harus dibuang.
 - Tingkat matang: mentah → setengah matang (tekstur `HalfCooked`) → matang (`GoldenCrispy`) → gosong (`Burnt`).
 
@@ -52,4 +57,6 @@ Alur lengkap satu ayam: `1` ayam utuh → tahan `C` (3 potongan) → `F` (2 drum
 
 - `DayNightCycle`: matahari turun, oranye, dan redup dari siang ke sore (default 300 detik per hari).
 - `CabinLights`: lampu LED dan neon plafon menyala saat sore (`t ≥ 0.55`); neon berkedip saat menyala dan sesekali.
+  `brightness` (default 0.4) mengecilkan intensitas dari scene agar kabin sore tidak lebih terang dari siang.
+- `ExteriorBackdropTint`: tiap kota selalu memakai gambar landmark-nya; gambar jalan umum hanya cadangan.
 - Pendar kompor (`StoveStation`) dan lampu dalam kulkas (`LightWhileOpen`) ikut kenop/pintu.
