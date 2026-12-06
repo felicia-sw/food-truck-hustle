@@ -158,6 +158,10 @@ namespace FoodTruckHustle
         {
             if (string.IsNullOrEmpty(sfxId) || sfxSource == null) return;
 
+            sfxSource.pitch = string.Equals(sfxId, "chop", StringComparison.OrdinalIgnoreCase)
+                ? UnityEngine.Random.Range(0.92f, 1.08f)
+                : 1f;
+
             if (clipMap.TryGetValue(sfxId, out var entry) && entry.clip != null)
             {
                 float vol = entry.volume > 0f ? entry.volume : 1f;

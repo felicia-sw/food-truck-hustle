@@ -19,6 +19,11 @@ namespace FoodTruckHustle
         public string trafficLabel;
         public float patienceMultiplier;
         public int rentCost;
+        public int maxCustomersPerDay;
+        public float orderSpawnIntervalSeconds;
+        public float tipMultiplier;
+        [Range(0f, 1f)] public float sauceOrderChance;
+        [Range(0f, 1f)] public float popularMenuWeight;
         public Vector2 mapNormalizedPos; // 0..1 coordinates on the Overworld Map
 
         public static DistrictOption[] DefaultDistricts => new[]
@@ -29,11 +34,16 @@ namespace FoodTruckHustle
                 displayName = "Yogyakarta",
                 vibeDescription = "Ramai mahasiswa & wisatawan, suka porsi klasik yang ramah kantong.",
                 popularMenuItemId = "box_drumstick",
-                popularMenuLabel = "Box Drumstick ($15)",
+                popularMenuLabel = "Box Drumstick ($10)",
                 ingredientTip = "Siapkan banyak potongan Drumstick",
                 trafficLabel = "Ramai • Sabar",
-                patienceMultiplier = 1.15f,
+                patienceMultiplier = 1.20f,
                 rentCost = 0,
+                maxCustomersPerDay = 7,
+                orderSpawnIntervalSeconds = 32f,
+                tipMultiplier = 0.85f,
+                sauceOrderChance = 0.35f,
+                popularMenuWeight = 0.50f,
                 mapNormalizedPos = new Vector2(0.579f, 0.279f)
             },
             new DistrictOption
@@ -42,11 +52,16 @@ namespace FoodTruckHustle
                 displayName = "Bandung",
                 vibeDescription = "Anak muda nongkrong sore, paling doyan ngemil sayap crispy.",
                 popularMenuItemId = "box_wings",
-                popularMenuLabel = "Box Sayap ($16)",
+                popularMenuLabel = "Box Sayap ($11)",
                 ingredientTip = "Stok ekstra potongan Sayap",
                 trafficLabel = "Santai • Sabar",
                 patienceMultiplier = 1.10f,
-                rentCost = 10,
+                rentCost = 12,
+                maxCustomersPerDay = 9,
+                orderSpawnIntervalSeconds = 25f,
+                tipMultiplier = 1.00f,
+                sauceOrderChance = 0.50f,
+                popularMenuWeight = 0.50f,
                 mapNormalizedPos = new Vector2(0.261f, 0.478f)
             },
             new DistrictOption
@@ -55,11 +70,16 @@ namespace FoodTruckHustle
                 displayName = "Jakarta",
                 vibeDescription = "Pekerja kantoran super sibuk, cari ayam boneless praktis tanpa tulang.",
                 popularMenuItemId = "box_boneless",
-                popularMenuLabel = "Box Boneless ($18)",
+                popularMenuLabel = "Box Boneless ($14)",
                 ingredientTip = "Perbanyak potongan Boneless",
                 trafficLabel = "Sangat Ramai • Terburu-buru",
                 patienceMultiplier = 0.85f,
-                rentCost = 20,
+                rentCost = 22,
+                maxCustomersPerDay = 12,
+                orderSpawnIntervalSeconds = 18f,
+                tipMultiplier = 1.30f,
+                sauceOrderChance = 0.65f,
+                popularMenuWeight = 0.50f,
                 mapNormalizedPos = new Vector2(0.176f, 0.679f)
             },
             new DistrictOption
@@ -68,11 +88,16 @@ namespace FoodTruckHustle
                 displayName = "Surabaya",
                 vibeDescription = "Kota Pahlawan! Pembeli suka porsi rame-rame & paket lengkap puas.",
                 popularMenuItemId = "box_combo",
-                popularMenuLabel = "Box Combo ($25)",
+                popularMenuLabel = "Box Combo ($29)",
                 ingredientTip = "Siapkan Drumstick + Sayap + Boneless seimbang",
                 trafficLabel = "Ramai • Tip Besar",
-                patienceMultiplier = 1.00f,
-                rentCost = 25,
+                patienceMultiplier = 0.95f,
+                rentCost = 32,
+                maxCustomersPerDay = 11,
+                orderSpawnIntervalSeconds = 20f,
+                tipMultiplier = 1.25f,
+                sauceOrderChance = 0.60f,
+                popularMenuWeight = 0.55f,
                 mapNormalizedPos = new Vector2(0.823f, 0.403f)
             }
         };

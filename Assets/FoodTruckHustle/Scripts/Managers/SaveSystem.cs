@@ -64,6 +64,7 @@ namespace FoodTruckHustle
             if (data == null) return false;
             try
             {
+                Directory.CreateDirectory(Application.persistentDataPath);
                 data.savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
                 string json = JsonUtility.ToJson(data, prettyPrint: true);
                 string tmpPath = SavePath + ".tmp";

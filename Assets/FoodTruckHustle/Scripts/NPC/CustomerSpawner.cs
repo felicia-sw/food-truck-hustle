@@ -17,6 +17,9 @@ namespace FoodTruckHustle
 
         float timer;
         bool spawningActive;
+        int spawnedToday;
+
+        public int SpawnedToday => spawnedToday;
 
         void OnEnable()
         {
@@ -51,11 +54,12 @@ namespace FoodTruckHustle
             }
 
             if (!spawningActive || customerPrefab == null || queueManager == null) return;
+            if (HasReachedDailyTrafficCap()) return;
             if (!queueManager.HasOpenSlot) return;
 
-            // Never leave the window empty for long during Open phase
-            if (queueManager.Count == 0 && timer > 0.4f)
-                timer = 0.4f;
+            // Never leave the window empty for long during Open phase while daily quota remains
+            if (queueManager.Count == 0 && timer > 0.6f)
+                timer = 0.6f;
 
             timer -= Time.deltaTime;
             if (timer <= 0f)
@@ -63,6 +67,13 @@ namespace FoodTruckHustle
                 SpawnOne();
                 ScheduleNextSpawn();
             }
+        }
+
+        bool HasReachedDailyTrafficCap()
+        {
+            if (GameManager.Instance == null) return false;
+            int cap = GameManager.Instance.ActiveDistrict.maxCustomersPerDay;
+            return cap > 0 && spawnedToday >= cap;
         }
 
         public void Configure(CustomerAI prefab, QueueManager queue)
@@ -82,6 +93,10 @@ namespace FoodTruckHustle
         void HandleGameStateChanged(GameState state)
         {
             spawningActive = state == GameState.Open;
+            if (state == GameState.Prep || state == GameState.MainMenu)
+            {
+                spawnedToday = 0;
+            }
             if (state == GameState.Open)
             {
                 if (queueManager == null || queueManager.Count == 0)
@@ -95,6 +110,17 @@ namespace FoodTruckHustle
 
         void ScheduleNextSpawn()
         {
+            float districtInterval = GameManager.Instance != null
+                ? GameManager.Instance.ActiveDistrict.orderSpawnIntervalSeconds
+                : 0f;
+
+            if (districtInterval > 1f)
+            {
+                // City-calibrated arrival interval (e.g. Yogya 32s, Bandung 25s, Surabaya 20s, Jakarta 18s)
+                timer = Random.Range(districtInterval * 0.78f, districtInterval * 1.15f);
+                return;
+            }
+
             int day = GameManager.Instance != null ? GameManager.Instance.CurrentDay : 1;
             float daySpeedup = Mathf.Clamp((day - 1) * 0.6f, 0f, 2.5f);
             float min = Mathf.Max(2.5f, minSpawnInterval - daySpeedup);
@@ -105,6 +131,8 @@ namespace FoodTruckHustle
         public CustomerAI SpawnOne()
         {
             if (customerPrefab == null || queueManager == null || !queueManager.HasOpenSlot)
+                return null;
+            if (HasReachedDailyTrafficCap())
                 return null;
 
             Vector3 spawnPos = queueManager.SpawnPoint != null ? queueManager.SpawnPoint.position : transform.position;
@@ -120,6 +148,7 @@ namespace FoodTruckHustle
                 return null;
             }
 
+            spawnedToday++;
             instance.Initialize(queueManager, slot, queueManager.GetSlotPosition(slot));
             return instance;
         }

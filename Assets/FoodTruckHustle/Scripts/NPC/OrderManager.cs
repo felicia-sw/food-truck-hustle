@@ -29,8 +29,8 @@ namespace FoodTruckHustle
         [SerializeField] float minPatienceSeconds = 110f;
         [SerializeField] float maxPatienceSeconds = 150f;
         [SerializeField] float fastServePatienceThreshold = 0.55f;
-        [SerializeField] int fastServeTip = 4;
-        [SerializeField] int cleanTruckTipBonus = 3;
+        [SerializeField] int fastServeTip = 2;
+        [SerializeField] int cleanTruckTipBonus = 2;
         [SerializeField] float badFoodHygienePenalty = 12f;
         [SerializeField] float lostCustomerHygienePenalty = 5f;
 
@@ -38,6 +38,8 @@ namespace FoodTruckHustle
         int nextOrderSeq = 1;
         string preferredMenuItemId = string.Empty;
         float districtPatienceMultiplier = 1f;
+        float districtTipMultiplier = 1f;
+        float districtPopularMenuWeight = 0.50f;
 
         public IReadOnlyList<OrderData> ActiveOrders => activeOrders;
 
@@ -45,6 +47,8 @@ namespace FoodTruckHustle
         {
             preferredMenuItemId = district.popularMenuItemId ?? string.Empty;
             districtPatienceMultiplier = district.patienceMultiplier > 0.2f ? district.patienceMultiplier : 1f;
+            districtTipMultiplier = district.tipMultiplier > 0.1f ? district.tipMultiplier : 1f;
+            districtPopularMenuWeight = district.popularMenuWeight > 0.05f ? Mathf.Clamp01(district.popularMenuWeight) : 0.50f;
         }
 
         void Awake()
@@ -167,9 +171,11 @@ namespace FoodTruckHustle
             }
 
             int sauceBonus = SauceUtility.GetBonusPrice(sauce);
-            int tip = sauceBonus;
-            if (order.Patience01 >= fastServePatienceThreshold) tip += fastServeTip;
-            if (HygieneManager.Instance != null && HygieneManager.Instance.IsTruckClean) tip += cleanTruckTipBonus;
+            float rawServiceTip = 0f;
+            if (order.Patience01 >= fastServePatienceThreshold) rawServiceTip += fastServeTip;
+            if (HygieneManager.Instance != null && HygieneManager.Instance.IsTruckClean) rawServiceTip += cleanTruckTipBonus;
+            int serviceTip = rawServiceTip > 0f ? Mathf.Max(1, Mathf.RoundToInt(rawServiceTip * districtTipMultiplier)) : 0;
+            int tip = sauceBonus + serviceTip;
 
             activeOrders.Remove(order);
             EconomyManager.Instance?.AddMoney(order.RewardPrice, tip);
@@ -215,8 +221,8 @@ namespace FoodTruckHustle
         {
             if (menuItems == null || menuItems.Length == 0) return null;
 
-            // 60% chance to order the selected district's popular menu item
-            if (!string.IsNullOrEmpty(preferredMenuItemId) && UnityEngine.Random.value < 0.60f)
+            // City-calibrated favorite menu probability (50% default, 55% Surabaya Box Combo)
+            if (!string.IsNullOrEmpty(preferredMenuItemId) && UnityEngine.Random.value < districtPopularMenuWeight)
             {
                 foreach (var item in menuItems)
                 {

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Box Combo
   category: 2
   buyPrice: 0
-  sellPrice: 25
+  sellPrice: 29
   icon: {fileID: 0}
   prefab: {fileID: 0}
   needsFridge: 0
