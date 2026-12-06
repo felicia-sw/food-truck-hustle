@@ -104,6 +104,16 @@ namespace FoodTruckHustle
             IsTruckClean = startWithCleanTruck;
             LastPenaltyReason = string.Empty;
             GameEvents.RaiseHygieneScoreChanged(HygieneScore);
+            GameEvents.RaiseTruckCleanlinessChanged(IsTruckClean);
+        }
+
+        /// <summary>Resets hygiene score for a day retry without wiping permanent truck-clean status.</summary>
+        public void ResetScorePreserveTruck(float targetScore = 100f)
+        {
+            HygieneScore = Mathf.Clamp(targetScore, 0f, 100f);
+            LastPenaltyReason = string.Empty;
+            GameEvents.RaiseHygieneScoreChanged(HygieneScore);
+            GameEvents.RaiseTruckCleanlinessChanged(IsTruckClean);
         }
 
         /// <summary>Multiplier applied to customer patience drain (>= 1.0).</summary>

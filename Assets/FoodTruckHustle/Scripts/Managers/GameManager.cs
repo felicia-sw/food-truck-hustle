@@ -120,6 +120,8 @@ namespace FoodTruckHustle
         public DailyRecapData LastRecap { get; private set; }
 
         GameState stateBeforePause = GameState.Prep;
+        GameSaveData dayStartSnapshot;
+        int paidRentToday;
 
         void Awake()
         {
@@ -192,10 +194,11 @@ namespace FoodTruckHustle
                 OrderManager.Instance?.SetActiveDistrict(chosen);
                 StartPrepPhase();
 
-                if (chosen.rentCost > 0 && EconomyManager.Instance != null)
-                    EconomyManager.Instance.TrySpendMoney(chosen.rentCost);
+                paidRentToday = 0;
+                if (chosen.rentCost > 0 && EconomyManager.Instance != null && EconomyManager.Instance.TrySpendMoney(chosen.rentCost))
+                    paidRentToday = chosen.rentCost;
 
-                SaveSystem.SaveCurrentProgress();
+                CaptureDayStartCheckpoint(saveToDisk: true);
 
                 string rentToast = chosen.rentCost > 0 ? $" (Sewa -${chosen.rentCost})" : " (Sewa Gratis)";
                 KitchenFeedback.Say($"Hari {CurrentDay} di {chosen.displayName}{rentToast} • Populer: {chosen.popularMenuLabel}");
@@ -239,7 +242,7 @@ namespace FoodTruckHustle
             EconomyManager.Instance?.ResetWallet();
             HygieneManager.Instance?.ResetFull();
             StartPrepPhase();
-            SaveSystem.SaveCurrentProgress();
+            CaptureDayStartCheckpoint(saveToDisk: true);
         }
 
         public bool LoadSavedGame()
@@ -251,9 +254,7 @@ namespace FoodTruckHustle
             ActiveDistrict = SaveSystem.FindDistrictById(save.activeDistrictId);
             OrderManager.Instance?.SetActiveDistrict(ActiveDistrict);
 
-            ClearKitchenForRetry();
-            var fridge = FindAnyObjectByType<FridgeStorage>();
-            fridge?.DestroyAll();
+            ClearKitchenForRetry(preserveFridge: false);
 
             EconomyManager.Instance?.SetBalance(save.balance);
             HygieneManager.Instance?.RestoreForNextDay(save.hygieneScore, save.isTruckClean, dailyRecovery: 0f);
@@ -263,9 +264,17 @@ namespace FoodTruckHustle
             SaveSystem.RestoreFridgeContents(save.fridgeItems);
 
             StartPrepPhase();
+            CaptureDayStartCheckpoint(saveToDisk: false);
             GameEvents.RaisePlaySfx("save");
             KitchenFeedback.Say($"Progres dimuat: Hari {CurrentDay} di {ActiveDistrict.displayName} (${save.balance})");
             return true;
+        }
+
+        void CaptureDayStartCheckpoint(bool saveToDisk)
+        {
+            dayStartSnapshot = SaveSystem.CaptureCurrentState();
+            if (saveToDisk)
+                SaveSystem.Save(dayStartSnapshot);
         }
 
         public void StartPrepPhase()
@@ -338,7 +347,9 @@ namespace FoodTruckHustle
             }
             else
             {
-                SaveSystem.SaveCurrentProgress();
+                var nextDaySave = SaveSystem.CaptureCurrentState(dayOverride: CurrentDay + 1);
+                nextDaySave.hygieneScore = Mathf.Clamp(nextDaySave.hygieneScore + 20f, 0f, 100f);
+                SaveSystem.Save(nextDaySave);
                 GameEvents.RaisePlaySfx("day_end");
                 SetState(GameState.DayEnd);
             }
@@ -426,8 +437,11 @@ namespace FoodTruckHustle
             ResetKitchenForNewDay();
             StartPrepPhase();
 
-            if (district.rentCost > 0 && EconomyManager.Instance != null)
-                EconomyManager.Instance.TrySpendMoney(district.rentCost);
+            paidRentToday = 0;
+            if (district.rentCost > 0 && EconomyManager.Instance != null && EconomyManager.Instance.TrySpendMoney(district.rentCost))
+                paidRentToday = district.rentCost;
+
+            CaptureDayStartCheckpoint(saveToDisk: true);
 
             string rentToast = district.rentCost > 0 ? $" (Sewa -${district.rentCost})" : " (Sewa Gratis)";
             KitchenFeedback.Say($"Hari {CurrentDay} di {district.displayName}{rentToast} • Populer: {district.popularMenuLabel}");
@@ -468,19 +482,38 @@ namespace FoodTruckHustle
             var econ = EconomyManager.Instance;
             if (econ != null)
             {
-                int restored = Mathf.Max(econ.Balance + econ.DailyExpenses, 30);
+                // Revert today's income and non-rent operational expenses while keeping permanent upgrade costs & paid rent accounted for
+                int nonRentExpenses = Mathf.Max(0, econ.DailyExpenses - paidRentToday);
+                paidRentToday = 0;
+                int restored = Mathf.Max(econ.Balance - econ.DailyIncome + nonRentExpenses, 30);
                 econ.SetBalance(restored);
             }
 
-            ClearKitchenForRetry();
+            if (dayStartSnapshot != null)
+            {
+                // Clean kitchen completely and restore exact day-start fridge stock (prevents wipe AND duplication)
+                ClearKitchenForRetry(preserveFridge: false);
+                SaveSystem.RestoreFridgeContents(dayStartSnapshot.fridgeItems);
+            }
+            else
+            {
+                ClearKitchenForRetry(preserveFridge: true);
+            }
 
             if (CurrentState == GameState.DayFailed)
-                HygieneManager.Instance?.ResetFull();
+            {
+                // Reset hygiene score to 100 so retry isn't soft-locked, while preserving permanent Clean Exterior upgrade
+                HygieneManager.Instance?.ResetScorePreserveTruck(100f);
+            }
+            else if (dayStartSnapshot != null)
+            {
+                HygieneManager.Instance?.ResetScorePreserveTruck(dayStartSnapshot.hygieneScore);
+            }
 
             StartPrepPhase();
         }
 
-        void ClearKitchenForRetry()
+        void ClearKitchenForRetry(bool preserveFridge = true)
         {
             HandHygiene.Wash();
 
@@ -502,20 +535,21 @@ namespace FoodTruckHustle
             if (assembly != null && assembly.Packed != null)
                 assembly.TakePackedMeal();
 
+            // Use DestroyAll() instead of while(TakeLast()) so closed Fridges (CanTake == false) never infinite-loop!
             var holders = FindObjectsByType<ItemHolder>();
             foreach (var holder in holders)
             {
-                while (holder.Items.Count > 0)
-                {
-                    var item = holder.TakeLast();
-                    if (item != null) Destroy(item.gameObject);
-                }
+                if (holder == null) continue;
+                if (preserveFridge && holder is FridgeStorage) continue;
+                holder.DestroyAll();
             }
 
             var looseFoods = FindObjectsByType<FoodItem>();
             foreach (var food in looseFoods)
             {
-                if (food != null) Destroy(food.gameObject);
+                if (food == null) continue;
+                if (preserveFridge && food.Holder is FridgeStorage) continue;
+                Destroy(food.gameObject);
             }
 
             var boxes = FindObjectsByType<SupplyBoxInteractable>();

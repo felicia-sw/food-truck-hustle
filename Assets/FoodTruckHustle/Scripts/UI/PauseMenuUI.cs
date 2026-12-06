@@ -155,8 +155,8 @@ namespace FoodTruckHustle
 
         public void OnConfirmMainMenuYes()
         {
-            SaveSystem.SaveCurrentProgress();
-            GameEvents.RaisePlaySfx("save");
+            // Do not overwrite the clean day-start checkpoint mid-day (prevents losing paid rent/counter stock or cash farming).
+            GameEvents.RaisePlaySfx("click");
             GameManager.Instance?.ReturnToMainMenu();
         }
 

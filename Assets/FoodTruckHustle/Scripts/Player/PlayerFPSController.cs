@@ -116,7 +116,9 @@ namespace FoodTruckHustle
 
         void Update()
         {
-            if (pauseAction != null && pauseAction.WasPressedThisFrame() && !uiModalOpen)
+            // Only allow standalone manual cursor toggle when GameManager is not present (e.g. Test_Player sandbox).
+            // When GameManager exists, it owns ESC (Pause/Resume/Close Phone/Close Modal) and cursor locking.
+            if (GameManager.Instance == null && pauseAction != null && pauseAction.WasPressedThisFrame() && !uiModalOpen && Time.frameCount != lastModalOrStateChangeFrame)
             {
                 manualCursorUnlock = !manualCursorUnlock;
                 ApplyCursorState();
@@ -136,9 +138,12 @@ namespace FoodTruckHustle
             HandleMove();
         }
 
+        int lastModalOrStateChangeFrame = -1;
+
         public void SetUIModalOpen(bool isOpen)
         {
             uiModalOpen = isOpen;
+            lastModalOrStateChangeFrame = Time.frameCount;
             if (!isOpen) manualCursorUnlock = false;
             ApplyCursorState();
         }
@@ -146,6 +151,7 @@ namespace FoodTruckHustle
         void OnGameStateChanged(GameState state)
         {
             currentState = state;
+            lastModalOrStateChangeFrame = Time.frameCount;
             if (state == GameState.Prep || state == GameState.Open)
                 manualCursorUnlock = false;
             ApplyCursorState();
