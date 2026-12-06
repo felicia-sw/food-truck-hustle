@@ -240,22 +240,26 @@ namespace FoodTruckHustle
             if (cleanExteriorLabel != null)
                 cleanExteriorLabel.text = upgradeSystem.IsTruckExteriorClean
                     ? "Bersihkan Eksterior Truk  [DIMILIKI]"
-                    : $"Bersihkan Eksterior Truk (+15 Kebersihan & Tip)  —  ${upgradeSystem.CleanExteriorPrice}";
+                    : $"Bersihkan Eksterior Truk (+15 Kebersihan & Tip)  -  ${upgradeSystem.CleanExteriorPrice}";
 
             if (speedBootsButton != null) speedBootsButton.interactable = !upgradeSystem.HasSpeedBoots;
             if (speedBootsLabel != null)
                 speedBootsLabel.text = upgradeSystem.HasSpeedBoots
                     ? "Sepatu Koki Anti-Selip (+25% Kecepatan)  [DIMILIKI]"
-                    : $"Sepatu Koki Anti-Selip (+25% Kecepatan)  —  ${upgradeSystem.SpeedBootsPrice}";
+                    : $"Sepatu Koki Anti-Selip (+25% Kecepatan)  -  ${upgradeSystem.SpeedBootsPrice}";
 
             if (extendedReachButton != null) extendedReachButton.interactable = !upgradeSystem.HasExtendedReach;
             if (extendedReachLabel != null)
                 extendedReachLabel.text = upgradeSystem.HasExtendedReach
                     ? "Penjepit Jangkauan Panjang (3.5m)  [DIMILIKI]"
-                    : $"Penjepit Jangkauan Panjang (3.5m)  —  ${upgradeSystem.ExtendedReachPrice}";
+                    : $"Penjepit Jangkauan Panjang (3.5m)  -  ${upgradeSystem.ExtendedReachPrice}";
 
+            bool alreadyFullHygiene = HygieneManager.Instance != null && HygieneManager.Instance.HygieneScore >= 99.5f;
+            if (deepSanitizerButton != null) deepSanitizerButton.interactable = !alreadyFullHygiene;
             if (deepSanitizerLabel != null)
-                deepSanitizerLabel.text = $"Sanitizer Pembersih Menyeluruh (+25 Kebersihan)  —  ${upgradeSystem.DeepSanitizerPrice}";
+                deepSanitizerLabel.text = alreadyFullHygiene
+                    ? "Sanitizer Pembersih Menyeluruh  [KEBERSIHAN 100%]"
+                    : $"Sanitizer Pembersih Menyeluruh (+25 Kebersihan)  -  ${upgradeSystem.DeepSanitizerPrice}";
         }
 
         void OnGameStateChanged(GameState state)

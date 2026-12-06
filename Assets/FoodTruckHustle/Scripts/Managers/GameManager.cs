@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -39,7 +40,11 @@ namespace FoodTruckHustle
     {
         public static GameManager Instance { get; private set; }
 
+        public const int MotherTreatmentGoal = 500;
+
         static GameSaveData pendingRunSnapshot;
+        static bool pendingSnapshotHasDailyRecovery;
+        static readonly Dictionary<string, CityProfitRecord> cityHistory = new Dictionary<string, CityProfitRecord>(StringComparer.OrdinalIgnoreCase);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -48,6 +53,8 @@ namespace FoodTruckHustle
             PendingIsNewGame = false;
             ReturnGameplayScene = "Test_FullGame";
             pendingRunSnapshot = null;
+            pendingSnapshotHasDailyRecovery = false;
+            cityHistory.Clear();
         }
 
         public static bool HasPendingDistrict { get; private set; }
@@ -58,17 +65,113 @@ namespace FoodTruckHustle
         public static int PendingDisplayBalance => pendingRunSnapshot != null ? pendingRunSnapshot.balance : 200;
         public static string PendingLastDistrictId => pendingRunSnapshot != null ? pendingRunSnapshot.activeDistrictId : string.Empty;
 
+        public static bool TryGetCityHistory(string cityId, out CityProfitRecord record)
+        {
+            if (string.IsNullOrEmpty(cityId))
+            {
+                record = default;
+                return false;
+            }
+            return cityHistory.TryGetValue(cityId, out record) && record.visits > 0;
+        }
+
+        public static bool TryGetCityBestProfit(string cityId, out int profit)
+        {
+            if (TryGetCityHistory(cityId, out var rec))
+            {
+                profit = rec.bestProfit;
+                return true;
+            }
+            profit = 0;
+            return false;
+        }
+
+        public static bool IsBestProfitCity(string cityId) => false; // Discovery design: player compares history themselves
+
+        void RecordCityShift(string cityId, int revenue, int netProfit, int servedToday)
+        {
+            if (string.IsNullOrEmpty(cityId)) return;
+            cityHistory.TryGetValue(cityId, out var rec);
+            rec.cityId = cityId;
+            rec.visits++;
+            rec.lastRevenue = revenue;
+            rec.lastProfit = netProfit;
+            rec.bestProfit = rec.visits == 1 ? netProfit : Mathf.Max(rec.bestProfit, netProfit);
+            rec.totalServed += Mathf.Max(0, servedToday);
+
+            string observedTop = GetTopOrderedMenuToday();
+            if (!string.IsNullOrEmpty(observedTop))
+                rec.topOrderedMenu = observedTop;
+
+            cityHistory[cityId] = rec;
+        }
+
+        static void RestoreCityRecords(CityProfitRecord[] records)
+        {
+            cityHistory.Clear();
+            if (records == null) return;
+            foreach (var rec in records)
+            {
+                if (!string.IsNullOrEmpty(rec.cityId))
+                {
+                    var normalized = rec;
+                    if (normalized.visits <= 0) normalized.visits = 1;
+                    cityHistory[normalized.cityId] = normalized;
+                }
+            }
+        }
+
+        static void GetBestCity(out string displayName, out int bestProfit)
+        {
+            string bestId = null;
+            bestProfit = int.MinValue;
+            foreach (var kv in cityHistory)
+            {
+                if (kv.Value.visits > 0 && kv.Value.bestProfit > bestProfit)
+                {
+                    bestProfit = kv.Value.bestProfit;
+                    bestId = kv.Key;
+                }
+            }
+
+            if (string.IsNullOrEmpty(bestId))
+            {
+                displayName = Instance != null ? Instance.ActiveDistrict.displayName : "Yogyakarta";
+                bestProfit = 0;
+            }
+            else
+            {
+                displayName = SaveSystem.FindDistrictById(bestId).displayName;
+            }
+        }
+
+        public CityProfitRecord[] ExportCityRecords()
+        {
+            if (cityHistory.Count == 0) return Array.Empty<CityProfitRecord>();
+            var list = new CityProfitRecord[cityHistory.Count];
+            int i = 0;
+            foreach (var kv in cityHistory)
+                list[i++] = kv.Value;
+            return list;
+        }
+
         public static void OpenMapSelect(bool isNewGame, string returnScene = null)
         {
             PendingIsNewGame = isNewGame;
+            pendingSnapshotHasDailyRecovery = false;
             if (isNewGame)
             {
                 pendingRunSnapshot = null;
+                cityHistory.Clear();
+                StorySubtitleController.ResetStoryForNewGame();
             }
             else if (Instance != null)
             {
                 pendingRunSnapshot = SaveSystem.CaptureCurrentState();
-                SaveSystem.Save(pendingRunSnapshot);
+                var diskSave = SaveSystem.CaptureCurrentState(dayOverride: Instance.CurrentDay + 1);
+                diskSave.hygieneScore = Mathf.Clamp(diskSave.hygieneScore + 20f, 0f, 100f);
+                diskSave.needsCityPick = true;
+                SaveSystem.Save(diskSave);
             }
 
             ReturnGameplayScene = string.IsNullOrEmpty(returnScene)
@@ -80,7 +183,49 @@ namespace FoodTruckHustle
             Time.timeScale = 1f;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            SceneManager.LoadScene("MapSelect");
+            SceneFader.FadeToScene("MapSelect");
+        }
+
+        public static void OpenMapSelectFromSave(GameSaveData save, string returnScene = null)
+        {
+            if (save == null)
+            {
+                OpenMapSelect(isNewGame: true, returnScene);
+                return;
+            }
+
+            PendingIsNewGame = false;
+            pendingSnapshotHasDailyRecovery = true;
+            RestoreCityRecords(save.cityRecords);
+
+            // Store snapshot with currentDay - 1 so PendingDisplayDay and Start() (snap.currentDay + 1) land on save.currentDay
+            pendingRunSnapshot = new GameSaveData
+            {
+                version = save.version,
+                currentDay = Mathf.Max(0, save.currentDay - 1),
+                balance = save.balance,
+                hygieneScore = save.hygieneScore,
+                isTruckClean = save.isTruckClean,
+                hasSpeedBoots = save.hasSpeedBoots,
+                hasExtendedReach = save.hasExtendedReach,
+                needsCityPick = true,
+                victoryReached = save.victoryReached,
+                totalCustomersServed = save.totalCustomersServed,
+                activeDistrictId = save.activeDistrictId,
+                fridgeItems = save.fridgeItems ?? Array.Empty<SavedFridgeItem>(),
+                cityRecords = save.cityRecords ?? Array.Empty<CityProfitRecord>()
+            };
+
+            ReturnGameplayScene = string.IsNullOrEmpty(returnScene)
+                ? SceneManager.GetActiveScene().name
+                : returnScene;
+            if (string.IsNullOrEmpty(ReturnGameplayScene) || ReturnGameplayScene == "MapSelect")
+                ReturnGameplayScene = "Test_FullGame";
+
+            Time.timeScale = 1f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            SceneFader.FadeToScene("MapSelect");
         }
 
         public static void ReturnFromMapSelect(DistrictOption district)
@@ -89,7 +234,7 @@ namespace FoodTruckHustle
             HasPendingDistrict = true;
             Time.timeScale = 1f;
             string target = string.IsNullOrEmpty(ReturnGameplayScene) ? "Test_FullGame" : ReturnGameplayScene;
-            SceneManager.LoadScene(target);
+            SceneFader.FadeToScene(target);
         }
 
         [Header("Startup")]
@@ -117,11 +262,14 @@ namespace FoodTruckHustle
         public DistrictOption ActiveDistrict { get; private set; } = DistrictOption.DefaultDistricts[0];
         public int CustomersServedToday { get; private set; }
         public int CustomersLostToday { get; private set; }
+        public int TotalCustomersServed { get; private set; }
+        public bool VictoryReached { get; private set; }
         public DailyRecapData LastRecap { get; private set; }
 
         GameState stateBeforePause = GameState.Prep;
         GameSaveData dayStartSnapshot;
         int paidRentToday;
+        readonly Dictionary<string, int> todayOrderCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         void Awake()
         {
@@ -136,6 +284,7 @@ namespace FoodTruckHustle
         void OnEnable()
         {
             GameEvents.OnTimeOfDayChanged += HandleTimeOfDayChanged;
+            GameEvents.OnOrderCreated += HandleOrderCreated;
             GameEvents.OnOrderCompleted += HandleOrderCompleted;
             GameEvents.OnOrderFailed += HandleOrderFailed;
             if (pauseAction != null && pauseAction.action != null)
@@ -148,6 +297,7 @@ namespace FoodTruckHustle
         void OnDisable()
         {
             GameEvents.OnTimeOfDayChanged -= HandleTimeOfDayChanged;
+            GameEvents.OnOrderCreated -= HandleOrderCreated;
             GameEvents.OnOrderCompleted -= HandleOrderCompleted;
             GameEvents.OnOrderFailed -= HandleOrderFailed;
             if (pauseAction != null && pauseAction.action != null)
@@ -166,28 +316,40 @@ namespace FoodTruckHustle
                 bool isNewGame = PendingIsNewGame;
                 PendingIsNewGame = false;
 
-                if (isNewGame)
+                if (isNewGame || pendingRunSnapshot == null)
                 {
                     pendingRunSnapshot = null;
+                    pendingSnapshotHasDailyRecovery = false;
+                    cityHistory.Clear();
                     CurrentDay = 1;
+                    TotalCustomersServed = 0;
+                    VictoryReached = false;
                     EconomyManager.Instance?.ResetWallet();
                     HygieneManager.Instance?.ResetFull();
                 }
-                else if (pendingRunSnapshot != null)
+                else
                 {
                     var snap = pendingRunSnapshot;
+                    bool alreadyRecovered = pendingSnapshotHasDailyRecovery;
                     pendingRunSnapshot = null;
-                    CurrentDay = snap.currentDay + 1;
+                    pendingSnapshotHasDailyRecovery = false;
+                    CurrentDay = Mathf.Max(1, snap.currentDay + 1);
+                    TotalCustomersServed = snap.totalCustomersServed;
+                    VictoryReached = snap.victoryReached;
+                    if (snap.cityRecords != null && snap.cityRecords.Length > 0)
+                        RestoreCityRecords(snap.cityRecords);
                     EconomyManager.Instance?.SetBalance(snap.balance);
-                    HygieneManager.Instance?.RestoreForNextDay(snap.hygieneScore, snap.isTruckClean);
+                    HygieneManager.Instance?.RestoreForNextDay(snap.hygieneScore, snap.isTruckClean, dailyRecovery: alreadyRecovered ? 0f : 20f);
                     var upg = FindAnyObjectByType<UpgradeSystemController>();
                     upg?.RestoreUpgrades(snap.isTruckClean, snap.hasSpeedBoots, snap.hasExtendedReach);
                     SaveSystem.RestoreFridgeContents(snap.fridgeItems);
                 }
-                else
+
+                // Clear any scene-baked starter supply crates on subsequent days so players don't get free chickens daily
+                if (CurrentDay > 1)
                 {
-                    CurrentDay++;
-                    HygieneManager.Instance?.ResetForNewDay();
+                    foreach (var box in FindObjectsByType<SupplyBoxInteractable>())
+                        if (box != null) Destroy(box.gameObject);
                 }
 
                 ActiveDistrict = chosen;
@@ -198,10 +360,9 @@ namespace FoodTruckHustle
                 if (chosen.rentCost > 0 && EconomyManager.Instance != null && EconomyManager.Instance.TrySpendMoney(chosen.rentCost))
                     paidRentToday = chosen.rentCost;
 
+                EnsureMinimumOperatingFunds();
                 CaptureDayStartCheckpoint(saveToDisk: true);
-
-                string rentToast = chosen.rentCost > 0 ? $" (Sewa -${chosen.rentCost})" : " (Sewa Gratis)";
-                KitchenFeedback.Say($"Hari {CurrentDay} di {chosen.displayName}{rentToast} • Populer: {chosen.popularMenuLabel}");
+                StorySubtitleController.EnsureInstance().TriggerDayOpening(CurrentDay, chosen);
                 return;
             }
 
@@ -232,18 +393,73 @@ namespace FoodTruckHustle
                 EndDay();
         }
 
-        void HandleOrderCompleted(OrderEventData _) => CustomersServedToday++;
+        void HandleOrderCreated(OrderEventData data)
+        {
+            string label = data.RequestedItem != null && !string.IsNullOrEmpty(data.RequestedItem.displayName)
+                ? data.RequestedItem.displayName
+                : null;
+            if (string.IsNullOrEmpty(label)) return;
+            todayOrderCounts.TryGetValue(label, out int c);
+            todayOrderCounts[label] = c + 1;
+        }
+
+        string GetTopOrderedMenuToday()
+        {
+            string best = null;
+            int max = 0;
+            foreach (var kv in todayOrderCounts)
+            {
+                if (kv.Value > max)
+                {
+                    max = kv.Value;
+                    best = kv.Key;
+                }
+            }
+            return best;
+        }
+
+        void EnsureMinimumOperatingFunds()
+        {
+            const int cheapestCrateCost = 22;
+            const int emergencyFloor = 25;
+            var econ = EconomyManager.Instance;
+            if (econ == null || econ.Balance >= cheapestCrateCost) return;
+
+            var fridge = FindAnyObjectByType<FridgeStorage>();
+            bool hasStock = fridge != null && fridge.Items.Count > 0;
+            if (hasStock) return;
+
+            econ.SetBalance(emergencyFloor);
+            KitchenFeedback.Say($"Dana darurat UMKM: saldo ditambah ke ${emergencyFloor} biar tetap bisa beli stok.");
+        }
+
+        void HandleOrderCompleted(OrderEventData data)
+        {
+            CustomersServedToday++;
+            TotalCustomersServed++;
+            if (data.RequestedItem != null && !string.IsNullOrEmpty(data.RequestedItem.displayName))
+            {
+                todayOrderCounts.TryGetValue(data.RequestedItem.displayName, out int c);
+                if (c == 0) todayOrderCounts[data.RequestedItem.displayName] = 1;
+            }
+        }
         void HandleOrderFailed(OrderEventData _) => CustomersLostToday++;
 
         public void StartNewGame()
         {
             pendingRunSnapshot = null;
+            pendingSnapshotHasDailyRecovery = false;
+            cityHistory.Clear();
             paidRentToday = 0;
             CurrentDay = 1;
+            TotalCustomersServed = 0;
+            VictoryReached = false;
             EconomyManager.Instance?.ResetWallet();
             HygieneManager.Instance?.ResetFull();
+            StorySubtitleController.ResetStoryForNewGame();
             StartPrepPhase();
             CaptureDayStartCheckpoint(saveToDisk: true);
+            StorySubtitleController.EnsureInstance().TriggerDayOpening(CurrentDay, ActiveDistrict);
         }
 
         public bool LoadSavedGame()
@@ -251,8 +467,12 @@ namespace FoodTruckHustle
             if (!SaveSystem.Load(out var save)) return false;
 
             pendingRunSnapshot = null;
+            pendingSnapshotHasDailyRecovery = false;
             paidRentToday = 0;
             CurrentDay = Mathf.Max(1, save.currentDay);
+            TotalCustomersServed = save.totalCustomersServed;
+            VictoryReached = save.victoryReached;
+            RestoreCityRecords(save.cityRecords);
             ActiveDistrict = SaveSystem.FindDistrictById(save.activeDistrictId);
             OrderManager.Instance?.SetActiveDistrict(ActiveDistrict);
 
@@ -267,6 +487,7 @@ namespace FoodTruckHustle
 
             StartPrepPhase();
             CaptureDayStartCheckpoint(saveToDisk: false);
+            StorySubtitleController.EnsureInstance();
             GameEvents.RaisePlaySfx("save");
             KitchenFeedback.Say($"Progres dimuat: Hari {CurrentDay} di {ActiveDistrict.displayName} (${save.balance})");
             return true;
@@ -283,6 +504,7 @@ namespace FoodTruckHustle
         {
             CustomersServedToday = 0;
             CustomersLostToday = 0;
+            todayOrderCounts.Clear();
             EconomyManager.Instance?.ResetDailyStats();
 
             if (kitchenOpenings != null && kitchenOpenings.IsOpenForBusiness)
@@ -349,11 +571,23 @@ namespace FoodTruckHustle
             }
             else
             {
+                RecordCityShift(ActiveDistrict.districtId, recap.totalRevenue, recap.netProfit, recap.customersServed);
+                bool newlyWon = !VictoryReached && recap.currentBalance >= MotherTreatmentGoal;
+                if (newlyWon) VictoryReached = true;
+
                 var nextDaySave = SaveSystem.CaptureCurrentState(dayOverride: CurrentDay + 1);
                 nextDaySave.hygieneScore = Mathf.Clamp(nextDaySave.hygieneScore + 20f, 0f, 100f);
+                nextDaySave.needsCityPick = true;
                 SaveSystem.Save(nextDaySave);
+
                 GameEvents.RaisePlaySfx("day_end");
                 SetState(GameState.DayEnd);
+
+                if (newlyWon)
+                {
+                    GetBestCity(out string bestCityName, out int bestCityProfit);
+                    VictoryStoryUI.Show(CurrentDay, recap.currentBalance, bestCityName, bestCityProfit, TotalCustomersServed, recap.finalHygiene);
+                }
             }
         }
 
@@ -443,10 +677,9 @@ namespace FoodTruckHustle
             if (district.rentCost > 0 && EconomyManager.Instance != null && EconomyManager.Instance.TrySpendMoney(district.rentCost))
                 paidRentToday = district.rentCost;
 
+            EnsureMinimumOperatingFunds();
             CaptureDayStartCheckpoint(saveToDisk: true);
-
-            string rentToast = district.rentCost > 0 ? $" (Sewa -${district.rentCost})" : " (Sewa Gratis)";
-            KitchenFeedback.Say($"Hari {CurrentDay} di {district.displayName}{rentToast} • Populer: {district.popularMenuLabel}");
+            StorySubtitleController.EnsureInstance().TriggerDayOpening(CurrentDay, district);
         }
 
         void ResetKitchenForNewDay()

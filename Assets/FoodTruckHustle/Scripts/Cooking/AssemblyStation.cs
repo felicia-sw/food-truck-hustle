@@ -213,6 +213,7 @@ namespace FoodTruckHustle
             var meal = Packed;
             Packed = null;
             SelectedSauce = SauceType.None;
+            PackedSauce = SauceType.None;
             DestroyAll();
             if (takeoutLid != null) takeoutLid.Open();
             return meal;

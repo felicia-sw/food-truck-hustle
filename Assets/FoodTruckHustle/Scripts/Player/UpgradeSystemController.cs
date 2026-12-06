@@ -109,6 +109,12 @@ namespace FoodTruckHustle
 
         public bool TryBuyDeepSanitizer()
         {
+            if (HygieneManager.Instance != null && HygieneManager.Instance.HygieneScore >= 99.5f)
+            {
+                GameEvents.RaisePlaySfx("error");
+                KitchenFeedback.Say("Kebersihan dapur sudah 100%!");
+                return false;
+            }
             if (!TrySpend(deepSanitizerPrice, countAsDailyExpense: true)) return false;
 
             HandHygiene.Wash();

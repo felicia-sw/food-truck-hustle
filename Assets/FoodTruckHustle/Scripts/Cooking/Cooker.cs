@@ -12,6 +12,13 @@ namespace FoodTruckHustle
         [SerializeField] ParticleSystem burntSmoke;
 
         protected abstract bool Heating { get; }
+        public bool IsHeating => Heating;
+
+        protected virtual void Start()
+        {
+            if (GetComponent<CookerProgressUI>() == null)
+                gameObject.AddComponent<CookerProgressUI>();
+        }
 
         public abstract string Prompt { get; }
         public abstract bool CanInteract(GameObject player);

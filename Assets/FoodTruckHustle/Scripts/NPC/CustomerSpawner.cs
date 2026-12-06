@@ -42,7 +42,7 @@ namespace FoodTruckHustle
         void Update()
         {
             if (queueManager == null)
-                queueManager = QueueManager.Instance ?? FindAnyObjectByType<QueueManager>();
+                queueManager = QueueManager.Instance;
 
             if (!spawningActive && GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Open)
             {

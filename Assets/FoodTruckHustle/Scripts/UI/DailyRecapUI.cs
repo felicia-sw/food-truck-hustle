@@ -15,6 +15,9 @@ namespace FoodTruckHustle
         [SerializeField] RectTransform gradeStampRect;
         [SerializeField] Text titleText;
         [SerializeField] Text summaryText;
+        [SerializeField] Text summaryValuesText;
+        [SerializeField] Text netProfitValueText;
+        [SerializeField] Image netProfitBg;
         [SerializeField] Text gradeStampText;
         [SerializeField] Button nextDayButton;
         [SerializeField] Button mainMenuButton;
@@ -54,11 +57,48 @@ namespace FoodTruckHustle
                 titleText.text = $"REKAP HARI KE-{recap.dayNumber}";
 
             if (gradeStampText != null)
-                gradeStampText.text = $"GRADE\n{recap.hygieneGrade}";
-
-            if (summaryText != null)
             {
-                string sign = recap.netProfit >= 0 ? "+" : "";
+                gradeStampText.text = $"GRADE\n{recap.hygieneGrade}";
+                gradeStampText.color = recap.hygieneGrade == "S" || recap.hygieneGrade == "A"
+                    ? new Color(0.82f, 0.19f, 0.11f, 1f)
+                    : new Color(0.55f, 0.25f, 0.10f, 1f);
+            }
+
+            string sign = recap.netProfit >= 0 ? "+" : "";
+            if (summaryText != null && summaryValuesText != null)
+            {
+                summaryText.text =
+                    "Pendapatan Kotor\n" +
+                    "Tip Pelanggan\n" +
+                    "Belanja & Sewa\n" +
+                    "Tabungan Ibu\n\n" +
+                    "Pembeli Puas / Kabur\n" +
+                    "Kebersihan (SDG 3)";
+
+                summaryValuesText.text =
+                    $"${recap.totalRevenue}\n" +
+                    $"+${recap.totalTips}\n" +
+                    $"-${recap.totalExpenses}\n" +
+                    $"${recap.currentBalance} / ${GameManager.MotherTreatmentGoal}\n\n" +
+                    $"{recap.customersServed} / {recap.customersLost} org\n" +
+                    $"{Mathf.RoundToInt(recap.finalHygiene)}% ({recap.hygieneGrade})";
+
+                if (netProfitValueText != null)
+                {
+                    netProfitValueText.text = $"{sign}${recap.netProfit}";
+                    netProfitValueText.color = recap.netProfit >= 0
+                        ? new Color(0.14f, 0.56f, 0.27f, 1f)
+                        : new Color(0.82f, 0.19f, 0.11f, 1f);
+                }
+                if (netProfitBg != null)
+                {
+                    netProfitBg.color = recap.netProfit >= 0
+                        ? new Color(0.86f, 0.96f, 0.87f, 1f)
+                        : new Color(0.98f, 0.87f, 0.85f, 1f);
+                }
+            }
+            else if (summaryText != null)
+            {
                 summaryText.text =
                     $"Pendapatan Kotor : ${recap.totalRevenue} (Tip ${recap.totalTips})\n" +
                     $"Belanja Bahan    : -${recap.totalExpenses}\n" +

@@ -341,12 +341,12 @@ namespace FoodTruckHustle
             label.resizeTextForBestFit = false;
             label.supportRichText = true;
             string rentNote = gm.ActiveDistrict.rentCost > 0
-                ? $"  •  Sewa Lokasi: -${gm.ActiveDistrict.rentCost}"
-                : "  •  Sewa Gratis";
+                ? $"Sewa Lokasi: -${gm.ActiveDistrict.rentCost}"
+                : "Sewa Gratis";
             label.fontSize = 26;
             label.lineSpacing = 1.1f;
             label.text = $"<size=44><b>HARI KE-{gm.CurrentDay} • {gm.ActiveDistrict.displayName.ToUpperInvariant()}</b></size>\n" +
-                         $"Menu populer: {gm.ActiveDistrict.popularMenuLabel}{rentNote}";
+                         $"{rentNote}  •  Amati pesanan pembeli hari ini";
             dayBanner.SetActive(true);
             StartCoroutine(HideDayBanner());
         }

@@ -132,6 +132,11 @@ namespace FoodTruckHustle
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            foreach (var kv in proceduralCache)
+            {
+                if (kv.Value != null) Destroy(kv.Value);
+            }
+            proceduralCache.Clear();
         }
 
         void RebuildClipMap()
@@ -156,13 +161,14 @@ namespace FoodTruckHustle
             if (clipMap.TryGetValue(sfxId, out var entry) && entry.clip != null)
             {
                 float vol = entry.volume > 0f ? entry.volume : 1f;
-                sfxSource.PlayOneShot(entry.clip, vol * masterVolume);
+                // AudioListener.volume already applies masterVolume; avoid quadratic double-attenuation
+                sfxSource.PlayOneShot(entry.clip, vol);
                 return;
             }
 
             var fallback = GetOrCreateProceduralClip(sfxId);
             if (fallback != null)
-                sfxSource.PlayOneShot(fallback, 0.35f * masterVolume);
+                sfxSource.PlayOneShot(fallback, 0.35f);
         }
 
         AudioClip GetOrCreateProceduralClip(string id)

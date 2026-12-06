@@ -171,9 +171,18 @@ namespace FoodTruckHustle
 
             if (cityInfoText != null)
             {
-                cityInfoText.text =
-                    $"{d.displayName.ToUpperInvariant()}  •  {d.trafficLabel}  •  {rentStr}\n" +
-                    $"Menu Populer: {d.popularMenuLabel}  |  Tips: {d.ingredientTip}";
+                string histLine;
+                if (GameManager.TryGetCityHistory(d.districtId, out var h))
+                {
+                    string sign = h.lastProfit >= 0 ? "+" : "";
+                    string bestSign = h.bestProfit >= 0 ? "+" : "";
+                    histLine = $"Riwayat ({h.visits}x): Omzet ${h.lastRevenue} | Laba {sign}${h.lastProfit} | Rekor {bestSign}${h.bestProfit}";
+                }
+                else
+                {
+                    histLine = "Belum ada catatan jualan di kota ini. Coba mangkal untuk lihat hasilnya.";
+                }
+                cityInfoText.text = $"{d.displayName.ToUpperInvariant()}  •  {rentStr}\n{histLine}";
             }
 
             if (confirmCityButton != null)

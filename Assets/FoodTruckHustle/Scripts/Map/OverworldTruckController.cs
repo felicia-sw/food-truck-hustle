@@ -45,6 +45,18 @@ namespace FoodTruckHustle
         Vector3 currentPos;
         Quaternion baseModelRotation = Quaternion.identity;
         Quaternion currentYaw = Quaternion.identity;
+        Camera cachedMainCamera;
+        bool cityConfirmed;
+
+        // Hover City History pop-up (Screen-Space Overlay so it stays crisp and never clips off-screen)
+        GameObject hoverPopupRoot;
+        RectTransform hoverPopupRect;
+        Image hoverHeaderBg;
+        Text hoverTitleText;
+        Text hoverBodyText;
+        int hoveredCityIndex = -1;
+        int forcedHoverCityIndex = -1;
+        const float HoverRadius = 1.75f;
 
         public void Configure(
             ClipPlayer player, AnimationClip idle, AnimationClip drive, ParticleSystem exhaust,
@@ -74,6 +86,7 @@ namespace FoodTruckHustle
             Time.timeScale = 1f;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            cachedMainCamera = Camera.main;
 
             activeCityIndex = 0;
             string lastId = GameManager.PendingLastDistrictId;
@@ -104,7 +117,11 @@ namespace FoodTruckHustle
             transform.rotation = currentYaw * baseModelRotation;
 
             PlayAnim(false);
+            BuildHoverHistoryPopup();
             RefreshCityUI(force: true);
+
+            if (GameManager.PendingIsNewGame)
+                StorySubtitleController.EnsureInstance().TriggerMapSelectIntro();
         }
 
         void Update()
@@ -143,6 +160,7 @@ namespace FoodTruckHustle
 
             UpdateNearestCity();
             BillboardBubbleToCamera();
+            UpdateHoverCityHistory();
 
             var kb = Keyboard.current;
             if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
@@ -165,6 +183,20 @@ namespace FoodTruckHustle
             if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) x += 1f;
             if (kb.wKey.isPressed || kb.upArrowKey.isPressed) z += 1f;
             if (kb.sKey.isPressed || kb.downArrowKey.isPressed) z -= 1f;
+            if (Mathf.Approximately(x, 0f) && Mathf.Approximately(z, 0f)) return Vector3.zero;
+
+            // Camera-relative planar movement so D always moves right & W always moves up on screen
+            if (cachedMainCamera == null) cachedMainCamera = Camera.main;
+            if (cachedMainCamera != null)
+            {
+                Vector3 fwd = cachedMainCamera.transform.forward;
+                fwd.y = 0f;
+                fwd = fwd.sqrMagnitude > 0.001f ? fwd.normalized : Vector3.forward;
+                Vector3 right = cachedMainCamera.transform.right;
+                right.y = 0f;
+                right = right.sqrMagnitude > 0.001f ? right.normalized : Vector3.right;
+                return right * x + fwd * z;
+            }
             return new Vector3(x, 0f, z);
         }
 
@@ -255,7 +287,8 @@ namespace FoodTruckHustle
 
             if (worldBubbleRoot != null && activeCityIndex < cityNodeTransforms.Length && cityNodeTransforms[activeCityIndex] != null)
             {
-                worldBubbleRoot.gameObject.SetActive(bestDist <= citySnapRadius * 2.2f);
+                bool hoveredSameCity = hoveredCityIndex == activeCityIndex && hoverPopupRoot != null && hoverPopupRoot.activeSelf;
+                worldBubbleRoot.gameObject.SetActive(!hoveredSameCity && bestDist <= citySnapRadius * 2.2f);
                 worldBubbleRoot.position = cityNodeTransforms[activeCityIndex].position + bubbleOffset;
             }
         }
@@ -266,28 +299,230 @@ namespace FoodTruckHustle
             var d = districts[activeCityIndex];
             string rent = d.rentCost > 0 ? $"Sewa ${d.rentCost}" : "GRATIS";
 
+            bool visited = GameManager.TryGetCityHistory(d.districtId, out var hist);
+            string historyLine = visited
+                ? $"Riwayat ({hist.visits}x): Laba terakhir {(hist.lastProfit >= 0 ? "+" : "")}${hist.lastProfit}"
+                : "Belum pernah dikunjungi";
+
             if (bubbleTitleText != null)
                 bubbleTitleText.text = $"{d.displayName.ToUpperInvariant()}  ({rent})";
 
             if (bubbleDetailText != null)
-                bubbleDetailText.text = $"Populer: {d.popularMenuLabel}\n{d.ingredientTip}\n[E / Enter] Mangkal di sini";
+                bubbleDetailText.text = $"{historyLine}\n[E / Enter] Mangkal di sini\nArahkan kursor ke kota untuk riwayat";
 
             if (hudStatusText != null)
             {
                 int bal = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : GameManager.PendingDisplayBalance;
                 int nextDay = GameManager.Instance != null ? GameManager.Instance.CurrentDay + 1 : GameManager.PendingDisplayDay;
-                hudStatusText.text = $"Hari ke-{nextDay}  •  Saldo: ${bal}  •  Wilayah: {d.displayName} ({d.popularMenuLabel})  •  WASD / Klik Peta";
+                hudStatusText.text = $"Hari ke-{nextDay}  |  Tabungan Ibu: ${bal} / ${GameManager.MotherTreatmentGoal}  |  {d.displayName}  |  Hover Kota: Riwayat";
             }
+        }
+
+        public void SetHoveredCityOverride(int cityIndex)
+        {
+            forcedHoverCityIndex = cityIndex;
+            UpdateHoverCityHistory();
+        }
+
+        void UpdateHoverCityHistory()
+        {
+            if (hoverPopupRoot == null || cityNodeTransforms == null || districts == null) return;
+            if (cachedMainCamera == null) cachedMainCamera = Camera.main;
+            if (cachedMainCamera == null) return;
+
+            int found = -1;
+            if (forcedHoverCityIndex >= 0 && forcedHoverCityIndex < districts.Length && forcedHoverCityIndex < cityNodeTransforms.Length)
+            {
+                found = forcedHoverCityIndex;
+            }
+            else if (Mouse.current != null && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
+            {
+                Vector2 mPos = Mouse.current.position.ReadValue();
+                Ray ray = cachedMainCamera.ScreenPointToRay(mPos);
+                var boardPlane = new Plane(Vector3.up, new Vector3(0f, roadHeightY, 0f));
+                if (boardPlane.Raycast(ray, out float enter))
+                {
+                    Vector3 hitPt = ray.GetPoint(enter);
+                    float bestDist = HoverRadius;
+                    for (int i = 0; i < cityNodeTransforms.Length && i < districts.Length; i++)
+                    {
+                        if (cityNodeTransforms[i] == null) continue;
+                        Vector3 np = cityNodeTransforms[i].position;
+                        float dist = Vector2.Distance(new Vector2(hitPt.x, hitPt.z), new Vector2(np.x, np.z));
+                        if (dist < bestDist)
+                        {
+                            bestDist = dist;
+                            found = i;
+                        }
+                    }
+                }
+            }
+
+            if (found < 0)
+            {
+                hoveredCityIndex = -1;
+                if (hoverPopupRoot.activeSelf) hoverPopupRoot.SetActive(false);
+                return;
+            }
+
+            if (!hoverPopupRoot.activeSelf) hoverPopupRoot.SetActive(true);
+            if (found != hoveredCityIndex)
+            {
+                hoveredCityIndex = found;
+                PopulateHoverHistoryCard(districts[found]);
+            }
+
+            // Position cleanly above the hovered city's projected screen point (clamped inside viewport)
+            Vector3 sp = cachedMainCamera.WorldToScreenPoint(cityNodeTransforms[found].position + new Vector3(0f, 0.85f, 0f));
+            var parentRt = hoverPopupRect.parent as RectTransform;
+            if (parentRt != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRt, sp, null, out Vector2 localPt))
+            {
+                Vector2 halfParent = parentRt.rect.size * 0.5f;
+                Vector2 halfCard = hoverPopupRect.sizeDelta * 0.5f;
+                float clampedX = Mathf.Clamp(localPt.x, -halfParent.x + halfCard.x + 20f, halfParent.x - halfCard.x - 20f);
+                float clampedY = Mathf.Clamp(localPt.y + halfCard.y + 18f, -halfParent.y + halfCard.y + 96f, halfParent.y - halfCard.y - 20f);
+                hoverPopupRect.anchoredPosition = new Vector2(clampedX, clampedY);
+            }
+        }
+
+        void PopulateHoverHistoryCard(DistrictOption d)
+        {
+            string rent = d.rentCost > 0 ? $"Sewa ${d.rentCost}" : "Sewa Gratis";
+            bool visited = GameManager.TryGetCityHistory(d.districtId, out var h);
+
+            if (hoverHeaderBg != null)
+                hoverHeaderBg.color = visited
+                    ? new Color(0.85f, 0.22f, 0.12f, 1f)
+                    : new Color(0.24f, 0.14f, 0.09f, 1f);
+
+            if (hoverTitleText != null)
+                hoverTitleText.text = $"RIWAYAT: {d.displayName.ToUpperInvariant()}  ({rent})";
+
+            if (hoverBodyText != null)
+            {
+                if (!visited)
+                {
+                    hoverBodyText.text =
+                        "Belum ada catatan jualan di kota ini.\n\n" +
+                        "Coba mangkal di sini untuk melihat ramai-tidaknya pembeli serta mencatat omzet dan laba bersihmu.";
+                }
+                else
+                {
+                    string lastSign = h.lastProfit >= 0 ? "+" : "";
+                    string bestSign = h.bestProfit >= 0 ? "+" : "";
+                    string topMenuLine = !string.IsNullOrEmpty(h.topOrderedMenu)
+                        ? $"\nSering dipesan : {h.topOrderedMenu}"
+                        : string.Empty;
+
+                    hoverBodyText.text =
+                        $"Hari dikunjungi : {h.visits} hari\n" +
+                        $"Pembeli dilayani : {h.totalServed} orang\n" +
+                        $"Omzet terakhir : ${h.lastRevenue}\n" +
+                        $"Laba terakhir : {lastSign}${h.lastProfit}\n" +
+                        $"Rekor laba : {bestSign}${h.bestProfit}" +
+                        topMenuLine;
+                }
+            }
+        }
+
+        void BuildHoverHistoryPopup()
+        {
+            if (hoverPopupRoot != null) return;
+
+            var canvasGo = new GameObject("CityHistoryHoverCanvas", typeof(Canvas), typeof(CanvasScaler));
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 30;
+
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            Font displayFont = bubbleTitleText != null && bubbleTitleText.font != null
+                ? bubbleTitleText.font
+                : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font bodyFont = bubbleDetailText != null && bubbleDetailText.font != null
+                ? bubbleDetailText.font
+                : displayFont;
+
+            Color ink = new Color(0.13f, 0.07f, 0.05f, 1f);
+            Color paper = new Color(1f, 0.96f, 0.87f, 0.98f);
+
+            hoverPopupRoot = new GameObject("CityHistoryPopup", typeof(RectTransform), typeof(Image));
+            hoverPopupRoot.transform.SetParent(canvasGo.transform, false);
+            hoverPopupRect = hoverPopupRoot.GetComponent<RectTransform>();
+            hoverPopupRect.anchorMin = hoverPopupRect.anchorMax = hoverPopupRect.pivot = new Vector2(0.5f, 0.5f);
+            hoverPopupRect.sizeDelta = new Vector2(440f, 250f);
+
+            var bg = hoverPopupRoot.GetComponent<Image>();
+            bg.color = paper;
+            bg.raycastTarget = false;
+            var outline = hoverPopupRoot.AddComponent<Outline>();
+            outline.effectColor = ink;
+            outline.effectDistance = new Vector2(3f, -3f);
+            var shadow = hoverPopupRoot.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.45f);
+            shadow.effectDistance = new Vector2(0f, -6f);
+
+            // Header bar
+            var headerGo = new GameObject("Header", typeof(RectTransform), typeof(Image));
+            headerGo.transform.SetParent(hoverPopupRoot.transform, false);
+            hoverHeaderBg = headerGo.GetComponent<Image>();
+            hoverHeaderBg.color = new Color(0.24f, 0.14f, 0.09f, 1f);
+            hoverHeaderBg.raycastTarget = false;
+            var hrt = headerGo.GetComponent<RectTransform>();
+            hrt.anchorMin = new Vector2(0f, 1f);
+            hrt.anchorMax = new Vector2(1f, 1f);
+            hrt.pivot = new Vector2(0.5f, 1f);
+            hrt.anchoredPosition = Vector2.zero;
+            hrt.sizeDelta = new Vector2(0f, 48f);
+
+            var titleGo = new GameObject("Title", typeof(RectTransform), typeof(Text));
+            titleGo.transform.SetParent(headerGo.transform, false);
+            hoverTitleText = titleGo.GetComponent<Text>();
+            hoverTitleText.font = displayFont;
+            hoverTitleText.fontSize = 19;
+            hoverTitleText.alignment = TextAnchor.MiddleLeft;
+            hoverTitleText.color = paper;
+            hoverTitleText.raycastTarget = false;
+            var trt = hoverTitleText.rectTransform;
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = new Vector2(16f, 0f);
+            trt.offsetMax = new Vector2(-12f, 0f);
+
+            // Body
+            var bodyGo = new GameObject("Body", typeof(RectTransform), typeof(Text));
+            bodyGo.transform.SetParent(hoverPopupRoot.transform, false);
+            hoverBodyText = bodyGo.GetComponent<Text>();
+            hoverBodyText.font = bodyFont;
+            hoverBodyText.fontSize = 18;
+            hoverBodyText.lineSpacing = 1.24f;
+            hoverBodyText.alignment = TextAnchor.UpperLeft;
+            hoverBodyText.color = ink;
+            hoverBodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            hoverBodyText.verticalOverflow = VerticalWrapMode.Overflow;
+            hoverBodyText.raycastTarget = false;
+            var brt = hoverBodyText.rectTransform;
+            brt.anchorMin = Vector2.zero;
+            brt.anchorMax = Vector2.one;
+            brt.offsetMin = new Vector2(18f, 14f);
+            brt.offsetMax = new Vector2(-18f, -58f);
+
+            hoverPopupRoot.SetActive(false);
         }
 
         void BillboardBubbleToCamera()
         {
-            if (worldBubbleRoot == null || Camera.main == null) return;
-            worldBubbleRoot.rotation = Camera.main.transform.rotation;
+            if (cachedMainCamera == null) cachedMainCamera = Camera.main;
+            if (worldBubbleRoot == null || cachedMainCamera == null) return;
+            worldBubbleRoot.rotation = cachedMainCamera.transform.rotation;
         }
 
         public void ConfirmSelectedCity()
         {
+            if (cityConfirmed) return;
             if (districts == null || activeCityIndex < 0 || activeCityIndex >= districts.Length) return;
             var d = districts[activeCityIndex];
             int bal = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : GameManager.PendingDisplayBalance;
@@ -295,10 +530,11 @@ namespace FoodTruckHustle
             {
                 GameEvents.RaisePlaySfx("error");
                 if (hudStatusText != null)
-                    hudStatusText.text = $"Saldo kurang untuk {d.displayName} (Sewa ${d.rentCost}, Saldo ${bal}) — pilih Yogyakarta (GRATIS)!";
+                    hudStatusText.text = $"Saldo kurang untuk {d.displayName} (Sewa ${d.rentCost}, Saldo ${bal}), pilih Yogyakarta (GRATIS)!";
                 return;
             }
 
+            cityConfirmed = true;
             GameEvents.RaisePlaySfx("open");
             if (GameManager.Instance != null)
                 GameManager.Instance.SelectDistrictAndStartNextDay(d);

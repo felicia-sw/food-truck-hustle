@@ -25,6 +25,9 @@ namespace FoodTruckHustle
         [SerializeField] float moveSpeed = 2.2f;
         [SerializeField] float stoppingDistance = 0.18f;
         [SerializeField] float turnSpeed = 8f;
+        [SerializeField] float maxLeaveSeconds = 15f;
+        [Tooltip("Enable only if a custom character mesh faces -Z locally; PF_Customer faces +Z natively.")]
+        [SerializeField] bool modelFacesNegativeZ = false;
 
         NavMeshAgent agent;
         CustomerAnimator anim;
@@ -35,6 +38,7 @@ namespace FoodTruckHustle
         Vector3 targetPosition;
         bool useFallbackMove;
         bool walkingToExit;   // a served customer still stands in the queue slot while reacting
+        float leaveTimer;
 
         public CustomerState State { get; private set; } = CustomerState.WalkingToQueue;
         public OrderData CurrentOrder { get; private set; }
@@ -51,6 +55,8 @@ namespace FoodTruckHustle
                 agent.speed = moveSpeed;
                 agent.stoppingDistance = stoppingDistance;
                 agent.angularSpeed = 360f;
+                if (modelFacesNegativeZ)
+                    agent.updateRotation = false;
             }
         }
 
@@ -85,6 +91,13 @@ namespace FoodTruckHustle
                     FaceDirection(toTarget);
                 }
             }
+            else if (modelFacesNegativeZ && agent != null && agent.isOnNavMesh && !agent.isStopped && (State == CustomerState.WalkingToQueue || IsLeaving()))
+            {
+                Vector3 vel = agent.desiredVelocity;
+                vel.y = 0f;
+                if (vel.sqrMagnitude > 0.04f)
+                    FaceDirection(vel);
+            }
 
             switch (State)
             {
@@ -109,8 +122,12 @@ namespace FoodTruckHustle
                 case CustomerState.LeavingHappy:
                 case CustomerState.LeavingAngry:
                 case CustomerState.LeavingDismissed:
-                    if (walkingToExit && HasArrived())
-                        Destroy(gameObject);
+                    if (walkingToExit)
+                    {
+                        leaveTimer += Time.deltaTime;
+                        if (HasArrived() || leaveTimer >= maxLeaveSeconds)
+                            Destroy(gameObject);
+                    }
                     break;
             }
         }
@@ -259,7 +276,8 @@ namespace FoodTruckHustle
         void FaceDirection(Vector3 dir)
         {
             if (dir.sqrMagnitude < 0.0001f) return;
-            Quaternion targetRot = Quaternion.LookRotation(dir.normalized, Vector3.up);
+            Vector3 lookDir = modelFacesNegativeZ ? -dir : dir;
+            Quaternion targetRot = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, turnSpeed * Time.deltaTime);
         }
     }

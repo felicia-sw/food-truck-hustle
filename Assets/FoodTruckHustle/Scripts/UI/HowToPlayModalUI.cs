@@ -65,12 +65,15 @@ namespace FoodTruckHustle
 
         static HowToPlayModalUI BuildModal(Transform canvasRoot)
         {
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            Color ink = new Color(0.23f, 0.14f, 0.08f, 1f);
-            Color paper = new Color(1f, 0.96f, 0.90f, 1f);
+            var sampleText = canvasRoot.GetComponentInChildren<Text>(true);
+            Font font = (sampleText != null && sampleText.font != null)
+                ? sampleText.font
+                : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Color ink = new Color(0.13f, 0.07f, 0.05f, 1f);
+            Color paper = new Color(1f, 0.96f, 0.87f, 1f);
             Color gochujang = new Color(0.85f, 0.22f, 0.12f, 1f);
-            Color wood = new Color(0.35f, 0.21f, 0.12f, 1f);
-            Color warmSub = new Color(0.45f, 0.30f, 0.18f, 1f);
+            Color wood = new Color(0.24f, 0.14f, 0.09f, 1f);
+            Color warmSub = new Color(0.45f, 0.28f, 0.16f, 1f);
 
             var root = new GameObject("HowToPlay_Modal", typeof(RectTransform), typeof(Image));
             root.transform.SetParent(canvasRoot, false);
@@ -109,13 +112,13 @@ namespace FoodTruckHustle
             AnchorRect(leftHead.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 30f));
 
             string controlsBody =
-                "<b>[W A S D]</b>  —  Berjalan di dalam truk\n\n" +
-                "<b>[Mouse]</b>  —  Arahkan pandangan\n\n" +
-                "<b>[E] / [Klik Kiri]</b>  —  Ambil, taruh, dan interaksi\n" +
-                "<i>(Tahan untuk memotong ayam / cuci tangan)</i>\n\n" +
-                "<b>[Q]</b>  —  Tambah / ganti saus di Meja Kemas (+bonus)\n\n" +
-                "<b>[Tab] / [P]</b>  —  Buka HP (Beli stok & Upgrade)\n\n" +
-                "<b>[ESC]</b>  —  Jeda permainan / Tutup menu";
+                "<b>[WASD]</b>  Jalan\n\n" +
+                "<b>[Mouse]</b>  Lihat sekitar\n\n" +
+                "<b>[E] / [Klik Kiri]</b>  Ambil, taruh, masak\n" +
+                "<i>(Tahan untuk potong ayam / cuci tangan)</i>\n\n" +
+                "<b>[Q]</b>  Pilih saus di meja kemas\n\n" +
+                "<b>[Tab] / [P]</b>  Buka HP (beli ayam & upgrade)\n\n" +
+                "<b>[ESC]</b>  Jeda / tutup menu";
 
             var leftText = CreateText(leftCol.transform, "ControlsBody", controlsBody, font, 17, TextAnchor.UpperLeft, ink, FontStyle.Normal);
             leftText.supportRichText = true;
@@ -137,11 +140,11 @@ namespace FoodTruckHustle
             AnchorRect(rightHead.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 30f));
 
             string flowBody =
-                "<b>1. Beli Stok:</b> Tekan <b>[Tab]</b> untuk pesan Ayam Utuh.\n\n" +
-                "<b>2. Potong & Simpan:</b> Potong di Talenan. Simpan sisa potongan di <b>Kulkas</b> agar tidak basi.\n\n" +
-                "<b>3. Cuci Tangan:</b> Setelah potong ayam mentah, cuci tangan di <b>Wastafel</b> (indikator merah).\n\n" +
-                "<b>4. Goreng & Kemas:</b> Goreng di Fryer lalu kemas ke kotak takeout di Meja Assembly.\n\n" +
-                "<b>5. Buka Toko:</b> Buka Jendela Saji <b>[E]</b> saat sudah siap melayani pelanggan!";
+                "<b>1. Beli & Bongkar:</b> Tekan <b>[Tab]</b> pesan kardus, tahan <b>[E]</b> di kardus untuk bongkar, buang kardus kosong ke sampah.\n\n" +
+                "<b>2. Potong & Kulkas:</b> Potong di talenan. Simpan sisa ayam di <b>kulkas</b> biar nggak basi.\n\n" +
+                "<b>3. Cuci Tangan:</b> Habis potong ayam mentah, cuci tangan di <b>wastafel</b>.\n\n" +
+                "<b>4. Goreng & Kemas:</b> Masak di fryer atau kompor, pilih saus <b>[Q]</b> di meja kemas, lalu tutup kotak.\n\n" +
+                "<b>5. Buka Jendela:</b> Tekan <b>[E]</b> di jendela saji buat mulai melayani pembeli.";
 
             var rightText = CreateText(rightCol.transform, "FlowBody", flowBody, font, 17, TextAnchor.UpperLeft, warmSub, FontStyle.Normal);
             rightText.supportRichText = true;

@@ -11,14 +11,14 @@ namespace FoodTruckHustle
     /// </summary>
     public class TutorialPanel : MonoBehaviour
     {
-        // Minecraft UI palette.
-        static readonly Color TooltipBg = new Color(0.063f, 0f, 0.063f, 0.94f);   // #100010
-        static readonly Color TooltipBorder = new Color(0.31f, 0f, 1f, 0.6f);     // #5000FF
-        static readonly Color SlotFill = new Color(0.545f, 0.545f, 0.545f, 1f);   // #8B8B8B
-        static readonly Color SlotDark = new Color(0.216f, 0.216f, 0.216f, 1f);   // #373737
-        static readonly Color Yellow = new Color(1f, 1f, 0.333f, 1f);             // §e #FFFF55
-        static readonly Color Gray = new Color(0.667f, 0.667f, 0.667f, 1f);       // §7 #AAAAAA
-        static readonly Color XpGreen = new Color(0.5f, 1f, 0.125f, 1f);          // #80FF20
+        // Warm Street-Food Voxel UI palette (matches HUD & StorySubtitle).
+        static readonly Color TooltipBg = new Color(0.13f, 0.08f, 0.05f, 0.94f);
+        static readonly Color TooltipBorder = new Color(0.94f, 0.64f, 0.13f, 0.92f);
+        static readonly Color SlotFill = new Color(0.85f, 0.22f, 0.12f, 1f);
+        static readonly Color SlotDark = new Color(0.55f, 0.12f, 0.06f, 1f);
+        static readonly Color Yellow = new Color(0.98f, 0.78f, 0.22f, 1f);
+        static readonly Color Gray = new Color(0.84f, 0.76f, 0.66f, 0.92f);
+        static readonly Color XpGreen = new Color(0.24f, 0.76f, 0.40f, 1f);
 
         const float Px = 3f;              // one "Minecraft pixel" in reference-resolution units
         const float Width = 640f, Height = 160f;
@@ -43,9 +43,22 @@ namespace FoodTruckHustle
             scaler.matchWidthOrHeight = 0.5f;
 
             var panel = go.AddComponent<TutorialPanel>();
-            panel.Build(font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+            Font resolvedFont = ResolveReadableFont(font);
+            panel.Build(resolvedFont);
             panel.Hide();
             return panel;
+        }
+
+        static Font ResolveReadableFont(Font requested)
+        {
+            if (requested != null && requested.name.IndexOf("Pixelify", System.StringComparison.OrdinalIgnoreCase) < 0)
+                return requested;
+            foreach (var txt in FindObjectsByType<Text>())
+            {
+                if (txt != null && txt.font != null && txt.font.name.IndexOf("Nunito", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    return txt.font;
+            }
+            return requested != null ? requested : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         }
 
         void Build(Font font)

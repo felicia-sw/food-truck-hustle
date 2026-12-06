@@ -29,6 +29,7 @@ namespace FoodTruckHustle
         float holdTimer;
         string lastPrompt = null;
         float lastProgress = -1f;
+        readonly RaycastHit[] hitBuffer = new RaycastHit[16];
 
         public float InteractRange
         {
@@ -72,23 +73,35 @@ namespace FoodTruckHustle
             if (playerCamera == null) return;
 
             Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
-            var hits = Physics.RaycastAll(ray, interactRange, interactMask, QueryTriggerInteraction.Collide);
-            if (hits == null || hits.Length == 0)
+            int hitCount = Physics.RaycastNonAlloc(ray, hitBuffer, interactRange, interactMask, QueryTriggerInteraction.Collide);
+            if (hitCount == 0)
             {
                 ResetHold();
                 EmitPrompt(string.Empty, 0f);
                 return;
             }
 
-            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            // Insertion sort by distance (zero allocation, hitCount <= 16)
+            for (int i = 1; i < hitCount; i++)
+            {
+                var key = hitBuffer[i];
+                int j = i - 1;
+                while (j >= 0 && hitBuffer[j].distance > key.distance)
+                {
+                    hitBuffer[j + 1] = hitBuffer[j];
+                    j--;
+                }
+                hitBuffer[j + 1] = key;
+            }
 
             // Prefer direct FoodItem hits when empty-handed (so you can grab chicken inside an open Fridge or on a board/basket)
             // and ignore hits whose collider contains the camera origin (distance == 0 from inside a trigger).
             GameObject bestHit = null;
             if (playerHand != null && !playerHand.HasItem)
             {
-                foreach (var h in hits)
+                for (int i = 0; i < hitCount; i++)
                 {
+                    var h = hitBuffer[i];
                     if (h.distance <= 0.01f) continue;
                     if (h.collider.GetComponentInParent<FoodItem>() != null)
                     {
@@ -100,8 +113,9 @@ namespace FoodTruckHustle
 
             if (bestHit == null)
             {
-                foreach (var h in hits)
+                for (int i = 0; i < hitCount; i++)
                 {
+                    var h = hitBuffer[i];
                     if (h.distance <= 0.01f) continue;
                     bestHit = h.collider.gameObject;
                     break;

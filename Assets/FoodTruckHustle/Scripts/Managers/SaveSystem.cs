@@ -13,17 +13,33 @@ namespace FoodTruckHustle
     }
 
     [Serializable]
+    public struct CityProfitRecord
+    {
+        public string cityId;
+        public int visits;
+        public int lastRevenue;
+        public int lastProfit;
+        public int bestProfit;
+        public int totalServed;
+        public string topOrderedMenu;
+    }
+
+    [Serializable]
     public class GameSaveData
     {
-        public int version = 1;
+        public int version = 2;
         public int currentDay = 1;
         public int balance = 200;
         public float hygieneScore = 100f;
         public bool isTruckClean;
         public bool hasSpeedBoots;
         public bool hasExtendedReach;
+        public bool needsCityPick;
+        public bool victoryReached;
+        public int totalCustomersServed;
         public string activeDistrictId = "yogyakarta";
         public SavedFridgeItem[] fridgeItems = Array.Empty<SavedFridgeItem>();
+        public CityProfitRecord[] cityRecords = Array.Empty<CityProfitRecord>();
         public string savedAt;
     }
 
@@ -50,7 +66,12 @@ namespace FoodTruckHustle
             {
                 data.savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
                 string json = JsonUtility.ToJson(data, prettyPrint: true);
-                File.WriteAllText(SavePath, json);
+                string tmpPath = SavePath + ".tmp";
+                File.WriteAllText(tmpPath, json);
+                if (File.Exists(SavePath))
+                    File.Replace(tmpPath, SavePath, null);
+                else
+                    File.Move(tmpPath, SavePath);
                 return true;
             }
             catch (Exception ex)
@@ -120,10 +141,13 @@ namespace FoodTruckHustle
                 isTruckClean = upg != null ? upg.IsTruckExteriorClean : (hyg != null && hyg.IsTruckClean),
                 hasSpeedBoots = upg != null && upg.HasSpeedBoots,
                 hasExtendedReach = upg != null && upg.HasExtendedReach,
+                victoryReached = gm != null && gm.VictoryReached,
+                totalCustomersServed = gm != null ? gm.TotalCustomersServed : 0,
                 activeDistrictId = gm != null && !string.IsNullOrEmpty(gm.ActiveDistrict.districtId)
                     ? gm.ActiveDistrict.districtId
                     : DistrictOption.DefaultDistricts[0].districtId,
-                fridgeItems = fridgeList.ToArray()
+                fridgeItems = fridgeList.ToArray(),
+                cityRecords = gm != null ? gm.ExportCityRecords() : Array.Empty<CityProfitRecord>()
             };
         }
 
@@ -140,13 +164,29 @@ namespace FoodTruckHustle
             var fridge = UnityEngine.Object.FindAnyObjectByType<FridgeStorage>();
             if (fridge == null) return;
 
-            var allItemData = Resources.FindObjectsOfTypeAll<ItemData>();
             var lookup = new Dictionary<string, ItemData>(StringComparer.OrdinalIgnoreCase);
-            foreach (var d in allItemData)
+            void Register(ItemData d)
             {
                 if (d != null && !string.IsNullOrEmpty(d.itemId) && !lookup.ContainsKey(d.itemId))
                     lookup[d.itemId] = d;
             }
+
+            foreach (var d in Resources.LoadAll<ItemData>("")) Register(d);
+            foreach (var d in Resources.FindObjectsOfTypeAll<ItemData>()) Register(d);
+
+            // Also scan active scene recipes & prefabs so build-mode never misses unreferenced ItemData assets
+            var asm = UnityEngine.Object.FindAnyObjectByType<AssemblyStation>();
+            if (asm != null && asm.Menu != null)
+            {
+                foreach (var recipe in asm.Menu)
+                {
+                    if (recipe == null) continue;
+                    Register(recipe.packagedItem);
+                    if (recipe.ingredients != null)
+                        foreach (var ing in recipe.ingredients) Register(ing.item);
+                }
+            }
+            foreach (var fi in UnityEngine.Object.FindObjectsByType<FoodItem>()) Register(fi != null ? fi.Data : null);
 
             foreach (var entry in savedItems)
             {

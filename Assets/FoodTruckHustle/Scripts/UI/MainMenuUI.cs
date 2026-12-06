@@ -141,6 +141,11 @@ namespace FoodTruckHustle
         public void OnContinueClicked()
         {
             GameEvents.RaisePlaySfx("click");
+            if (SaveSystem.Load(out var save) && save.needsCityPick && Application.CanStreamedLevelBeLoaded("MapSelect"))
+            {
+                GameManager.OpenMapSelectFromSave(save);
+                return;
+            }
             if (GameManager.Instance != null && !GameManager.Instance.LoadSavedGame())
                 OnPlayClicked();
         }

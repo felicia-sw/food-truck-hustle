@@ -29,31 +29,27 @@ namespace FoodTruckHustle
         [SerializeField] float charactersPerSecond = 48f;
 
         [Header("Story Headlines (Editable)")]
-        [SerializeField] string headlineCombined = "Roda Truk Terhenti Malam Ini";
-        [SerializeField] string headlineOrdersFailed = "Antrean Bubar Sebelum Senja";
-        [SerializeField] string headlineNegativeMargin = "Kas Menipis, Modal Terkuras";
-        [SerializeField] string headlineLowHygiene = "Dapur Kotor, Jendela Ditutup Paksa";
+        [SerializeField] string headlineCombined = "Hari Ini Berat";
+        [SerializeField] string headlineOrdersFailed = "Banyak Pembeli Kabur";
+        [SerializeField] string headlineNegativeMargin = "Hari Ini Masih Rugi";
+        [SerializeField] string headlineLowHygiene = "Dapur Terlalu Kotor";
 
         [Header("Story Paragraphs (Editable)")]
         [TextArea(2, 5)]
         [SerializeField] string storyOrdersFailed =
-            "Satu per satu pelanggan melangkah pergi sambil menggelengkan kepala. " +
-            "Di trotoar yang mulai sepi, aroma ayam goreng tak lagi cukup menahan mereka yang terlalu lama menunggu.";
+            "Antrean kelamaan nunggu, jadi banyak pembeli yang batal pesan.";
 
         [TextArea(2, 5)]
         [SerializeField] string storyNegativeMargin =
-            "Saat laci kasir dibuka dan bon belanja bahan dihitung ulang, angka merah menatap balik tanpa ampun. " +
-            "Hasil jualan hari ini bahkan tidak sanggup menutup modal yang sudah keluar sejak pagi.";
+            "Uang masuk hari ini belum nutup modal belanja bahan. Besok atur stok biar nggak kebanyakan sisa.";
 
         [TextArea(2, 5)]
         [SerializeField] string storyLowHygiene =
-            "Noda minyak, sisa potongan, dan dapur yang tak terawat mulai tercium sampai ke jendela saji. " +
-            "Bisik-bisik soal kebersihan menyebar cepat, memaksa truk ini menarik tirai sebelum reputasi hancur total.";
+            "Dapur berantakan bikin pembeli ragu. Besok sempatkan cuci tangan dan buang sampah kardus.";
 
         [TextArea(2, 4)]
         [SerializeField] string storyClosingLine =
-            "Lampu kabin meredup dan mesin truk akhirnya dimatikan. " +
-            "Namun selama kompor masih bisa dinyalakan esok pagi, cerita food truck ini belum selesai.";
+            "Istirahat dulu. Besok kita coba lagi dari pagi buat Ibu.";
 
         string fullStoryText = string.Empty;
         bool isTyping;
