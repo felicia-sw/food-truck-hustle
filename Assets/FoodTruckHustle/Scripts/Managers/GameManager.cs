@@ -238,6 +238,7 @@ namespace FoodTruckHustle
         public void StartNewGame()
         {
             pendingRunSnapshot = null;
+            paidRentToday = 0;
             CurrentDay = 1;
             EconomyManager.Instance?.ResetWallet();
             HygieneManager.Instance?.ResetFull();
@@ -250,6 +251,7 @@ namespace FoodTruckHustle
             if (!SaveSystem.Load(out var save)) return false;
 
             pendingRunSnapshot = null;
+            paidRentToday = 0;
             CurrentDay = Mathf.Max(1, save.currentDay);
             ActiveDistrict = SaveSystem.FindDistrictById(save.activeDistrictId);
             OrderManager.Instance?.SetActiveDistrict(ActiveDistrict);
