@@ -111,11 +111,11 @@ namespace FoodTruckHustle
                 foreach (var set in cityBackdrops)
                 {
                     if (!string.Equals(set.districtId, districtId, StringComparison.OrdinalIgnoreCase)) continue;
-                    if (set.variants != null && set.variants.Length > 0)
-                    {
-                        var pick = set.variants[UnityEngine.Random.Range(0, set.variants.Length)];
-                        if (pick != null) return pick;
-                    }
+                    if (set.variants == null) continue;
+                    // The generic street is listed as a variant of every city; it only stands in when a city has
+                    // no picture of its own, so each city always shows its landmark.
+                    var own = Array.FindAll(set.variants, v => v != null && v != defaultBackdrop);
+                    if (own.Length > 0) return own[UnityEngine.Random.Range(0, own.Length)];
                 }
             }
             return defaultBackdrop;

@@ -13,6 +13,8 @@ namespace FoodTruckHustle
         [SerializeField] Light[] neonTubes;
         [SerializeField] Light[] ledPanels;
         [SerializeField] float flickersPerMinute = 3f;
+        [Tooltip("Scales the scene intensities of the tubes and panels. At 1 the evening cabin was brighter than noon.")]
+        [SerializeField, Range(0f, 1f)] float brightness = 0.4f;
 
         float[] neonBase;
         Coroutine startUp;
@@ -22,7 +24,8 @@ namespace FoodTruckHustle
         void Awake()
         {
             neonBase = new float[neonTubes.Length];
-            for (int i = 0; i < neonTubes.Length; i++) neonBase[i] = neonTubes[i] != null ? neonTubes[i].intensity : 0f;
+            for (int i = 0; i < neonTubes.Length; i++) neonBase[i] = neonTubes[i] != null ? neonTubes[i].intensity * brightness : 0f;
+            foreach (var l in ledPanels) if (l != null) l.intensity *= brightness;
             SetAll(false);
         }
 
