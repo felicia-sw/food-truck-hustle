@@ -14,10 +14,26 @@ namespace FoodTruckHustle
         protected abstract bool Heating { get; }
         public bool IsHeating => Heating;
 
+        /// <summary>Where the pieces sit (fryer basket / pan); the progress bar floats above it.</summary>
+        public Transform ItemsAnchor => Anchor;
+
         protected virtual void Start()
         {
+            GiveOwnSmoke();
             if (GetComponent<CookerProgressUI>() == null)
                 gameObject.AddComponent<CookerProgressUI>();
+        }
+
+        // Both fryer baskets were wired to the left basket's smoke, so the right basket smoked on the wrong side and
+        // cleaning one basket stopped the other's smoke. A cooker using another cooker's smoke gets its own copy.
+        void GiveOwnSmoke()
+        {
+            if (burntSmoke == null || burntSmoke.transform.IsChildOf(transform)) return;
+            var owner = burntSmoke.GetComponentInParent<Cooker>();
+            var offset = owner != null ? burntSmoke.transform.position - owner.Anchor.position : Vector3.up * 0.3f;
+            burntSmoke = Instantiate(burntSmoke, Anchor.position + offset, burntSmoke.transform.rotation, transform);
+            burntSmoke.name = "FX_Burnt_Smoke";
+            burntSmoke.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
         public abstract string Prompt { get; }

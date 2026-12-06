@@ -5,16 +5,18 @@ namespace FoodTruckHustle
 {
     /// <summary>
     /// Crisp world-space cooking gauge floating above FryerStation and StoveStation while heating.
-    /// Reads FoodItem.Doneness (0..1 cooking amber -> 1..1.55 green ANGKAT! -> 1.55..2 pulsing red HAMPIR GOSONG!).
+    /// Reads FoodItem.Doneness: amber MASAK... until the slowest piece is cooked, then green ANGKAT!, pulsing red
+    /// ANGKAT SEKARANG! / HAMPIR GOSONG! once the fastest piece passes 1.5, and GOSONG! when one burns.
     /// Automatically attached by Cooker.Start() so no scene edits are required.
     /// </summary>
     public class CookerProgressUI : MonoBehaviour
     {
-        [SerializeField] float heightAboveCollider = 0.22f;
+        [SerializeField] float heightAboveItems = 0.30f;
+        [SerializeField] float worldScale = 0.0018f;   // 220 px wide -> 0.40 m, narrower than the 0.5 m basket spacing
 
         Cooker cooker;
         Camera cachedCam;
-        Collider cachedCollider;
+        Vector3 barPosition;
         Canvas worldCanvas;
         Image fillImage;
         Text statusLabel;
@@ -35,22 +37,16 @@ namespace FoodTruckHustle
         void Start()
         {
             cachedCam = Camera.main;
-            cachedCollider = GetComponentInChildren<Collider>();
+            // Measured once while the basket is still up, so the bar does not sink with the dipped basket. The
+            // first collider is the station's big interaction box, which put the bar at eye level.
+            var anchor = cooker != null ? cooker.ItemsAnchor : transform;
+            barPosition = anchor.position + Vector3.up * heightAboveItems;
             UpdateBarPosition();
         }
 
         void UpdateBarPosition()
         {
-            if (worldCanvas == null) return;
-            if (cachedCollider != null)
-            {
-                var b = cachedCollider.bounds;
-                worldCanvas.transform.position = new Vector3(b.center.x, b.max.y + heightAboveCollider, b.center.z);
-            }
-            else
-            {
-                worldCanvas.transform.position = transform.position + new Vector3(0f, 1.35f, 0f);
-            }
+            if (worldCanvas != null) worldCanvas.transform.position = barPosition;
         }
 
         void LateUpdate()
@@ -72,18 +68,20 @@ namespace FoodTruckHustle
                 UpdateBarPosition();
             }
 
-            // Track highest doneness in the basket/pan so player sees the item closest to burning
+            // Mixed baskets cook at different speeds: progress follows the slowest piece (ready only when all are
+            // cooked), the burn warning follows the fastest one.
             float maxDone = 0f;
+            float minDone = float.MaxValue;
             bool anyBurnt = false;
-            bool allCooked = true;
             for (int i = 0; i < cooker.Items.Count; i++)
             {
                 var fi = cooker.Items[i];
                 if (fi == null) continue;
                 if (fi.State == FoodState.Burnt) anyBurnt = true;
-                if (fi.State != FoodState.Cooked) allCooked = false;
                 if (fi.Doneness > maxDone) maxDone = fi.Doneness;
+                if (fi.Doneness < minDone) minDone = fi.Doneness;
             }
+            if (minDone == float.MaxValue) minDone = 0f;
 
             string label;
             Color barCol;
@@ -95,29 +93,41 @@ namespace FoodTruckHustle
                 barCol = BurntCol;
                 fill = 1f;
             }
-            else if (maxDone >= 1.50f)
+            else if (minDone >= 1f)
             {
-                label = "HAMPIR GOSONG!";
-                float pulse = 0.68f + 0.32f * Mathf.Abs(Mathf.Sin(Time.time * 12f));
-                barCol = new Color(WarnCol.r, WarnCol.g * pulse, WarnCol.b * pulse, 1f);
-                fill = Mathf.Clamp01(2f - maxDone);
-            }
-            else if (allCooked || maxDone >= 1f)
-            {
-                label = "ANGKAT!";
-                barCol = ReadyCol;
-                fill = 1f;
+                // Everything is cooked: lift now. Turns urgent red once the fastest piece is close to burning.
+                bool urgent = maxDone >= 1.50f;
+                label = urgent ? "ANGKAT SEKARANG!" : "ANGKAT!";
+                if (urgent)
+                {
+                    float pulse = 0.68f + 0.32f * Mathf.Abs(Mathf.Sin(Time.time * 12f));
+                    barCol = new Color(WarnCol.r, WarnCol.g * pulse, WarnCol.b * pulse, 1f);
+                    fill = Mathf.Clamp01(2f - maxDone);
+                }
+                else
+                {
+                    barCol = ReadyCol;
+                    fill = 1f;
+                }
                 if (!playedReadyDing)
                 {
                     playedReadyDing = true;
                     GameEvents.RaisePlaySfx("bell");
                 }
             }
+            else if (maxDone >= 1.50f)
+            {
+                // A fast piece is about to burn while a slower one is still raw.
+                label = "HAMPIR GOSONG!";
+                float pulse = 0.68f + 0.32f * Mathf.Abs(Mathf.Sin(Time.time * 12f));
+                barCol = new Color(WarnCol.r, WarnCol.g * pulse, WarnCol.b * pulse, 1f);
+                fill = Mathf.Clamp01(2f - maxDone);
+            }
             else
             {
                 label = "MASAK...";
                 barCol = AmberCol;
-                fill = Mathf.Clamp01(maxDone);
+                fill = Mathf.Clamp01(minDone);
             }
 
             if (fillImage != null)
@@ -131,7 +141,7 @@ namespace FoodTruckHustle
                 lastLabel = label;
                 statusLabel.text = label;
                 statusLabel.color = (label == "ANGKAT!") ? new Color(0.75f, 1f, 0.78f, 1f)
-                    : (label == "HAMPIR GOSONG!" || label == "GOSONG!") ? new Color(1f, 0.80f, 0.76f, 1f)
+                    : (label == "HAMPIR GOSONG!" || label == "ANGKAT SEKARANG!" || label == "GOSONG!") ? new Color(1f, 0.80f, 0.76f, 1f)
                     : new Color(1f, 0.96f, 0.88f, 1f);
             }
 
@@ -144,7 +154,7 @@ namespace FoodTruckHustle
         {
             var go = new GameObject("CookerProgressCanvas", typeof(RectTransform), typeof(Canvas));
             go.transform.SetParent(transform, false);
-            go.transform.localScale = Vector3.one * 0.0028f;
+            go.transform.localScale = Vector3.one * worldScale;
 
             worldCanvas = go.GetComponent<Canvas>();
             worldCanvas.renderMode = RenderMode.WorldSpace;
