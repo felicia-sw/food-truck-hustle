@@ -24,6 +24,7 @@ namespace FoodTruckHustle
         [SerializeField] float eveningAmbient = 0.45f;
 
         public float Time01 { get; private set; }
+        public float DayLengthSeconds => dayLengthSeconds;
         public bool Running { get; set; }
         public float Speed { get; set; } = 1f;
 

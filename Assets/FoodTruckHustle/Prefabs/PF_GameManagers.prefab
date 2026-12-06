@@ -120,7 +120,7 @@ MonoBehaviour:
   minPatienceSeconds: 110
   maxPatienceSeconds: 150
   fastServePatienceThreshold: 0.55
-  fastServeTip: 4
-  cleanTruckTipBonus: 3
+  fastServeTip: 2
+  cleanTruckTipBonus: 2
   badFoodHygienePenalty: 12
   lostCustomerHygienePenalty: 5

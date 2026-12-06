@@ -116,8 +116,13 @@ namespace FoodTruckHustle
 
             if (districtInterval > 1f)
             {
-                // City-calibrated arrival interval (e.g. Yogya 32s, Bandung 25s, Surabaya 20s, Jakarta 18s)
-                timer = Random.Range(districtInterval * 0.78f, districtInterval * 1.15f);
+                // Scale city spawn interval proportionally to the active shift duration (reference 300s)
+                var cycle = FindAnyObjectByType<DayNightCycle>();
+                float scale = (cycle != null && cycle.DayLengthSeconds > 30f)
+                    ? Mathf.Clamp(cycle.DayLengthSeconds / 300f, 0.45f, 1.25f)
+                    : 1f;
+                float scaled = districtInterval * scale;
+                timer = Random.Range(scaled * 0.78f, scaled * 1.15f);
                 return;
             }
 
