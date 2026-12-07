@@ -73,10 +73,32 @@ namespace FoodTruckHustle
                 if (cam.name == "ViewModelCamera") viewModelCam = cam;
                 else if (mainCam == null) mainCam = cam;
             }
+
+            AttachHoldAnchorToRightHand();
+        }
+
+        void AttachHoldAnchorToRightHand()
+        {
+            if (holdAnchor == null || handsAnimator == null) return;
+            var armR = handsAnimator.transform.Find("FP_Hands_Rig/FP_Root/Arm_R");
+            if (armR == null) return;
+
+            holdAnchor.SetParent(armR, false);
+            holdAnchor.localPosition = new Vector3(0.06f, 0.58f, -0.05f);
+            holdAnchor.localRotation = Quaternion.identity;
+            holdAnchor.localScale = Vector3.one;
+            if (viewModelLayer >= 0)
+                holdAnchor.gameObject.layer = viewModelLayer;
         }
 
         void LateUpdate()
         {
+            if (mainCam != null && holdAnchor != null && HasItem)
+            {
+                // Keep held food/boxes upright relative to the player's view while following Arm_R's animated position 1:1
+                holdAnchor.rotation = mainCam.transform.rotation;
+            }
+
             if (mainCam == null || viewModelCam == null) return;
             if (viewModelCam.enabled != mainCam.enabled)
                 viewModelCam.enabled = mainCam.enabled;
