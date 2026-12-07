@@ -343,7 +343,7 @@ namespace FoodTruckHustle
                 bool isNewGame = PendingIsNewGame;
                 PendingIsNewGame = false;
 
-                if (isNewGame || pendingRunSnapshot == null)
+                if (isNewGame)
                 {
                     pendingRunSnapshot = null;
                     pendingSnapshotHasDailyRecovery = false;
@@ -364,25 +364,45 @@ namespace FoodTruckHustle
                 else
                 {
                     var snap = pendingRunSnapshot;
-                    bool alreadyRecovered = pendingSnapshotHasDailyRecovery;
-                    pendingRunSnapshot = null;
-                    pendingSnapshotHasDailyRecovery = false;
-                    CurrentDay = Mathf.Max(1, snap.currentDay + 1);
-                    TotalCustomersServed = snap.totalCustomersServed;
-                    TotalBoxesSold = snap.totalBoxesSold;
-                    TotalPiecesSold = snap.totalPiecesSold;
-                    CumulativeHygieneScore = snap.cumulativeHygieneScore;
-                    CompletedDaysCount = snap.completedDaysCount;
-                    HasSeenPrologue = snap.hasSeenPrologue || HasSeenPrologue;
-                    ChallengeDeadlineFailed = false;
-                    VictoryReached = snap.victoryReached;
-                    if (snap.cityRecords != null && snap.cityRecords.Length > 0)
-                        RestoreCityRecords(snap.cityRecords);
-                    EconomyManager.Instance?.SetBalance(snap.balance);
-                    HygieneManager.Instance?.RestoreForNextDay(snap.hygieneScore, snap.isTruckClean, dailyRecovery: alreadyRecovered ? 0f : 20f);
-                    var upg = FindAnyObjectByType<UpgradeSystemController>();
-                    upg?.RestoreUpgrades(snap.isTruckClean, snap.hasSpeedBoots, snap.hasExtendedReach);
-                    SaveSystem.RestoreFridgeContents(snap.fridgeItems);
+                    bool fromDiskFallback = false;
+                    if (snap == null && SaveSystem.Load(out var diskSnap))
+                    {
+                        snap = diskSnap;
+                        fromDiskFallback = true;
+                    }
+
+                    if (snap == null)
+                    {
+                        CurrentDay = 1;
+                        EconomyManager.Instance?.ResetWallet();
+                        HygieneManager.Instance?.ResetFull();
+                    }
+                    else
+                    {
+                        bool alreadyRecovered = pendingSnapshotHasDailyRecovery || fromDiskFallback;
+                        pendingRunSnapshot = null;
+                        pendingSnapshotHasDailyRecovery = false;
+                        CurrentDay = fromDiskFallback
+                            ? Mathf.Max(1, snap.currentDay)
+                            : Mathf.Max(1, snap.currentDay + 1);
+                        TotalCustomersServed = snap.totalCustomersServed;
+                        TotalBoxesSold = snap.totalBoxesSold;
+                        TotalPiecesSold = snap.totalPiecesSold;
+                        CumulativeHygieneScore = snap.cumulativeHygieneScore;
+                        CompletedDaysCount = snap.completedDaysCount;
+                        HasSeenPrologue = snap.hasSeenPrologue || HasSeenPrologue;
+                        ChallengeDeadlineFailed = false;
+                        VictoryReached = snap.victoryReached;
+                        if (snap.cityRecords != null && snap.cityRecords.Length > 0)
+                            RestoreCityRecords(snap.cityRecords);
+                        EconomyManager.Instance?.SetBalance(snap.balance);
+                        HygieneManager.Instance?.RestoreForNextDay(snap.hygieneScore, snap.isTruckClean, dailyRecovery: alreadyRecovered ? 0f : 20f);
+                        var upg = FindAnyObjectByType<UpgradeSystemController>();
+                        upg?.RestoreUpgrades(snap.isTruckClean, snap.hasSpeedBoots, snap.hasExtendedReach);
+                        SaveSystem.RestoreFridgeContents(snap.fridgeItems);
+                        if (fromDiskFallback && !snap.needsCityPick)
+                            SaveSystem.RestoreKitchenItems(snap.kitchenItems);
+                    }
                 }
 
                 // Clear any scene-baked starter supply crates on subsequent days so players don't get free chickens daily
@@ -430,6 +450,18 @@ namespace FoodTruckHustle
                     stockSoftLockCheckTimer = 0.5f;
                     EnsureMinimumOperatingFunds();
                 }
+            }
+        }
+
+        void OnApplicationQuit()
+        {
+            // Auto-save current mid-day progress (day, balance, hygiene, upgrades, fridge & kitchen items)
+            // so stopping/quitting and clicking Continue resumes right where the player left off.
+            if (CurrentState == GameState.Prep || CurrentState == GameState.Open || CurrentState == GameState.Paused)
+            {
+                var snap = SaveSystem.CaptureCurrentState();
+                snap.needsCityPick = false;
+                SaveSystem.Save(snap);
             }
         }
 
@@ -725,7 +757,7 @@ namespace FoodTruckHustle
             SaveSystem.RestoreKitchenItems(save.kitchenItems);
 
             StartPrepPhase();
-            CaptureDayStartCheckpoint(saveToDisk: false);
+            CaptureDayStartCheckpoint(saveToDisk: true);
             StorySubtitleController.EnsureInstance();
             GameEvents.RaisePlaySfx("save");
             KitchenFeedback.Say($"Progres dimuat: Hari {CurrentDay} di {ActiveDistrict.displayName} ({CurrencyFormatter.FormatFull(save.balance)})");

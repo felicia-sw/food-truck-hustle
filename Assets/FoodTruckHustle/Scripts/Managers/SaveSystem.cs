@@ -112,9 +112,14 @@ namespace FoodTruckHustle
                 string tmpPath = path + ".tmp";
                 File.WriteAllText(tmpPath, json);
                 if (File.Exists(path))
-                    File.Replace(tmpPath, path, null);
+                {
+                    try { File.Replace(tmpPath, path, null); }
+                    catch { File.Copy(tmpPath, path, overwrite: true); File.Delete(tmpPath); }
+                }
                 else
+                {
                     File.Move(tmpPath, path);
+                }
                 return true;
             }
             catch (Exception ex)
