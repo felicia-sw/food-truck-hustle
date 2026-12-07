@@ -46,9 +46,14 @@ namespace FoodTruckHustle.EditorTools
                 Icon(Find(cash, "CoinIcon"), 46f, 64f);
                 var money = Find(cash, "MoneyText");
                 money.offsetMin = new Vector2(88f, 0f);
-                money.offsetMax = new Vector2(-12f, 0f);
-                Font(money, 40);
-                money.GetComponent<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;   // never wrap a big balance out of view
+                money.offsetMax = new Vector2(-14f, 0f);
+                Font(money, 36);
+                var moneyTxt = money.GetComponent<Text>();
+                moneyTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
+                moneyTxt.verticalOverflow = VerticalWrapMode.Truncate;
+                moneyTxt.resizeTextForBestFit = true;
+                moneyTxt.resizeTextMinSize = 18;
+                moneyTxt.resizeTextMaxSize = 36;
                 Place(Find(zone, "MoneyDeltaPopup"), new Vector2(92f, -TileHeight - 8f), new Vector2(160f, 36f));
                 Font(Find(zone, "MoneyDeltaPopup"), 28);
 

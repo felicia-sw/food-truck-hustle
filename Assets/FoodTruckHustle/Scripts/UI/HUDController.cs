@@ -222,10 +222,28 @@ namespace FoodTruckHustle
         void Start()
         {
             if (moneyDeltaText != null) moneyDeltaText.gameObject.SetActive(false);
+            FitMoneyTextInsideTile();
             RefreshFromManagers();
             HandleTimeOfDayChanged(0f, "11:00");
             HandleInteractPromptChanged(string.Empty, 0f);
             PositionOrderCardClearOfWindow();
+        }
+
+        void FitMoneyTextInsideTile()
+        {
+            if (moneyText == null) return;
+            // Rupiah strings (e.g. "Rp545,1rb", "Rp1,25jt") are wider than old "$500" strings.
+            // Enable BestFit with Wrap so Unity shrinks font size to stay strictly inside CashTag's cream box.
+            moneyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            moneyText.verticalOverflow = VerticalWrapMode.Truncate;
+            moneyText.resizeTextForBestFit = true;
+            moneyText.resizeTextMinSize = 18;
+            moneyText.resizeTextMaxSize = 36;
+            var rt = moneyText.rectTransform;
+            if (rt != null)
+            {
+                rt.offsetMax = new Vector2(Mathf.Min(rt.offsetMax.x, -14f), rt.offsetMax.y);
+            }
         }
 
         void PositionOrderCardClearOfWindow()
