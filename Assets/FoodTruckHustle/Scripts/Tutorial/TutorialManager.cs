@@ -33,8 +33,18 @@ namespace FoodTruckHustle
             private set { PlayerPrefs.SetInt(DoneKey, value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
-        /// <summary>Forget that the tutorial was finished, so it runs again at the next Prep phase.</summary>
-        public static void ResetProgress() => IsCompleted = false;
+        /// <summary>Forget that the tutorial was finished, so it runs again from step 0 at the next Prep phase.</summary>
+        public static void ResetProgress()
+        {
+            IsCompleted = false;
+            var active = FindAnyObjectByType<TutorialManager>();
+            if (active != null)
+            {
+                active.running = false;
+                active.index = -1;
+                active.Hide();
+            }
+        }
 
         readonly List<TutorialStep> steps = new List<TutorialStep>();
         TutorialPanel panel;

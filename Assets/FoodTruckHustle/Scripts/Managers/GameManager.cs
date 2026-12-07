@@ -354,6 +354,8 @@ namespace FoodTruckHustle
                     VictoryReached = false;
                     EconomyManager.Instance?.ResetWallet();
                     HygieneManager.Instance?.ResetFull();
+                    StorySubtitleController.ResetStoryForNewGame();
+                    TutorialManager.ResetProgress();
                 }
                 else
                 {
@@ -646,6 +648,7 @@ namespace FoodTruckHustle
             HygieneManager.Instance?.ResetFull();
             FindAnyObjectByType<UpgradeSystemController>()?.RestoreUpgrades(false, false, false);
             StorySubtitleController.ResetStoryForNewGame();
+            TutorialManager.ResetProgress();
             StartPrepPhase();
             CaptureDayStartCheckpoint(saveToDisk: true);
             StorySubtitleController.EnsureInstance().TriggerDayOpening(CurrentDay, ActiveDistrict);
