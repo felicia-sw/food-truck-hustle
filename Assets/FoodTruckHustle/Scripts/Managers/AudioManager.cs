@@ -314,6 +314,13 @@ namespace FoodTruckHustle
                 "pickup"  => BuildTone(560f, 0.06f, decay: 16f),
                 "place"   => BuildTone(380f, 0.07f, decay: 16f),
                 "save"    => BuildTwoTone(523.25f, 783.99f, 0.18f),
+                "unpack"  => BuildNoiseBurst("unpack", 0.22f, decay: 8f, toneFreq: 190f, toneMix: 0.28f),
+                "fry" or "sizzle" => BuildNoiseBurst("fry", 0.30f, decay: 5f, toneFreq: 0f, toneMix: 0f),
+                "wash" or "water" or "sink" => BuildNoiseBurst("wash", 0.26f, decay: 6f, toneFreq: 320f, toneMix: 0.15f),
+                "pack" or "seal" => BuildTwoTone(340f, 510f, 0.14f),
+                "fridge" or "door" => BuildTwoTone(210f, 150f, 0.12f),
+                "stove" or "ignite" => BuildNoiseBurst("stove", 0.14f, decay: 14f, toneFreq: 260f, toneMix: 0.30f),
+                "burn"    => BuildNoiseBurst("burn", 0.24f, decay: 7f, toneFreq: 135f, toneMix: 0.45f),
                 _         => BuildTone(520f, 0.08f, decay: 12f),
             };
 
@@ -637,6 +644,30 @@ namespace FoodTruckHustle
                 data[i] = Mathf.Sin(2f * Mathf.PI * freq * t) * env * 0.5f;
             }
             var clip = AudioClip.Create($"SFX_{freqA}_{freqB}", samples, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        static AudioClip BuildNoiseBurst(string label, float duration, float decay, float toneFreq, float toneMix)
+        {
+            const int sampleRate = 22050;
+            int samples = Mathf.Max(1, Mathf.RoundToInt(sampleRate * duration));
+            float[] data = new float[samples];
+            var rng = new System.Random(label != null ? label.GetHashCode() : 1337);
+            float prev = 0f;
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / sampleRate;
+                float attack = Mathf.Clamp01(t / 0.012f);
+                float env = attack * Mathf.Exp(-decay * t);
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                // Mild one-pole smoothing for crisp tape/sizzle/water texture without harsh aliasing
+                float noise = Mathf.Lerp(prev, white, 0.45f);
+                prev = noise;
+                float tone = toneFreq > 0f ? Mathf.Sin(2f * Mathf.PI * toneFreq * t) : 0f;
+                data[i] = Mathf.Clamp((noise * (1f - toneMix) + tone * toneMix) * env * 0.48f, -0.75f, 0.75f);
+            }
+            var clip = AudioClip.Create($"SFX_{label}", samples, 1, sampleRate, false);
             clip.SetData(data, 0);
             return clip;
         }
