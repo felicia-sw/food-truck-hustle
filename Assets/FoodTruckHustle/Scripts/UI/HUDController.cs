@@ -426,8 +426,8 @@ namespace FoodTruckHustle
             int day = gm != null ? gm.CurrentDay : 1;
             bool endless = gm != null && gm.VictoryReached;
             clockText.text = endless
-                ? $"HARI {day} • {currentClock}"
-                : $"HARI {day}/{GameManager.MaxChallengeDays} • {currentClock}";
+                ? $"HARI {day} • {currentClock}/17:00"
+                : $"HARI {day}/{GameManager.MaxChallengeDays} • {currentClock}/17:00";
 
             if (!endless && day == GameManager.MaxChallengeDays - 1)
                 clockText.color = new Color(1f, 0.72f, 0.18f, 1f); // Day 4 amber warning

@@ -11,7 +11,7 @@ namespace FoodTruckHustle
     {
         [SerializeField] OpenCloseAnimator faucetHandle;
         [SerializeField] float washSeconds = 3f;
-        [SerializeField] float cleanBonus = 1f;
+        [SerializeField] float cleanBonus = 5f;
 
         public bool Washing { get; private set; }
 
@@ -32,8 +32,16 @@ namespace FoodTruckHustle
             if (faucetHandle != null) faucetHandle.Close();
             bool wasDirty = HandHygiene.Dirty;
             HandHygiene.Wash();
-            if (wasDirty) GameEvents.RaiseHygieneDelta(cleanBonus, "Cuci tangan");
-            KitchenFeedback.Say("Tangan sudah bersih");
+            if (wasDirty)
+            {
+                float bonus = cleanBonus <= 1.01f ? 5f : cleanBonus;
+                GameEvents.RaiseHygieneDelta(bonus, "Cuci tangan");
+                KitchenFeedback.Say($"Tangan sudah bersih (+{bonus:0}% Hygiene)");
+            }
+            else
+            {
+                KitchenFeedback.Say("Tangan sudah bersih");
+            }
             Washing = false;
         }
 

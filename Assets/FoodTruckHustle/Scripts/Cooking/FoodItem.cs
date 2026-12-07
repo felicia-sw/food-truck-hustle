@@ -35,6 +35,7 @@ namespace FoodTruckHustle
 
         public ItemData Data => data;
         public FoodState State => state;
+        public float Heat => heat;
         public ItemHolder Holder { get; internal set; }
         public FoodItem[] CutResults => cutResults;
         public bool IsWhole => cutResults != null && cutResults.Length > 0;
@@ -70,6 +71,12 @@ namespace FoodTruckHustle
             state = value;
             ApplyLook();
             StateChanged?.Invoke(this);
+        }
+
+        public void RestoreHeat(float savedHeat)
+        {
+            heat = Mathf.Max(0f, savedHeat);
+            ApplyLook();
         }
 
         /// <summary>Called every frame by a hot cooker. Moves the item to Cooked, then Burnt.</summary>

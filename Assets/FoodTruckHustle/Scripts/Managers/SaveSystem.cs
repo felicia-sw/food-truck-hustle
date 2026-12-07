@@ -13,6 +13,15 @@ namespace FoodTruckHustle
     }
 
     [Serializable]
+    public struct SavedKitchenItem
+    {
+        public string holderPath;
+        public string itemId;
+        public int foodState;
+        public float heat;
+    }
+
+    [Serializable]
     public struct CityProfitRecord
     {
         public string cityId;
@@ -44,6 +53,7 @@ namespace FoodTruckHustle
         public bool hasSeenPrologue;
         public string activeDistrictId = "yogyakarta";
         public SavedFridgeItem[] fridgeItems = Array.Empty<SavedFridgeItem>();
+        public SavedKitchenItem[] kitchenItems = Array.Empty<SavedKitchenItem>();
         public CityProfitRecord[] cityRecords = Array.Empty<CityProfitRecord>();
         public string savedAt;
     }
@@ -189,6 +199,41 @@ namespace FoodTruckHustle
                 }
             }
 
+            var kitchenList = new List<SavedKitchenItem>();
+            // Only preserve mid-day kitchen items (fryer, stove, cutting board, assembly, counters, hand) on manual saves.
+            if (dayOverride <= 0)
+            {
+                var holders = UnityEngine.Object.FindObjectsByType<ItemHolder>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                foreach (var holder in holders)
+                {
+                    if (holder == null || holder is FridgeStorage) continue;
+                    string path = GetTransformPath(holder.transform);
+                    foreach (var item in holder.Items)
+                    {
+                        if (item == null || item.Data == null || string.IsNullOrEmpty(item.Data.itemId)) continue;
+                        kitchenList.Add(new SavedKitchenItem
+                        {
+                            holderPath = path,
+                            itemId = item.Data.itemId,
+                            foodState = (int)item.State,
+                            heat = item.Heat
+                        });
+                    }
+                }
+
+                var hand = UnityEngine.Object.FindAnyObjectByType<PlayerHand>();
+                if (hand != null && hand.HeldFood != null && hand.HeldFood.Data != null && !string.IsNullOrEmpty(hand.HeldFood.Data.itemId))
+                {
+                    kitchenList.Add(new SavedKitchenItem
+                    {
+                        holderPath = "PLAYER_HAND",
+                        itemId = hand.HeldFood.Data.itemId,
+                        foodState = (int)hand.HeldFood.State,
+                        heat = hand.HeldFood.Heat
+                    });
+                }
+            }
+
             return new GameSaveData
             {
                 currentDay = dayOverride > 0 ? dayOverride : (gm != null ? gm.CurrentDay : 1),
@@ -208,6 +253,7 @@ namespace FoodTruckHustle
                     ? gm.ActiveDistrict.districtId
                     : DistrictOption.DefaultDistricts[0].districtId,
                 fridgeItems = fridgeList.ToArray(),
+                kitchenItems = kitchenList.ToArray(),
                 cityRecords = gm != null ? gm.ExportCityRecords() : Array.Empty<CityProfitRecord>()
             };
         }
@@ -218,13 +264,8 @@ namespace FoodTruckHustle
             return Save(snap);
         }
 
-        public static void RestoreFridgeContents(SavedFridgeItem[] savedItems)
+        static Dictionary<string, ItemData> BuildItemLookup()
         {
-            if (savedItems == null || savedItems.Length == 0) return;
-
-            var fridge = UnityEngine.Object.FindAnyObjectByType<FridgeStorage>();
-            if (fridge == null) return;
-
             var lookup = new Dictionary<string, ItemData>(StringComparer.OrdinalIgnoreCase);
             void Register(ItemData d)
             {
@@ -235,7 +276,6 @@ namespace FoodTruckHustle
             foreach (var d in Resources.LoadAll<ItemData>("")) Register(d);
             foreach (var d in Resources.FindObjectsOfTypeAll<ItemData>()) Register(d);
 
-            // Also scan active scene recipes & prefabs so build-mode never misses unreferenced ItemData assets
             var asm = UnityEngine.Object.FindAnyObjectByType<AssemblyStation>();
             if (asm != null && asm.Menu != null)
             {
@@ -248,6 +288,29 @@ namespace FoodTruckHustle
                 }
             }
             foreach (var fi in UnityEngine.Object.FindObjectsByType<FoodItem>()) Register(fi != null ? fi.Data : null);
+            return lookup;
+        }
+
+        static string GetTransformPath(Transform t)
+        {
+            if (t == null) return string.Empty;
+            var stack = new Stack<string>();
+            while (t != null)
+            {
+                stack.Push(t.name);
+                t = t.parent;
+            }
+            return string.Join("/", stack);
+        }
+
+        public static void RestoreFridgeContents(SavedFridgeItem[] savedItems)
+        {
+            if (savedItems == null || savedItems.Length == 0) return;
+
+            var fridge = UnityEngine.Object.FindAnyObjectByType<FridgeStorage>();
+            if (fridge == null) return;
+
+            var lookup = BuildItemLookup();
 
             foreach (var entry in savedItems)
             {
@@ -259,6 +322,51 @@ namespace FoodTruckHustle
                 var food = go.GetComponent<FoodItem>() ?? go.AddComponent<FoodItem>();
                 food.SetState((FoodState)entry.foodState);
                 if (!fridge.TryPlaceRestored(food))
+                    UnityEngine.Object.Destroy(go);
+            }
+        }
+
+        public static void RestoreKitchenItems(SavedKitchenItem[] savedItems)
+        {
+            if (savedItems == null || savedItems.Length == 0) return;
+
+            var lookup = BuildItemLookup();
+            var holdersByPath = new Dictionary<string, ItemHolder>(StringComparer.Ordinal);
+            foreach (var h in UnityEngine.Object.FindObjectsByType<ItemHolder>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (h == null || h is FridgeStorage) continue;
+                string path = GetTransformPath(h.transform);
+                if (!holdersByPath.ContainsKey(path))
+                    holdersByPath[path] = h;
+            }
+
+            var hand = UnityEngine.Object.FindAnyObjectByType<PlayerHand>();
+            var fridge = UnityEngine.Object.FindAnyObjectByType<FridgeStorage>();
+
+            foreach (var entry in savedItems)
+            {
+                if (string.IsNullOrEmpty(entry.itemId) || !lookup.TryGetValue(entry.itemId, out var data)) continue;
+                if (data.prefab == null) continue;
+
+                var go = UnityEngine.Object.Instantiate(data.prefab);
+                var food = go.GetComponent<FoodItem>() ?? go.AddComponent<FoodItem>();
+                food.SetState((FoodState)entry.foodState);
+                food.RestoreHeat(entry.heat);
+
+                bool placed = false;
+                if (entry.holderPath == "PLAYER_HAND" && hand != null && !hand.HasItem)
+                {
+                    placed = hand.TryGiveFood(food);
+                }
+                else if (!string.IsNullOrEmpty(entry.holderPath) && holdersByPath.TryGetValue(entry.holderPath, out var holder))
+                {
+                    placed = holder.ForcePlaceRestored(food);
+                }
+
+                if (!placed && fridge != null && !fridge.IsFull)
+                    placed = fridge.TryPlaceRestored(food);
+
+                if (!placed)
                     UnityEngine.Object.Destroy(go);
             }
         }

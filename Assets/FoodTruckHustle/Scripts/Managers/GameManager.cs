@@ -29,6 +29,7 @@ namespace FoodTruckHustle
         public float finalHygiene;
         public string hygieneGrade;
         public bool dayFailed;
+        public bool graceDayApplied;
         public DayFailReason failReasons;
     }
 
@@ -249,6 +250,8 @@ namespace FoodTruckHustle
 
         [Header("Day Fail Conditions (Storytelling)")]
         [SerializeField] bool enableDayFailState = true;
+        [Tooltip("Hari ke-1 aman (hanya peringatan di rekap, tidak langsung gagal).")]
+        [SerializeField] bool graceDayOne = true;
         [Tooltip("Gagal jika jumlah pesanan gagal lebih banyak daripada pesanan berhasil.")]
         [SerializeField] bool failWhenMoreOrdersFailed = true;
         [Tooltip("Gagal jika margin / laba bersih hari ini rugi (netProfit < 0).")]
@@ -278,6 +281,7 @@ namespace FoodTruckHustle
         GameSaveData dayStartSnapshot;
         int paidRentToday;
         bool emergencyGrantUsedToday;
+        bool oneHourWarningShown;
         bool closingSoonWarningShown;
         bool lowHygieneWarningShown;
         float stockSoftLockCheckTimer;
@@ -439,6 +443,12 @@ namespace FoodTruckHustle
         void HandleTimeOfDayChanged(float t01, string _)
         {
             if (CurrentState != GameState.Open) return;
+
+            if (!oneHourWarningShown && t01 >= 5f / 6f && t01 < 11f / 12f)
+            {
+                oneHourWarningShown = true;
+                KitchenFeedback.Say("1 jam lagi tutup (17:00)! Pastikan hygiene ≥ 50% & selesaikan pesanan.");
+            }
 
             if (!closingSoonWarningShown && t01 >= 11f / 12f && t01 < 1f)
             {
@@ -712,6 +722,7 @@ namespace FoodTruckHustle
             var upg = FindAnyObjectByType<UpgradeSystemController>();
             upg?.RestoreUpgrades(save.isTruckClean, save.hasSpeedBoots, save.hasExtendedReach);
             SaveSystem.RestoreFridgeContents(save.fridgeItems);
+            SaveSystem.RestoreKitchenItems(save.kitchenItems);
 
             StartPrepPhase();
             CaptureDayStartCheckpoint(saveToDisk: false);
@@ -733,6 +744,7 @@ namespace FoodTruckHustle
             CustomersServedToday = 0;
             CustomersLostToday = 0;
             emergencyGrantUsedToday = false;
+            oneHourWarningShown = false;
             closingSoonWarningShown = false;
             lowHygieneWarningShown = false;
             stockSoftLockCheckTimer = 0.5f;
@@ -799,15 +811,18 @@ namespace FoodTruckHustle
             recap.failReasons = EvaluateDayFail(recap);
             bool hitWinTarget = !VictoryReached && recap.currentBalance >= VictoryTargetCash && CurrentDay <= MaxChallengeDays;
             bool missedFiveDayDeadline = !VictoryReached && !hitWinTarget && CurrentDay >= MaxChallengeDays && recap.currentBalance < VictoryTargetCash;
+            bool isGraceDay = graceDayOne && CurrentDay == 1;
 
             ChallengeDeadlineFailed = missedFiveDayDeadline;
-            recap.dayFailed = missedFiveDayDeadline || (!hitWinTarget && enableDayFailState && recap.failReasons != DayFailReason.None);
+            recap.graceDayApplied = isGraceDay && !hitWinTarget && enableDayFailState && recap.failReasons != DayFailReason.None;
+            recap.dayFailed = missedFiveDayDeadline || (!isGraceDay && !hitWinTarget && enableDayFailState && recap.failReasons != DayFailReason.None);
             LastRecap = recap;
 
             if (recap.dayFailed)
             {
                 GameEvents.RaisePlaySfx("fail");
-                SetState(GameState.DayFailed);
+                // Tampilkan DailyRecap dulu agar pemain tahu penyebab gagalnya sebelum masuk layar DayFailed
+                SetState(GameState.DayEnd);
             }
             else
             {
@@ -870,6 +885,12 @@ namespace FoodTruckHustle
                 return (enabledMask != DayFailReason.None && triggered == enabledMask) ? triggered : DayFailReason.None;
 
             return triggered;
+        }
+
+        public void ProceedToDayFailed()
+        {
+            if (CurrentState == GameState.DayFailed) return;
+            SetState(GameState.DayFailed);
         }
 
         [ContextMenu("Test Trigger Day Fail (Storytelling)")]

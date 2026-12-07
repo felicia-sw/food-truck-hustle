@@ -24,6 +24,8 @@ namespace FoodTruckHustle
         [SerializeField] LocationSelectUI locationSelectUI;
 
         Coroutine animRoutine;
+        DailyRecapData currentRecap;
+        string defaultNextDayLabel;
 
         public void Configure(
             Text title, Text summary, Button nextDay, Button mainMenu, Text gradeStamp = null,
@@ -41,7 +43,12 @@ namespace FoodTruckHustle
 
         void Awake()
         {
-            if (nextDayButton != null) nextDayButton.onClick.AddListener(OnNextDayClicked);
+            if (nextDayButton != null)
+            {
+                nextDayButton.onClick.AddListener(OnNextDayClicked);
+                var btnText = nextDayButton.GetComponentInChildren<Text>();
+                if (btnText != null) defaultNextDayLabel = btnText.text;
+            }
             if (mainMenuButton != null) mainMenuButton.onClick.AddListener(OnMainMenuClicked);
         }
 
@@ -53,8 +60,25 @@ namespace FoodTruckHustle
 
         public void Show(DailyRecapData recap)
         {
+            currentRecap = recap;
+
             if (titleText != null)
-                titleText.text = $"REKAP HARI KE-{recap.dayNumber}/{GameManager.MaxChallengeDays}";
+            {
+                titleText.text = recap.dayFailed
+                    ? $"REKAP HARI KE-{recap.dayNumber}/{GameManager.MaxChallengeDays} • GAGAL"
+                    : $"REKAP HARI KE-{recap.dayNumber}/{GameManager.MaxChallengeDays}";
+            }
+
+            if (nextDayButton != null)
+            {
+                var btnText = nextDayButton.GetComponentInChildren<Text>();
+                if (btnText != null)
+                {
+                    if (string.IsNullOrEmpty(defaultNextDayLabel))
+                        defaultNextDayLabel = btnText.text;
+                    btnText.text = recap.dayFailed ? "LIHAT HASIL GAGAL" : defaultNextDayLabel;
+                }
+            }
 
             if (gradeStampText != null)
             {
@@ -72,7 +96,8 @@ namespace FoodTruckHustle
                     "Belanja & Sewa\n" +
                     "Target Jutawan\n\n" +
                     "Pembeli Puas / Kabur\n" +
-                    "Kebersihan Dapur";
+                    "Kebersihan Dapur" +
+                    BuildWarningNote(recap);
 
                 summaryValuesText.text =
                     $"{CurrencyFormatter.FormatFull(recap.totalRevenue)}\n" +
@@ -105,7 +130,8 @@ namespace FoodTruckHustle
                     $"Saldo Saat Ini   : {CurrencyFormatter.FormatFull(recap.currentBalance)} / Rp1.500.000\n\n" +
                     $"Pelanggan Puas   : {recap.customersServed}\n" +
                     $"Pelanggan Marah  : {recap.customersLost}\n" +
-                    $"Skor Kebersihan  : {Mathf.RoundToInt(recap.finalHygiene)}% (Grade {recap.hygieneGrade})";
+                    $"Skor Kebersihan  : {Mathf.RoundToInt(recap.finalHygiene)}% (Grade {recap.hygieneGrade})" +
+                    BuildWarningNote(recap);
             }
 
             if (animRoutine != null) StopCoroutine(animRoutine);
@@ -170,9 +196,37 @@ namespace FoodTruckHustle
             animRoutine = null;
         }
 
+        static string BuildWarningNote(DailyRecapData recap)
+        {
+            if (!recap.dayFailed && !recap.graceDayApplied) return string.Empty;
+
+            var reasons = new System.Collections.Generic.List<string>();
+            if ((recap.failReasons & DayFailReason.LowHygiene) != 0)
+                reasons.Add("Hygiene < 50%");
+            if ((recap.failReasons & DayFailReason.NegativeMargin) != 0)
+                reasons.Add("Laba minus");
+            if ((recap.failReasons & DayFailReason.TooManyFailedOrders) != 0)
+                reasons.Add("Pelanggan kabur > puas");
+            if (GameManager.Instance != null && GameManager.Instance.ChallengeDeadlineFailed)
+                reasons.Add("Target Rp1,5jt belum tercapai");
+
+            if (reasons.Count == 0) return string.Empty;
+            string joined = string.Join(", ", reasons);
+
+            if (recap.graceDayApplied)
+                return $"\n\n<color=#B45309>⚠ Hari 1 Aman! Besok jangan gagal: {joined}</color>";
+
+            return $"\n\n<color=#DC2626>✕ Gagal karena: {joined}</color>";
+        }
+
         public void OnNextDayClicked()
         {
             GameEvents.RaisePlaySfx("click");
+            if (currentRecap.dayFailed)
+            {
+                GameManager.Instance?.ProceedToDayFailed();
+                return;
+            }
             if (Application.CanStreamedLevelBeLoaded("MapSelect"))
             {
                 GameManager.OpenMapSelect(isNewGame: false);

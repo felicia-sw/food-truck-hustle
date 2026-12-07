@@ -20,7 +20,7 @@ namespace FoodTruckHustle
         [SerializeField] float cleanExteriorHygieneBonus = 15f;
         [SerializeField] float deepSanitizerHygieneBonus = 25f;
         [SerializeField] float speedBootsMultiplier = 1.25f;
-        [SerializeField] float extendedReachRange = 3.5f;
+        [SerializeField] float extendedReachRange = 2.75f;
 
         [Header("Optional References (auto-found if empty)")]
         [SerializeField] PlayerFPSController playerController;
@@ -31,7 +31,7 @@ namespace FoodTruckHustle
         public bool HasExtendedReach { get; private set; }
         public string LastFailureMessage { get; private set; } = string.Empty;
 
-        float baseInteractRange = 2.8f;
+        float baseInteractRange = 1.75f;
         bool baseRangeCaptured;
 
         public int CleanExteriorPrice => cleanExteriorPrice;

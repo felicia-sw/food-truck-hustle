@@ -20,7 +20,7 @@ namespace FoodTruckHustle
         [SerializeField] PlayerFPSController fpsController;
 
         [Header("Raycast Settings")]
-        [SerializeField] float interactRange = 2.8f;
+        [SerializeField] float interactRange = 1.75f;
         [SerializeField] LayerMask interactMask = ~(1 << 2); // ignore Unity's Ignore Raycast layer (2)
 
         InputAction interactAction;

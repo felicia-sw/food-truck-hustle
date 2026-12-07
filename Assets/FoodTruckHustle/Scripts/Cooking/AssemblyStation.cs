@@ -16,7 +16,8 @@ namespace FoodTruckHustle
         [SerializeField] float dirtyHandsPenalty = 5f;
         [Header("Box Layout (anchor-local: X = short side, Z = long side)")]
         [SerializeField] float pieceScale = 0.65f;
-        [SerializeField] float interiorWidth = 0.108f;   // usable width along local X
+        [SerializeField] float interiorWidth = 0.108f;   // usable depth along local X (front-to-back)
+        [SerializeField] float interiorLength = 0.21f;   // usable width along local Z (left-to-right)
         [SerializeField] float rowGap = 0.006f;
 
         readonly Dictionary<FoodItem, Vector3> originalScales = new Dictionary<FoodItem, Vector3>();
@@ -144,8 +145,8 @@ namespace FoodTruckHustle
         }
 
         /// <summary>
-        /// Packs the pieces flat and slightly shrunk into rows inside the box so nothing pokes through the walls or
-        /// overlaps. Longest pieces (drumsticks) first, then wings, then boneless; shelf packing along the short side.
+        /// Packs pieces flat inside the box horizontally first (along local Z, left-to-right) then into rows
+        /// (along local X, front-to-back) so players can clearly inspect every piece before closing the lid.
         /// </summary>
         protected override void Layout()
         {
@@ -153,7 +154,7 @@ namespace FoodTruckHustle
             var list = new List<FoodItem>(Items);
             list.Sort((a, b) => Rank(a).CompareTo(Rank(b)));
 
-            // 1. Orient + scale every piece so its longest side lies along local X.
+            // 1. Lay every piece flat; align its longest side along local X if it fits interiorWidth, else along Z.
             var sizes = new List<Vector3>(list.Count);
             foreach (var item in list)
             {
@@ -165,48 +166,56 @@ namespace FoodTruckHustle
                 t.localPosition = Vector3.zero;
 
                 var s = LocalBounds(item, root).size;
-                if (s.y > s.x && s.y > s.z) t.localRotation = Quaternion.Euler(0f, 0f, 90f);       // tall -> lay down along X
+                if (s.y > s.x && s.y > s.z) t.localRotation = Quaternion.Euler(0f, 0f, 90f);       // tall -> lay flat along X
                 else if (s.z > s.x) t.localRotation = Quaternion.Euler(0f, 90f, 0f);               // long on Z -> turn to X
-                sizes.Add(LocalBounds(item, root).size);
+
+                s = LocalBounds(item, root).size;
+                if (s.x > interiorWidth && s.z <= interiorWidth)
+                {
+                    t.localRotation = Quaternion.Euler(0f, 90f, 0f) * t.localRotation;             // too long for X -> orient along Z
+                    s = LocalBounds(item, root).size;
+                }
+                sizes.Add(s);
             }
 
-            // 2. First-fit shelf packing into rows (row = same local Z band).
-            var rowX = new List<float>();
-            var rowDepth = new List<float>();
+            // 2. First-fit shelf packing: fill horizontally along local Z (left-to-right) first, then rows along local X.
+            const float itemGap = 0.006f;
+            var rowZ = new List<float>();
+            var rowDepthX = new List<float>();
             var rowOf = new int[list.Count];
-            var xOf = new float[list.Count];
+            var zOf = new float[list.Count];
             for (int i = 0; i < list.Count; i++)
             {
                 int row = -1;
-                for (int r = 0; r < rowX.Count; r++)
-                    if (rowX[r] + sizes[i].x <= interiorWidth + 0.0001f) { row = r; break; }
-                if (row < 0) { rowX.Add(0f); rowDepth.Add(0f); row = rowX.Count - 1; }
-                xOf[i] = rowX[row] + sizes[i].x * 0.5f;
-                rowX[row] += sizes[i].x + 0.004f;
-                rowDepth[row] = Mathf.Max(rowDepth[row], sizes[i].z);
+                for (int r = 0; r < rowZ.Count; r++)
+                    if (rowZ[r] + sizes[i].z <= interiorLength + 0.0001f) { row = r; break; }
+                if (row < 0) { rowZ.Add(0f); rowDepthX.Add(0f); row = rowZ.Count - 1; }
+                zOf[i] = rowZ[row] + sizes[i].z * 0.5f;
+                rowZ[row] += sizes[i].z + itemGap;
+                rowDepthX[row] = Mathf.Max(rowDepthX[row], sizes[i].x);
                 rowOf[i] = row;
             }
 
-            float totalDepth = (rowDepth.Count - 1) * rowGap;
-            foreach (var d in rowDepth) totalDepth += d;
-            var rowCenterZ = new float[rowDepth.Count];
-            float z = -totalDepth * 0.5f;
-            for (int r = 0; r < rowDepth.Count; r++)
+            float totalDepthX = (rowDepthX.Count - 1) * rowGap;
+            foreach (var d in rowDepthX) totalDepthX += d;
+            var rowCenterX = new float[rowDepthX.Count];
+            float x = -totalDepthX * 0.5f;
+            for (int r = 0; r < rowDepthX.Count; r++)
             {
-                rowCenterZ[r] = z + rowDepth[r] * 0.5f;
-                z += rowDepth[r] + rowGap;
+                rowCenterX[r] = x + rowDepthX[r] * 0.5f;
+                x += rowDepthX[r] + rowGap;
             }
 
-            // 3. Place each piece so its bounds sit on the box floor, centred in its slot.
+            // 3. Place each piece on the box floor, arranged left-to-right (Z) per row and centered front-to-back (X).
             for (int i = 0; i < list.Count; i++)
             {
                 int r = rowOf[i];
-                float usedX = rowX[r] - 0.004f;
-                float targetX = -usedX * 0.5f + xOf[i];
+                float usedZ = rowZ[r] - itemGap;
+                float targetZ = -usedZ * 0.5f + zOf[i];
                 var b = LocalBounds(list[i], root);
                 var pos = list[i].transform.localPosition;
-                pos.x += targetX - b.center.x;
-                pos.z += rowCenterZ[r] - b.center.z;
+                pos.x += rowCenterX[r] - b.center.x;
+                pos.z += targetZ - b.center.z;
                 pos.y += -b.min.y;
                 list[i].transform.localPosition = pos;
             }

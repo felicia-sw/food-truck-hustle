@@ -6494,7 +6494,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FoodTruckHustle.SinkStation
   faucetHandle: {fileID: 7974234241247863804}
   washSeconds: 3
-  cleanBonus: 1
+  cleanBonus: 5
 --- !u!4 &1925255205
 Transform:
   m_ObjectHideFlags: 0
