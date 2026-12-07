@@ -267,7 +267,22 @@ namespace FoodTruckHustle
                 () => modal.StepBgmTrack(-1), () => modal.StepBgmTrack(1));
 
             var bgmNote = CreateText(p0, "BgmHint", "Tip: Musik langsung berganti saat dipilih agar kamu bisa dengar preview-nya!", bodyFont, 15, TextAnchor.MiddleCenter, new Color(0.48f, 0.34f, 0.20f, 1f));
-            AnchorRect(bgmNote.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -340f), new Vector2(820f, 34f));
+            AnchorRect(bgmNote.gameObject, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -334f), new Vector2(820f, 28f));
+
+            // Easter Egg replay row in Settings
+            var eeRow = CreateRowBg(p0, "Row_EasterEggReplay", 4, rowSpacing: 82f, rowHeight: 56f);
+            var eeRt = eeRow.GetComponent<RectTransform>();
+            eeRt.anchoredPosition = new Vector2(0f, -372f);
+            var eeLbl = CreateText(eeRow.transform, "Label", "Easter Egg: Computer Graphic TV", displayFont, 18, TextAnchor.MiddleLeft, new Color(0.22f, 0.13f, 0.08f, 1f));
+            AnchorRect(eeLbl.gameObject, new Vector2(0f, 0f), new Vector2(0.62f, 1f), new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(-20f, 0f));
+            var eeBtn = CreateButton(eeRow.transform, "ReplayEasterEggSettingsBtn", "PUTAR ULANG", displayFont, 16, new Color(0.84f, 0.16f, 0.12f, 1f), Color.white);
+            AnchorRect(eeBtn.gameObject, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-18f, 0f), new Vector2(190f, 38f));
+            eeBtn.onClick.AddListener(() =>
+            {
+                GameEvents.RaisePlaySfx("click");
+                modal.Close();
+                AlthafGorengEasterEggUI.Trigger();
+            });
 
             // --- TAB 1: KONTROL & KAMERA ---
             var p1 = modal.tabPanels[1].transform;

@@ -17,10 +17,12 @@ namespace FoodTruckHustle
     public class AlthafGorengEasterEggUI : MonoBehaviour
     {
         const string VideoFileName = "easter_egg_althaf_goreng.mp4";
+        const string SeenPrefKey = "FTH_EasterEgg_AlthafGoreng_Seen";
 
         static AlthafGorengEasterEggUI active;
         static int lastClosedFrame = -1;
 
+        public static bool HasBeenTriggered => PlayerPrefs.GetInt(SeenPrefKey, 0) == 1;
         public static bool IsOpen => active != null && active.gameObject.activeInHierarchy;
         public static bool IsOpenOrClosedThisFrame => IsOpen || lastClosedFrame == Time.frameCount;
         public static AlthafGorengEasterEggUI ActiveInstance => active;
@@ -58,6 +60,12 @@ namespace FoodTruckHustle
         public static void Trigger()
         {
             if (IsOpen) return;
+
+            if (!HasBeenTriggered)
+            {
+                PlayerPrefs.SetInt(SeenPrefKey, 1);
+                PlayerPrefs.Save();
+            }
 
             if (active == null)
                 active = BuildOverlay();

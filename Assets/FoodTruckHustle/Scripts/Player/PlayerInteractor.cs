@@ -291,9 +291,9 @@ namespace FoodTruckHustle
                 }
             }
 
-            // 3d. Secret Deep-Fryer Easter Egg ("Althaf Goreng" Breaking News) on [F]
-            bool aimingAtFryer = interactable is FryerStation;
-            if (aimingAtFryer && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
+            // 3d. Secret Deep-Fryer Easter Egg ("Althaf Goreng" Breaking News) on [F] — one-time prompt so it stays out of the way; replayable in Settings.
+            bool canOfferFryerEasterEgg = interactable is FryerStation && !AlthafGorengEasterEggUI.HasBeenTriggered;
+            if (canOfferFryerEasterEgg && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
             {
                 ResetHold();
                 AlthafGorengEasterEggUI.Trigger();
@@ -321,7 +321,7 @@ namespace FoodTruckHustle
                     string extra = interactable is AssemblyStation
                         ? "  |  [Q] Tambah/Ganti Saus" + (canTakeFromHolder ? "  |  [Klik Kanan] Ambil" : "")
                         : (canTakeFromHolder ? "  |  [Klik Kanan] Ambil item" : string.Empty);
-                    if (aimingAtFryer)
+                    if (canOfferFryerEasterEgg)
                         extra += "  |  [F] Masuk penggorengan (???)";
                     HandleStandardInteractable(interactable, primaryDown, primaryHeld, extra);
                     return;
