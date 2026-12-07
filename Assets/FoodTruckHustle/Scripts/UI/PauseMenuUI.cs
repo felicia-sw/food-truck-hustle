@@ -66,10 +66,6 @@ namespace FoodTruckHustle
                 clone.name = "SettingsButton";
                 settingsButton = clone.GetComponent<Button>();
                 settingsButton.onClick = new Button.ButtonClickedEvent();
-                var lbl = clone.GetComponentInChildren<Text>(true);
-                if (lbl != null) { lbl.text = "PENGATURAN"; lbl.color = Color.white; }
-                var img = clone.GetComponent<Image>();
-                if (img != null) img.color = new Color(0.24f, 0.44f, 0.68f, 1f);
             }
 
             if (saveLoadButton == null)
@@ -78,10 +74,6 @@ namespace FoodTruckHustle
                 clone.name = "SaveLoadButton";
                 saveLoadButton = clone.GetComponent<Button>();
                 saveLoadButton.onClick = new Button.ButtonClickedEvent();
-                var lbl = clone.GetComponentInChildren<Text>(true);
-                if (lbl != null) { lbl.text = "SIMPAN / MUAT"; lbl.color = Color.white; }
-                var img = clone.GetComponent<Image>();
-                if (img != null) img.color = new Color(0.18f, 0.55f, 0.28f, 1f);
             }
 
             if (howToPlayButton == null)
@@ -90,50 +82,212 @@ namespace FoodTruckHustle
                 clone.name = "HowToPlayButton";
                 howToPlayButton = clone.GetComponent<Button>();
                 howToPlayButton.onClick = new Button.ButtonClickedEvent();
-
-                var label = clone.GetComponentInChildren<Text>(true);
-                if (label != null)
-                {
-                    label.text = "CARA MAIN / KONTROL";
-                    label.color = new Color(0.23f, 0.14f, 0.08f, 1f);
-                }
-
-                var img = clone.GetComponent<Image>();
-                if (img != null) img.color = new Color(0.95f, 0.87f, 0.72f, 1f);
             }
 
-            var board = transform.Find("PauseBoard") as RectTransform;
-            var ordered = new[]
+            // Compact PauseBoard layout:
+            //   Row 1: Wide primary "LANJUT MASAK" button
+            //   Row 2: 5 crisp icon buttons (Simpan, Setelan, Panduan, Ulang, Keluar)
+            const float topHeaderBottom = 96f;
+            const float resumeH = 54f;
+            const float rowGap = 16f;
+            const float tileW = 64f;
+            const float tileH = 68f;
+            const float tileGap = 8f;
+            const float bottomPad = 28f;
+
+            var iconButtons = new[]
             {
-                resumeButton != null ? resumeButton.GetComponent<RectTransform>() : null,
-                saveLoadButton != null ? saveLoadButton.GetComponent<RectTransform>() : null,
-                settingsButton != null ? settingsButton.GetComponent<RectTransform>() : null,
-                howToPlayButton != null ? howToPlayButton.GetComponent<RectTransform>() : null,
-                restartDayButton.GetComponent<RectTransform>(),
-                mainMenuButton != null ? mainMenuButton.GetComponent<RectTransform>() : null
+                (btn: saveLoadButton,   label: "SIMPAN",  bg: new Color(0.18f, 0.55f, 0.28f, 1f), fg: Color.white, icon: IconKind.Save),
+                (btn: settingsButton,   label: "SETELAN", bg: new Color(0.24f, 0.44f, 0.68f, 1f), fg: Color.white, icon: IconKind.Settings),
+                (btn: howToPlayButton,  label: "PANDUAN", bg: new Color(0.95f, 0.87f, 0.72f, 1f), fg: new Color(0.23f, 0.14f, 0.08f, 1f), icon: IconKind.Help),
+                (btn: restartDayButton, label: "ULANG",   bg: new Color(0.90f, 0.60f, 0.12f, 1f), fg: new Color(0.20f, 0.11f, 0.05f, 1f), icon: IconKind.Restart),
+                (btn: mainMenuButton,   label: "KELUAR",  bg: new Color(0.32f, 0.20f, 0.14f, 1f), fg: Color.white, icon: IconKind.Exit),
             };
 
-            const float topHeaderBottom = 100f;
-            const float titleToFirstGap = 18f;
-            const float btnH = 54f;
-            const float buttonGap = 11f;
-            const float bottomPadding = 30f;
+            float rowWidth = iconButtons.Length * tileW + (iconButtons.Length - 1) * tileGap;
+            float totalHeight = topHeaderBottom + 14f + resumeH + rowGap + tileH + bottomPad;
 
-            int count = 0;
-            foreach (var rt in ordered) if (rt != null) count++;
-            float totalHeight = topHeaderBottom + titleToFirstGap + (count * btnH) + (Mathf.Max(0, count - 1) * buttonGap) + bottomPadding;
-
+            var board = transform.Find("PauseBoard") as RectTransform;
             if (board != null)
-                board.sizeDelta = new Vector2(board.sizeDelta.x, totalHeight);
+                board.sizeDelta = new Vector2(Mathf.Max(board.sizeDelta.x, rowWidth + 56f), totalHeight);
 
-            float y = (totalHeight * 0.5f) - topHeaderBottom - titleToFirstGap - (btnH * 0.5f);
-            foreach (var rt in ordered)
+            float resumeY = (totalHeight * 0.5f) - topHeaderBottom - 14f - (resumeH * 0.5f);
+            if (resumeButton != null)
             {
-                if (rt == null) continue;
-                rt.sizeDelta = new Vector2(rt.sizeDelta.x, btnH);
-                rt.anchoredPosition = new Vector2(0f, y);
-                y -= (btnH + buttonGap);
+                var rRt = resumeButton.GetComponent<RectTransform>();
+                rRt.sizeDelta = new Vector2(rowWidth, resumeH);
+                rRt.anchoredPosition = new Vector2(0f, resumeY);
             }
+
+            float tileY = resumeY - (resumeH * 0.5f) - rowGap - (tileH * 0.5f);
+            float startX = -rowWidth * 0.5f + tileW * 0.5f;
+
+            for (int i = 0; i < iconButtons.Length; i++)
+            {
+                var spec = iconButtons[i];
+                if (spec.btn == null) continue;
+
+                var rt = spec.btn.GetComponent<RectTransform>();
+                rt.sizeDelta = new Vector2(tileW, tileH);
+                rt.anchoredPosition = new Vector2(startX + i * (tileW + tileGap), tileY);
+
+                var bgImg = spec.btn.GetComponent<Image>();
+                if (bgImg != null) bgImg.color = spec.bg;
+
+                // Repurpose existing Text as tiny caption at the bottom of the icon tile
+                var lbl = spec.btn.GetComponentInChildren<Text>(true);
+                if (lbl != null)
+                {
+                    lbl.text = spec.label;
+                    lbl.color = spec.fg;
+                    lbl.fontSize = 11;
+                    lbl.alignment = TextAnchor.LowerCenter;
+                    var lrt = lbl.rectTransform;
+                    lrt.anchorMin = new Vector2(0f, 0f);
+                    lrt.anchorMax = new Vector2(1f, 0.34f);
+                    lrt.offsetMin = new Vector2(2f, 4f);
+                    lrt.offsetMax = new Vector2(-2f, 0f);
+                }
+
+                // Add crisp pixel-art icon in the upper 66% of the tile
+                var existingIcon = spec.btn.transform.Find("TileIcon");
+                if (existingIcon == null)
+                {
+                    var iconGo = new GameObject("TileIcon", typeof(RectTransform), typeof(Image));
+                    iconGo.transform.SetParent(spec.btn.transform, false);
+                    var irt = iconGo.GetComponent<RectTransform>();
+                    irt.anchorMin = new Vector2(0.5f, 0.62f);
+                    irt.anchorMax = new Vector2(0.5f, 0.62f);
+                    irt.pivot = new Vector2(0.5f, 0.5f);
+                    irt.sizeDelta = new Vector2(30f, 30f);
+                    irt.anchoredPosition = Vector2.zero;
+
+                    var img = iconGo.GetComponent<Image>();
+                    img.sprite = BuildPixelIcon(spec.icon);
+                    img.color = spec.fg;
+                    img.preserveAspect = true;
+                    img.raycastTarget = false;
+                }
+            }
+        }
+
+        enum IconKind { Save, Settings, Help, Restart, Exit }
+
+        static Sprite BuildPixelIcon(IconKind kind)
+        {
+            string[] rows = kind switch
+            {
+                IconKind.Save => new[]
+                {
+                    "..##########....",
+                    ".############...",
+                    ".##..####..###..",
+                    ".##..####..####.",
+                    ".##..####..####.",
+                    ".##........####.",
+                    ".##############.",
+                    ".##############.",
+                    ".##..........##.",
+                    ".##.########.##.",
+                    ".##..........##.",
+                    ".##.########.##.",
+                    ".##..........##.",
+                    ".##############.",
+                    "..############..",
+                    "................"
+                },
+                IconKind.Settings => new[]
+                {
+                    "......####......",
+                    "......####......",
+                    "..##..####..##..",
+                    ".##############.",
+                    ".####......####.",
+                    "..##..####..##..",
+                    "####.######.####",
+                    "####.##..##.####",
+                    "####.##..##.####",
+                    "####.######.####",
+                    "..##..####..##..",
+                    ".####......####.",
+                    ".##############.",
+                    "..##..####..##..",
+                    "......####......",
+                    "......####......"
+                },
+                IconKind.Help => new[]
+                {
+                    "....########....",
+                    "..############..",
+                    ".####......####.",
+                    ".###........###.",
+                    "............###.",
+                    "...........####.",
+                    ".........#####..",
+                    ".......#####....",
+                    ".......####.....",
+                    ".......###......",
+                    ".......###......",
+                    "................",
+                    ".......###......",
+                    ".......###......",
+                    ".......###......",
+                    "................"
+                },
+                IconKind.Restart => new[]
+                {
+                    ".....######.....",
+                    "...##########...",
+                    "..####....####..",
+                    ".###........###.",
+                    ".###........####",
+                    "###........#####",
+                    "###.......######",
+                    "###.............",
+                    "###.............",
+                    ".###........###.",
+                    ".###........###.",
+                    "..####....####..",
+                    "...##########...",
+                    ".....######.....",
+                    "................",
+                    "................"
+                },
+                _ => new[] // Exit door + arrow
+                {
+                    ".########.......",
+                    ".#########......",
+                    ".##.....##......",
+                    ".##.....##..##..",
+                    ".##.....##...##.",
+                    ".##..........###",
+                    ".##....#########",
+                    ".##....#########",
+                    ".##..........###",
+                    ".##.....##...##.",
+                    ".##.....##..##..",
+                    ".##.....##......",
+                    ".##.....##......",
+                    ".#########......",
+                    ".########.......",
+                    "................"
+                }
+            };
+
+            const int size = 16;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            for (int y = 0; y < size; y++)
+            {
+                string row = rows[size - 1 - y];
+                for (int x = 0; x < size; x++)
+                    tex.SetPixel(x, y, row[x] == '#' ? Color.white : Color.clear);
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16f);
         }
 
         public void OnSettingsClicked()
