@@ -121,7 +121,7 @@ namespace FoodTruckHustle
                     break; // solid wall or counter blocks anything behind it
                 }
 
-                if (emptyHanded && hitFood != null && (hitFood.Holder == null || hitFood.Holder.CanTake))
+                if (emptyHanded && hitFood != null && !IsStationManagedFood(hitFood) && (hitFood.Holder == null || hitFood.Holder.CanTake))
                 {
                     bestHit = go;
                     break;
@@ -149,11 +149,24 @@ namespace FoodTruckHustle
             ProcessTarget(bestHit, primaryDown, primaryHeld, secondaryDown);
         }
 
+        static bool IsStationManagedFood(FoodItem food)
+        {
+            if (food == null || food.Holder == null) return false;
+            if (food.Holder is AssemblyStation asm && asm.Packed == null) return true;
+            return food.Holder is FryerStation || food.Holder is StoveStation;
+        }
+
         void ProcessTarget(GameObject hitObj, bool primaryDown, bool primaryHeld, bool secondaryDown)
         {
             var interactable = hitObj.GetComponentInParent<IInteractable>();
             var holder = hitObj.GetComponentInParent<ItemHolder>();
             var food = hitObj.GetComponentInParent<FoodItem>();
+
+            if (food != null && food.Holder != null)
+            {
+                if (holder == null) holder = food.Holder;
+                if (interactable == null) interactable = food.Holder as IInteractable;
+            }
 
             // 1. Holding a FoodItem and aiming at an ItemHolder that accepts it -> Place directly with E/LMB!
             if (playerHand != null && playerHand.HeldFood != null && holder != null)
@@ -185,8 +198,8 @@ namespace FoodTruckHustle
                 }
             }
 
-            // 2. Empty-handed aiming directly at a FoodItem collider -> Pick up with E/LMB (unless it's a whole chicken ready to chop on CuttingStation).
-            if (playerHand != null && !playerHand.HasItem && food != null)
+            // 2. Empty-handed aiming directly at a FoodItem collider -> Pick up with E/LMB (unless it's a whole chicken ready to chop on CuttingStation, or inside an active Assembly/Fryer/Stove station).
+            if (playerHand != null && !playerHand.HasItem && food != null && !IsStationManagedFood(food))
             {
                 var cutting = food.Holder as CuttingStation;
                 bool isChoppableOnBoard = cutting != null && food.IsWhole && food.State != FoodState.Spoiled;
