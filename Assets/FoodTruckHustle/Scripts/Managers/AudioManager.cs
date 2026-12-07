@@ -63,6 +63,8 @@ namespace FoodTruckHustle
         static readonly AudioClip[] cachedResourceBgms = new AudioClip[2];
         int currentBgmTrackIndex;
         float bgmDuckMultiplier = 1f;
+        float bgmFadeMultiplier = 1f;
+        Coroutine bgmFadeRoutine;
         bool isUrgentBgmPitch;
         bool bgmPausedByOverlay;
 
@@ -133,8 +135,7 @@ namespace FoodTruckHustle
             {
                 Instance.bgmDuckMultiplier = 1f;
                 Instance.SetBgmTension(false);
-                Instance.UpdateBgmVolume();
-                Instance.StartBgm();
+                Instance.StartBgm(fadeInSeconds: 1.4f);
             }
         }
 
@@ -315,7 +316,7 @@ namespace FoodTruckHustle
             return GetOrCreateProceduralBgm(clamped);
         }
 
-        public void StartBgm()
+        public void StartBgm(float fadeInSeconds = 0f)
         {
             if (chopSfxSource == null)
             {
@@ -334,14 +335,29 @@ namespace FoodTruckHustle
                 bgmSource.clip = clipToPlay;
 
             bgmSource.loop = true;
-            UpdateBgmVolume();
             if (overlayBgmSuppressors.Count > 0)
+            {
                 bgmPausedByOverlay = true;
-            else if (!bgmSource.isPlaying)
-                bgmSource.Play();
+                UpdateBgmVolume();
+                return;
+            }
+
+            if (fadeInSeconds > 0.01f)
+            {
+                bgmFadeMultiplier = 0f;
+                UpdateBgmVolume();
+                if (!bgmSource.isPlaying) bgmSource.Play();
+                BeginBgmFade(0f, 1f, fadeInSeconds);
+            }
+            else
+            {
+                bgmFadeMultiplier = 1f;
+                UpdateBgmVolume();
+                if (!bgmSource.isPlaying) bgmSource.Play();
+            }
         }
 
-        public void SetOverlayBgmSuppressed(string key, bool suppressed)
+        public void SetOverlayBgmSuppressed(string key, bool suppressed, float fadeInSeconds = 1.2f)
         {
             if (string.IsNullOrEmpty(key)) return;
             if (suppressed)
@@ -355,18 +371,47 @@ namespace FoodTruckHustle
                 if (shouldPause && !bgmPausedByOverlay)
                 {
                     bgmPausedByOverlay = true;
+                    if (bgmFadeRoutine != null) { StopCoroutine(bgmFadeRoutine); bgmFadeRoutine = null; }
                     if (bgmSource.isPlaying)
                         bgmSource.Pause();
                 }
                 else if (!shouldPause && bgmPausedByOverlay)
                 {
                     bgmPausedByOverlay = false;
+                    bgmFadeMultiplier = fadeInSeconds > 0.01f ? 0f : 1f;
+                    UpdateBgmVolume();
                     bgmSource.UnPause();
                     if (playBgmOnStart && bgmSource.clip != null && !bgmSource.isPlaying)
                         bgmSource.Play();
+                    if (fadeInSeconds > 0.01f)
+                        BeginBgmFade(0f, 1f, fadeInSeconds);
+                    return;
                 }
             }
             UpdateBgmVolume();
+        }
+
+        void BeginBgmFade(float from, float to, float duration)
+        {
+            if (bgmFadeRoutine != null) StopCoroutine(bgmFadeRoutine);
+            bgmFadeRoutine = StartCoroutine(BgmFadeRoutine(from, to, duration));
+        }
+
+        System.Collections.IEnumerator BgmFadeRoutine(float from, float to, float duration)
+        {
+            float t = 0f;
+            bgmFadeMultiplier = from;
+            UpdateBgmVolume();
+            while (t < duration)
+            {
+                t += Time.unscaledDeltaTime;
+                bgmFadeMultiplier = Mathf.Lerp(from, to, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / duration)));
+                UpdateBgmVolume();
+                yield return null;
+            }
+            bgmFadeMultiplier = to;
+            UpdateBgmVolume();
+            bgmFadeRoutine = null;
         }
 
         void UpdateBgmVolume()
@@ -374,7 +419,7 @@ namespace FoodTruckHustle
             if (bgmSource != null)
             {
                 float overlayScale = overlayBgmSuppressors.Count > 0 ? 0f : 1f;
-                bgmSource.volume = bgmVolume * musicVolumeScale * bgmDuckMultiplier * overlayScale;
+                bgmSource.volume = bgmVolume * musicVolumeScale * bgmDuckMultiplier * bgmFadeMultiplier * overlayScale;
             }
         }
 

@@ -314,6 +314,7 @@ namespace FoodTruckHustle
             }
 
             finishing = true;
+            skipRequested = false; // allow final fade-to-black to animate smoothly even when skipped
             GameManager.HasSeenPrologue = true;
 
             if (musicSource != null && musicSource.isPlaying)
@@ -322,18 +323,55 @@ namespace FoodTruckHustle
                 musicFadeRoutine = StartCoroutine(FadeAudioVolume(musicSource, musicSource.volume, 0f, 0.55f));
             }
 
+            // Fade visuals & subtitles cleanly to pure black (keep BlackBackdrop at alpha 1 so Title Screen never flashes!)
             yield return FadeGroups(videoGroup, textGroup, textGroup.alpha, 0f, 0.45f);
-            yield return WaitUnscaledUninterruptible(0.15f);
+            if (hintText != null) hintText.text = string.Empty;
+            if (skipButton != null) skipButton.gameObject.SetActive(false);
+            yield return WaitUnscaledUninterruptible(0.20f);
 
             if (kenBurnsRoutine != null) { StopCoroutine(kenBurnsRoutine); kenBurnsRoutine = null; }
             if (videoPlayer != null && videoPlayer.isPlaying)
                 videoPlayer.Stop();
             StopCinematicAudioImmediate();
 
+            // Persist this pure-black curtain across the scene transition into MapSelect, then smoothly fade from black
+            bool willLoadMapSelect = UnityEngine.Application.CanStreamedLevelBeLoaded("MapSelect");
             var cb = onCompleted;
             onCompleted = null;
-            gameObject.SetActive(false);
-            cb?.Invoke();
+
+            if (willLoadMapSelect)
+            {
+                DontDestroyOnLoad(gameObject);
+                bool nextSceneLoaded = false;
+                UnityEngine.Events.UnityAction<UnityEngine.SceneManagement.Scene, UnityEngine.SceneManagement.LoadSceneMode> onLoaded =
+                    (_, __) => nextSceneLoaded = true;
+                UnityEngine.SceneManagement.SceneManager.sceneLoaded += onLoaded;
+
+                cb?.Invoke();
+
+                float wait = 0f;
+                while (!nextSceneLoaded && wait < 3.0f)
+                {
+                    wait += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+                UnityEngine.SceneManagement.SceneManager.sceneLoaded -= onLoaded;
+
+                // Release BGM suppression with a smooth 1.4s fade-in now that MapSelect is live
+                AudioManager.Instance?.SetOverlayBgmSuppressed("StoryIntroOverlay", false, fadeInSeconds: 1.4f);
+
+                // Smooth fade-from-black into MapSelect
+                yield return FadeGroupUninterruptible(rootGroup, 1f, 0f, 0.55f);
+                Destroy(gameObject);
+            }
+            else
+            {
+                cb?.Invoke();
+                AudioManager.Instance?.SetOverlayBgmSuppressed("StoryIntroOverlay", false, fadeInSeconds: 1.4f);
+                yield return FadeGroupUninterruptible(rootGroup, 1f, 0f, 0.45f);
+                if (skipButton != null) skipButton.gameObject.SetActive(true);
+                gameObject.SetActive(false);
+            }
         }
 
         IEnumerator KenBurnsPushRoutine(float duration)
@@ -411,6 +449,20 @@ namespace FoodTruckHustle
             float t = 0f;
             group.alpha = from;
             while (t < duration && !skipRequested)
+            {
+                t += Time.unscaledDeltaTime;
+                group.alpha = Mathf.Lerp(from, to, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / duration)));
+                yield return null;
+            }
+            group.alpha = to;
+        }
+
+        IEnumerator FadeGroupUninterruptible(CanvasGroup group, float from, float to, float duration)
+        {
+            if (group == null) yield break;
+            float t = 0f;
+            group.alpha = from;
+            while (t < duration)
             {
                 t += Time.unscaledDeltaTime;
                 group.alpha = Mathf.Lerp(from, to, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / duration)));
