@@ -10,7 +10,7 @@ namespace FoodTruckHustle
     {
         [SerializeField] Light sun;
         [SerializeField] float dayLengthSeconds = 300f;
-        [SerializeField] bool runOnStart = true;
+        [SerializeField] bool runOnStart = false;
 
         [Header("Noon -> evening")]
         [SerializeField] Color noonColor = new Color(1f, .96f, .88f);
@@ -23,14 +23,48 @@ namespace FoodTruckHustle
         [SerializeField] float noonAmbient = 1f;
         [SerializeField] float eveningAmbient = 0.45f;
 
+        [Header("Trilight Ambient (Evening Target)")]
+        [SerializeField] Color eveningSkyColor = new Color(0.28f, 0.20f, 0.24f);
+        [SerializeField] Color eveningEquatorColor = new Color(0.38f, 0.22f, 0.16f);
+        [SerializeField] Color eveningGroundColor = new Color(0.14f, 0.11f, 0.12f);
+
+        Color noonSkyColor;
+        Color noonEquatorColor;
+        Color noonGroundColor;
+        bool ambientCaptured;
+
         public float Time01 { get; private set; }
         public float DayLengthSeconds => dayLengthSeconds;
         public bool Running { get; set; }
         public float Speed { get; set; } = 1f;
 
+        void Awake()
+        {
+            CaptureNoonAmbient();
+        }
+
+        void OnEnable()
+        {
+            GameEvents.OnGameStateChanged += HandleGameStateChanged;
+        }
+
+        void OnDisable()
+        {
+            GameEvents.OnGameStateChanged -= HandleGameStateChanged;
+        }
+
+        void HandleGameStateChanged(GameState state)
+        {
+            Running = state == GameState.Open && Time01 < 1f;
+        }
+
         void Start()
         {
-            Running = runOnStart;
+            CaptureNoonAmbient();
+            if (GameManager.Instance != null)
+                Running = GameManager.Instance.CurrentState == GameState.Open && Time01 < 1f;
+            else
+                Running = runOnStart;
             Apply();
             GameEvents.RaiseTimeOfDayChanged(Time01);
         }
@@ -60,10 +94,23 @@ namespace FoodTruckHustle
             Running = true;
         }
 
+        void CaptureNoonAmbient()
+        {
+            if (ambientCaptured) return;
+            ambientCaptured = true;
+            noonSkyColor = RenderSettings.ambientSkyColor;
+            noonEquatorColor = RenderSettings.ambientEquatorColor;
+            noonGroundColor = RenderSettings.ambientGroundColor;
+        }
+
         void Apply()
         {
+            CaptureNoonAmbient();
             float k = Mathf.SmoothStep(0f, 1f, Time01);
             RenderSettings.ambientIntensity = Mathf.Lerp(noonAmbient, eveningAmbient, k);
+            RenderSettings.ambientSkyColor = Color.Lerp(noonSkyColor, eveningSkyColor, k);
+            RenderSettings.ambientEquatorColor = Color.Lerp(noonEquatorColor, eveningEquatorColor, k);
+            RenderSettings.ambientGroundColor = Color.Lerp(noonGroundColor, eveningGroundColor, k);
             if (sun == null) return;
             sun.color = Color.Lerp(noonColor, eveningColor, k);
             sun.intensity = Mathf.Lerp(noonIntensity, eveningIntensity, k);
