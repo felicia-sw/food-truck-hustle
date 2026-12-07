@@ -259,6 +259,7 @@ namespace FoodTruckHustle
 
             comp.videoPlayer = canvasGo.AddComponent<VideoPlayer>();
             comp.videoPlayer.playOnAwake = false;
+            comp.videoPlayer.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
             comp.videoPlayer.renderMode = VideoRenderMode.RenderTexture;
             comp.videoPlayer.targetTexture = comp.videoRT;
             comp.videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
