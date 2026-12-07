@@ -6,9 +6,9 @@ using UnityEngine.UI;
 namespace FoodTruckHustle
 {
     /// <summary>
-    /// Eye-catching Title Screen with animated Hero Showcase (Left), Save Preview Card,
-    /// Continue / New Game / Save-Load / Settings / How-To-Play / Quit menu (Right),
-    /// floating golden ember/steam motes, gentle camera sway, and a live BGM Now-Playing pill.
+    /// Playful indie-arcade Title Screen showcasing the live 3D Food Truck exterior on the sunny street,
+    /// festive swaying bunting flags, chunky tilted comic logo + sticker stamp, juicy arcade buttons
+    /// (Continue / New Game + compact Slot / Settings / How-To-Play / Quit row), and a BGM Jukebox pill.
     /// </summary>
     public class MainMenuUI : MonoBehaviour
     {
@@ -25,18 +25,27 @@ namespace FoodTruckHustle
         float volumeBeforeMute = 0.8f;
         bool titleDecorBuilt;
 
-        // Animated title elements
-        RectTransform heroTitleRt;
-        RectTransform[] floatingMotes;
-        Vector2[] moteVelocities;
-        Text saveCardTitle;
-        Text saveCardBody;
+        // Playful animated UI references
+        RectTransform logoGroupRt;
+        RectTransform stickerRt;
+        RectTransform[] buntingFlags;
+        Text continueSubLabel;
         Text nowPlayingLabel;
 
-        // Subtle camera sway while on Title Screen
-        Camera swayCamera;
-        Quaternion savedCamLocalRot;
-        bool hasSavedCamRot;
+        // Live 3D exterior showcase camera (active ONLY while MainMenu is open)
+        Camera titleCam;
+        Camera cachedPlayerCam;
+        bool playerCamWasEnabled;
+
+        // Backdrop panels are moved behind the truck (relative to the title camera) while the title is open
+        Transform backdropCenter;
+        Transform[] backdropSides;
+        Vector3 savedCenterPos, savedCenterScale;
+        Quaternion savedCenterRot;
+        bool backdropMoved;
+
+        static readonly Vector3 TruckCamBasePos = new Vector3(4.65f, 2.20f, -4.95f);
+        static readonly Vector3 TruckCamLookAt = new Vector3(-0.15f, 1.22f, -0.35f);
 
         public void Configure(Button play, Button quit, Button mute, Text muteIcon, Slider volume)
         {
@@ -49,8 +58,7 @@ namespace FoodTruckHustle
 
         void Awake()
         {
-            EnsureExtraButtons();
-            BuildEyeCatchingTitleDecor();
+            BuildFunTitleScreen();
 
             if (continueButton != null) continueButton.onClick.AddListener(OnContinueClicked);
             if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
@@ -62,62 +70,7 @@ namespace FoodTruckHustle
             if (volumeSlider != null) volumeSlider.onValueChanged.AddListener(OnVolumeChanged);
         }
 
-        void EnsureExtraButtons()
-        {
-            if (continueButton == null && playButton != null)
-            {
-                var contClone = Instantiate(playButton.gameObject, playButton.transform.parent);
-                contClone.name = "ContinueButton";
-                continueButton = contClone.GetComponent<Button>();
-                continueButton.onClick = new Button.ButtonClickedEvent();
-                var contImg = contClone.GetComponent<Image>();
-                if (contImg != null) contImg.color = new Color(0.18f, 0.56f, 0.28f, 1f);
-            }
-
-            if (saveLoadButton == null && playButton != null)
-            {
-                var loadClone = Instantiate(playButton.gameObject, playButton.transform.parent);
-                loadClone.name = "SaveLoadButton";
-                saveLoadButton = loadClone.GetComponent<Button>();
-                saveLoadButton.onClick = new Button.ButtonClickedEvent();
-                var lbl = loadClone.GetComponentInChildren<Text>(true);
-                if (lbl != null) { lbl.text = "MUAT PROGRES (SLOT)"; lbl.color = Color.white; }
-                var img = loadClone.GetComponent<Image>();
-                if (img != null) img.color = new Color(0.76f, 0.42f, 0.12f, 1f);
-            }
-
-            if (settingsButton == null && playButton != null)
-            {
-                var setClone = Instantiate(playButton.gameObject, playButton.transform.parent);
-                setClone.name = "SettingsButton";
-                settingsButton = setClone.GetComponent<Button>();
-                settingsButton.onClick = new Button.ButtonClickedEvent();
-                var lbl = setClone.GetComponentInChildren<Text>(true);
-                if (lbl != null) { lbl.text = "PENGATURAN"; lbl.color = Color.white; }
-                var img = setClone.GetComponent<Image>();
-                if (img != null) img.color = new Color(0.22f, 0.44f, 0.68f, 1f);
-            }
-
-            if (howToPlayButton == null && quitButton != null)
-            {
-                var helpClone = Instantiate(quitButton.gameObject, quitButton.transform.parent);
-                helpClone.name = "HowToPlayButton";
-                howToPlayButton = helpClone.GetComponent<Button>();
-                howToPlayButton.onClick = new Button.ButtonClickedEvent();
-
-                var label = helpClone.GetComponentInChildren<Text>(true);
-                if (label != null)
-                {
-                    label.text = "CARA MAIN / KONTROL";
-                    label.color = new Color(0.23f, 0.14f, 0.08f, 1f);
-                }
-
-                var img = helpClone.GetComponent<Image>();
-                if (img != null) img.color = new Color(0.96f, 0.68f, 0.10f, 1f);
-            }
-        }
-
-        void BuildEyeCatchingTitleDecor()
+        void BuildFunTitleScreen()
         {
             if (titleDecorBuilt) return;
             titleDecorBuilt = true;
@@ -125,130 +78,150 @@ namespace FoodTruckHustle
             Font displayFont = FindFont("Fredoka");
             Font bodyFont = FindFont("Nunito");
 
-            // 1. Warm atmospheric twilight/amber backdrop scrim behind MenuBoard
-            var backdrop = new GameObject("TitleBackdropScrim", typeof(RectTransform), typeof(Image));
-            backdrop.transform.SetParent(transform, false);
-            backdrop.transform.SetAsFirstSibling();
-            Stretch(backdrop);
-            var bgImg = backdrop.GetComponent<Image>();
-            bgImg.color = new Color(0.09f, 0.05f, 0.03f, 0.62f);
-            bgImg.raycastTarget = false;
+            // Hide the old stiff centered MenuBoard visual while keeping serialized buttons intact
+            var oldBoard = transform.Find("MenuBoard");
+            if (oldBoard != null)
+                oldBoard.gameObject.SetActive(false);
 
-            // Warm bottom glow accent strip
-            var glowBar = new GameObject("WarmGlowBand", typeof(RectTransform), typeof(Image));
-            glowBar.transform.SetParent(backdrop.transform, false);
-            AnchorRect(glowBar, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 190f));
-            var glowImg = glowBar.GetComponent<Image>();
-            glowImg.color = new Color(0.92f, 0.42f, 0.08f, 0.14f);
-            glowImg.raycastTarget = false;
+            // Create clean root container for our playful Title Screen UI
+            var stage = new GameObject("FunTitleStage", typeof(RectTransform));
+            stage.transform.SetParent(transform, false);
+            stage.transform.SetAsFirstSibling();
+            Stretch(stage);
 
-            // 2. Floating golden spice/steam motes for lively motion
-            floatingMotes = new RectTransform[14];
-            moteVelocities = new Vector2[14];
-            for (int i = 0; i < floatingMotes.Length; i++)
+            // 1. Festive Carnival Bunting Flags along the top edge (sunny & fun, no muddy dark scrim!)
+            var garland = new GameObject("CarnivalBunting", typeof(RectTransform));
+            garland.transform.SetParent(stage.transform, false);
+            AnchorRect(garland, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(0f, 70f));
+
+            var stringLine = new GameObject("GarlandString", typeof(RectTransform), typeof(Image));
+            stringLine.transform.SetParent(garland.transform, false);
+            AnchorRect(stringLine, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(0f, 4f));
+            var strImg = stringLine.GetComponent<Image>();
+            strImg.color = new Color(0.24f, 0.13f, 0.07f, 0.85f);
+            strImg.raycastTarget = false;
+
+            Color[] flagColors =
             {
-                var mote = new GameObject($"Mote_{i}", typeof(RectTransform), typeof(Image));
-                mote.transform.SetParent(backdrop.transform, false);
-                float size = 8f + (i % 4) * 5f;
-                float rx = -840f + (i * 128f);
-                float ry = -460f + ((i * 173) % 900);
-                AnchorRect(mote, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(rx, ry), new Vector2(size, size));
-                var mImg = mote.GetComponent<Image>();
-                mImg.color = new Color(1f, 0.78f + (i % 3) * 0.07f, 0.25f, 0.16f + (i % 3) * 0.07f);
-                mImg.raycastTarget = false;
-                floatingMotes[i] = mote.GetComponent<RectTransform>();
-                moteVelocities[i] = new Vector2(((i % 2 == 0) ? 1f : -1f) * (6f + (i % 3) * 4f), 22f + (i % 5) * 9f);
+                new Color(0.90f, 0.22f, 0.18f, 1f), // Chili Red
+                new Color(1.00f, 0.74f, 0.12f, 1f), // Crispy Gold
+                new Color(1.00f, 0.96f, 0.85f, 1f), // Warm Cream
+                new Color(0.16f, 0.64f, 0.58f, 1f), // Mint Teal
+            };
+            Sprite pennantSprite = CreatePennantSprite();
+            const int flagCount = 22;
+            buntingFlags = new RectTransform[flagCount];
+            for (int i = 0; i < flagCount; i++)
+            {
+                float nx = (i + 0.5f) / flagCount;
+                float sagY = -10f - Mathf.Sin(nx * Mathf.PI) * 18f;
+                var flag = new GameObject($"Flag_{i}", typeof(RectTransform), typeof(Image));
+                flag.transform.SetParent(garland.transform, false);
+                AnchorRect(flag, new Vector2(nx, 1f), new Vector2(nx, 1f), new Vector2(0.5f, 1f), new Vector2(0f, sagY), new Vector2(56f, 48f));
+                var fImg = flag.GetComponent<Image>();
+                fImg.sprite = pennantSprite;
+                fImg.color = flagColors[i % flagColors.Length];
+                fImg.raycastTarget = false;
+                buntingFlags[i] = flag.GetComponent<RectTransform>();
             }
 
-            // 3. Left Hero Showcase Container (Title + Ribbons + Live Save Preview Card)
-            var hero = new GameObject("HeroShowcase", typeof(RectTransform));
-            hero.transform.SetParent(transform, false);
-            hero.transform.SetSiblingIndex(1);
-            AnchorRect(hero, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-360f, 20f), new Vector2(780f, 640f));
+            // 2. Chunky Tilted Indie-Arcade Logo (Top-Left, leaving right 60% wide open for the 3D Food Truck!)
+            var logoGroup = new GameObject("ArcadeLogoGroup", typeof(RectTransform));
+            logoGroup.transform.SetParent(stage.transform, false);
+            AnchorRect(logoGroup, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(68f, -86f), new Vector2(720f, 270f));
+            logoGroup.transform.localRotation = Quaternion.Euler(0f, 0f, 2.5f);
+            logoGroupRt = logoGroup.GetComponent<RectTransform>();
 
-            // Top Ribbon Pill
-            var ribbon = new GameObject("RibbonPill", typeof(RectTransform), typeof(Image), typeof(Outline));
-            ribbon.transform.SetParent(hero.transform, false);
-            AnchorRect(ribbon, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -20f), new Vector2(465f, 44f));
-            ribbon.GetComponent<Image>().color = new Color(0.84f, 0.24f, 0.10f, 0.96f);
-            var ribOut = ribbon.GetComponent<Outline>();
-            ribOut.effectColor = new Color(1f, 0.80f, 0.28f, 0.95f);
-            ribOut.effectDistance = new Vector2(2f, -2f);
-            var ribTxt = CreateText(ribbon.transform, "RibbonText", "KOREAN FRIED CHICKEN  •  PULAU JAWA", displayFont, 18, TextAnchor.MiddleCenter, new Color(1f, 0.96f, 0.86f, 1f));
-            Stretch(ribTxt.gameObject);
+            // Line 1: "FOOD TRUCK" (Chunky warm cream with thick chocolate ink outline)
+            var line1 = CreateOutlinedLogoText(logoGroup.transform, "LogoLine1", "FOOD TRUCK", displayFont, 76,
+                new Color(1f, 0.97f, 0.88f, 1f), new Color(0.22f, 0.10f, 0.04f, 1f), new Vector2(5f, -5f));
+            AnchorRect(line1.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(700f, 96f));
 
-            // Oversized Hero Title with warm gold outline & shadow
-            var titleGo = new GameObject("HeroTitle", typeof(RectTransform), typeof(Text), typeof(Shadow), typeof(Outline));
-            titleGo.transform.SetParent(hero.transform, false);
-            AnchorRect(titleGo, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(6f, -82f), new Vector2(740f, 210f));
-            var heroTxt = titleGo.GetComponent<Text>();
-            heroTxt.font = displayFont;
-            heroTxt.fontSize = 84;
-            heroTxt.fontStyle = FontStyle.Bold;
-            heroTxt.lineSpacing = 0.94f;
-            heroTxt.alignment = TextAnchor.UpperLeft;
-            heroTxt.color = new Color(1f, 0.95f, 0.82f, 1f);
-            heroTxt.text = "FOOD TRUCK\nHUSTLE!";
-            heroTxt.raycastTarget = false;
-            var titleOut = titleGo.GetComponent<Outline>();
-            titleOut.effectColor = new Color(0.62f, 0.16f, 0.06f, 1f);
-            titleOut.effectDistance = new Vector2(4f, -4f);
-            var titleShadow = titleGo.GetComponent<Shadow>();
-            titleShadow.effectColor = new Color(0.08f, 0.03f, 0.01f, 0.85f);
-            titleShadow.effectDistance = new Vector2(7f, -7f);
-            heroTitleRt = titleGo.GetComponent<RectTransform>();
+            // Line 2: "HUSTLE!" (Sizzling crispy gold with bold chili outline, oversized!)
+            var line2 = CreateOutlinedLogoText(logoGroup.transform, "LogoLine2", "HUSTLE!", displayFont, 108,
+                new Color(1f, 0.78f, 0.10f, 1f), new Color(0.68f, 0.14f, 0.06f, 1f), new Vector2(6f, -6f));
+            AnchorRect(line2.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(6f, -82f), new Vector2(640f, 128f));
 
-            // Campaign Challenge Tagline Strip
-            var tagBg = new GameObject("ChallengeBadge", typeof(RectTransform), typeof(Image));
-            tagBg.transform.SetParent(hero.transform, false);
-            AnchorRect(tagBg, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -304f), new Vector2(660f, 44f));
-            tagBg.GetComponent<Image>().color = new Color(0.14f, 0.09f, 0.05f, 0.88f);
-            var tagTxt = CreateText(tagBg.transform, "TagText", "Tantangan 5 Hari: Modal Rp600rb  →  Target Rp1,5jt  •  4 Kota", bodyFont, 18, TextAnchor.MiddleCenter, new Color(1f, 0.82f, 0.34f, 1f));
-            tagTxt.fontStyle = FontStyle.Bold;
-            Stretch(tagTxt.gameObject);
+            // Playful tilted food-truck sticker stamp ("KFC ALA ALTHAF!")
+            var sticker = new GameObject("StickerBadge", typeof(RectTransform), typeof(Image), typeof(Outline), typeof(Shadow));
+            sticker.transform.SetParent(logoGroup.transform, false);
+            AnchorRect(sticker, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(585f, -152f), new Vector2(236f, 52f));
+            sticker.transform.localRotation = Quaternion.Euler(0f, 0f, -9f);
+            sticker.GetComponent<Image>().color = new Color(0.88f, 0.20f, 0.14f, 1f);
+            var stOut = sticker.GetComponent<Outline>();
+            stOut.effectColor = new Color(1f, 0.96f, 0.86f, 1f);
+            stOut.effectDistance = new Vector2(3f, -3f);
+            var stSh = sticker.GetComponent<Shadow>();
+            stSh.effectColor = new Color(0.12f, 0.05f, 0.02f, 0.55f);
+            stSh.effectDistance = new Vector2(4f, -5f);
+            var stTxt = CreateText(sticker.transform, "StampText", "KFC ALA ALTHAF!", displayFont, 20, TextAnchor.MiddleCenter, new Color(1f, 0.98f, 0.90f, 1f));
+            Stretch(stTxt.gameObject);
+            stickerRt = sticker.GetComponent<RectTransform>();
 
-            // Live Save Preview Card
-            var saveCard = new GameObject("SavePreviewCard", typeof(RectTransform), typeof(Image), typeof(Outline));
-            saveCard.transform.SetParent(hero.transform, false);
-            AnchorRect(saveCard, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -370f), new Vector2(660f, 148f));
-            saveCard.GetComponent<Image>().color = new Color(0.99f, 0.95f, 0.87f, 0.95f);
-            var scOut = saveCard.GetComponent<Outline>();
-            scOut.effectColor = new Color(0.32f, 0.18f, 0.08f, 1f);
-            scOut.effectDistance = new Vector2(2.5f, -2.5f);
+            // 3. Playful Lower-Left Action Dock (Juicy 3D Arcade Buttons + Compact Pill Row)
+            var dock = new GameObject("ActionDock", typeof(RectTransform));
+            dock.transform.SetParent(stage.transform, false);
+            AnchorRect(dock, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(68f, 72f), new Vector2(540f, 310f));
 
-            var accentLeft = new GameObject("AccentLeft", typeof(RectTransform), typeof(Image));
-            accentLeft.transform.SetParent(saveCard.transform, false);
-            AnchorRect(accentLeft, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(10f, 0f));
-            accentLeft.GetComponent<Image>().color = new Color(0.18f, 0.56f, 0.28f, 1f);
+            // Primary Continue Button (tall juicy green arcade button with sub-caption)
+            continueButton = CreateArcadeButton(dock.transform, "ContinueArcadeBtn", "▶  LANJUTKAN", displayFont, 28,
+                new Color(0.16f, 0.64f, 0.36f, 1f), new Color(0.09f, 0.38f, 0.20f, 1f), Color.white, new Vector2(450f, 82f), out var contMainLbl);
+            AnchorRect(continueButton.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(450f, 82f));
+            continueButton.transform.localRotation = Quaternion.Euler(0f, 0f, 1.0f);
+            if (contMainLbl != null)
+            {
+                var rt = contMainLbl.GetComponent<RectTransform>();
+                rt.offsetMin = new Vector2(16f, 24f);
+                rt.offsetMax = new Vector2(-16f, -4f);
+            }
+            continueSubLabel = CreateText(continueButton.transform, "SubLabel", "", bodyFont, 15, TextAnchor.MiddleCenter, new Color(0.88f, 1f, 0.90f, 1f));
+            continueSubLabel.fontStyle = FontStyle.Bold;
+            AnchorRect(continueSubLabel.gameObject, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 9f), new Vector2(-20f, 24f));
 
-            saveCardTitle = CreateText(saveCard.transform, "SaveCardTitle", "SIAP MERINTIS BISNIS KFC!", displayFont, 21, TextAnchor.MiddleLeft, new Color(0.18f, 0.10f, 0.05f, 1f));
-            AnchorRect(saveCardTitle.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(26f, -16f), new Vector2(-40f, 32f));
+            // Primary New Game Button (juicy chili-orange arcade button)
+            playButton = CreateArcadeButton(dock.transform, "PlayArcadeBtn", "★  MULAI BARU", displayFont, 26,
+                new Color(0.92f, 0.30f, 0.14f, 1f), new Color(0.56f, 0.14f, 0.05f, 1f), Color.white, new Vector2(450f, 68f), out _);
+            AnchorRect(playButton.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -98f), new Vector2(450f, 68f));
+            playButton.transform.localRotation = Quaternion.Euler(0f, 0f, -0.8f);
 
-            saveCardBody = CreateText(saveCard.transform, "SaveCardBody", "", bodyFont, 16, TextAnchor.UpperLeft, new Color(0.32f, 0.22f, 0.14f, 1f));
-            saveCardBody.lineSpacing = 1.25f;
-            AnchorRect(saveCardBody.gameObject, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(26f, -54f), new Vector2(-42f, -68f));
+            // Compact 2x2 Utility Grid underneath (Slot, Pengaturan, Cara Main, Keluar)
+            saveLoadButton = CreateArcadeButton(dock.transform, "SlotPillBtn", "MUAT SLOT", displayFont, 18,
+                new Color(0.98f, 0.72f, 0.14f, 1f), new Color(0.68f, 0.44f, 0.04f, 1f), new Color(0.22f, 0.12f, 0.04f, 1f), new Vector2(218f, 52f), out _);
+            AnchorRect(saveLoadButton.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -182f), new Vector2(218f, 52f));
 
-            // 4. Bottom-Left Live BGM Now-Playing Pill with quick Next Track button
-            var bgmPill = new GameObject("NowPlayingPill", typeof(RectTransform), typeof(Image), typeof(Outline));
-            bgmPill.transform.SetParent(transform, false);
-            AnchorRect(bgmPill, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(26f, 24f), new Vector2(360f, 44f));
-            bgmPill.GetComponent<Image>().color = new Color(0.13f, 0.08f, 0.05f, 0.88f);
-            var bpOut = bgmPill.GetComponent<Outline>();
-            bpOut.effectColor = new Color(0.95f, 0.72f, 0.24f, 0.6f);
-            bpOut.effectDistance = new Vector2(1.5f, -1.5f);
+            settingsButton = CreateArcadeButton(dock.transform, "SettingsPillBtn", "PENGATURAN", displayFont, 18,
+                new Color(0.20f, 0.52f, 0.78f, 1f), new Color(0.11f, 0.30f, 0.48f, 1f), Color.white, new Vector2(218f, 52f), out _);
+            AnchorRect(settingsButton.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(232f, -182f), new Vector2(218f, 52f));
 
-            nowPlayingLabel = CreateText(bgmPill.transform, "TrackText", "♫ Cozy Kitchen", bodyFont, 16, TextAnchor.MiddleLeft, new Color(1f, 0.92f, 0.74f, 1f));
+            howToPlayButton = CreateArcadeButton(dock.transform, "HelpPillBtn", "CARA MAIN", displayFont, 18,
+                new Color(1f, 0.95f, 0.84f, 1f), new Color(0.72f, 0.62f, 0.48f, 1f), new Color(0.22f, 0.13f, 0.06f, 1f), new Vector2(218f, 52f), out _);
+            AnchorRect(howToPlayButton.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -246f), new Vector2(218f, 52f));
+
+            quitButton = CreateArcadeButton(dock.transform, "QuitPillBtn", "KELUAR", displayFont, 18,
+                new Color(0.26f, 0.18f, 0.14f, 1f), new Color(0.12f, 0.07f, 0.05f, 1f), new Color(1f, 0.92f, 0.84f, 1f), new Vector2(218f, 52f), out _);
+            AnchorRect(quitButton.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(232f, -246f), new Vector2(218f, 52f));
+
+            // 4. Compact Jukebox Pill at Bottom-Right (next to Volume slider)
+            var jukebox = new GameObject("JukeboxPill", typeof(RectTransform), typeof(Image), typeof(Outline));
+            jukebox.transform.SetParent(stage.transform, false);
+            AnchorRect(jukebox, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-318f, 24f), new Vector2(310f, 44f));
+            jukebox.GetComponent<Image>().color = new Color(0.16f, 0.10f, 0.06f, 0.88f);
+            var jbOut = jukebox.GetComponent<Outline>();
+            jbOut.effectColor = new Color(1f, 0.78f, 0.22f, 0.85f);
+            jbOut.effectDistance = new Vector2(2f, -2f);
+
+            nowPlayingLabel = CreateText(jukebox.transform, "TrackText", "♫ Cozy Kitchen", bodyFont, 15, TextAnchor.MiddleLeft, new Color(1f, 0.95f, 0.82f, 1f));
             nowPlayingLabel.fontStyle = FontStyle.Bold;
-            AnchorRect(nowPlayingLabel.gameObject, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(-92f, 0f));
+            AnchorRect(nowPlayingLabel.gameObject, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(-88f, 0f));
 
-            var nextTrackGo = new GameObject("NextTrackBtn", typeof(RectTransform), typeof(Image), typeof(Button));
-            nextTrackGo.transform.SetParent(bgmPill.transform, false);
-            AnchorRect(nextTrackGo, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-8f, 0f), new Vector2(72f, 30f));
-            var ntImg = nextTrackGo.GetComponent<Image>();
-            ntImg.color = new Color(0.84f, 0.25f, 0.11f, 1f);
-            var ntBtn = nextTrackGo.GetComponent<Button>();
+            var nextBtnGo = new GameObject("NextTrackBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+            nextBtnGo.transform.SetParent(jukebox.transform, false);
+            AnchorRect(nextBtnGo, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-8f, 0f), new Vector2(68f, 30f));
+            var ntImg = nextBtnGo.GetComponent<Image>();
+            ntImg.color = new Color(0.90f, 0.28f, 0.14f, 1f);
+            var ntBtn = nextBtnGo.GetComponent<Button>();
             ntBtn.targetGraphic = ntImg;
-            var ntLbl = CreateText(nextTrackGo.transform, "Lbl", "GANTI", displayFont, 13, TextAnchor.MiddleCenter, Color.white);
+            var ntLbl = CreateText(nextBtnGo.transform, "Lbl", "GANTI", displayFont, 13, TextAnchor.MiddleCenter, Color.white);
             Stretch(ntLbl.gameObject);
             ntBtn.onClick.AddListener(OnQuickNextBgmClicked);
         }
@@ -259,93 +232,136 @@ namespace FoodTruckHustle
             if (continueButton != null)
             {
                 continueButton.gameObject.SetActive(hasSave);
-                if (hasSave)
-                {
-                    var lbl = continueButton.GetComponentInChildren<Text>(true);
-                    if (lbl != null)
-                        lbl.text = $"LANJUTKAN (HARI {save.currentDay}/{GameManager.MaxChallengeDays} • {CurrencyFormatter.FormatCompact(save.balance)})";
-                }
-            }
-
-            var playLbl = playButton != null ? playButton.GetComponentInChildren<Text>(true) : null;
-            if (playLbl != null)
-                playLbl.text = hasSave ? "MULAI BARU" : "MULAI JUALAN";
-
-            // Update Save Preview Card on Hero Showcase
-            if (saveCardTitle != null && saveCardBody != null)
-            {
-                if (hasSave)
+                if (hasSave && continueSubLabel != null)
                 {
                     var dist = SaveSystem.FindDistrictById(save.activeDistrictId);
                     string city = !string.IsNullOrEmpty(dist.displayName) ? dist.displayName : "Yogyakarta";
-                    string ts = string.IsNullOrEmpty(save.savedAt) ? "Baru saja" : save.savedAt;
-                    saveCardTitle.text = $"PROGRES TERSIMPAN  •  HARI {save.currentDay}/{GameManager.MaxChallengeDays}";
-                    saveCardBody.text =
-                        $"Kota Aktif : {city}   |   Saldo : {CurrencyFormatter.FormatFull(save.balance)}\n" +
-                        $"Hygiene    : {Mathf.RoundToInt(save.hygieneScore)}%   |   Box Terjual : {save.totalBoxesSold} box\n" +
-                        $"Disimpan   : {ts}";
-                }
-                else
-                {
-                    saveCardTitle.text = "SIAP MERINTIS TRUK KFC MAMA!";
-                    saveCardBody.text =
-                        "Jelajahi 4 kota Pulau Jawa: Yogyakarta, Bandung, Jakarta, dan Surabaya.\n" +
-                        "Kelola stok kulkas, jaga kebersihan dapur, dan kejar saldo Rp1.500.000\n" +
-                        "dalam 5 hari agar food truck keluarga tetap aman!";
+                    continueSubLabel.text = $"Hari {save.currentDay}/{GameManager.MaxChallengeDays}  •  {city}  •  {CurrencyFormatter.FormatCompact(save.balance)}";
                 }
             }
+
+            if (playButton != null)
+            {
+                var lbl = playButton.transform.Find("Label")?.GetComponent<Text>();
+                if (lbl != null)
+                    lbl.text = hasSave ? "★  MULAI BARU" : "▶  MULAI JUALAN!";
+
+                var prt = playButton.GetComponent<RectTransform>();
+                prt.anchoredPosition = new Vector2(0f, hasSave ? -98f : -12f);
+            }
+
+            float gridTop = hasSave ? -182f : -104f;
+            SetY(saveLoadButton, gridTop);
+            SetY(settingsButton, gridTop);
+            SetY(howToPlayButton, gridTop - 64f);
+            SetY(quitButton, gridTop - 64f);
 
             RefreshNowPlaying();
+        }
 
-            // Position MenuBoard on the right side for balanced split-hero layout
-            var board = transform.Find("MenuBoard") as RectTransform;
-            var ordered = new[]
-            {
-                (hasSave && continueButton != null) ? continueButton.GetComponent<RectTransform>() : null,
-                playButton != null ? playButton.GetComponent<RectTransform>() : null,
-                saveLoadButton != null ? saveLoadButton.GetComponent<RectTransform>() : null,
-                settingsButton != null ? settingsButton.GetComponent<RectTransform>() : null,
-                howToPlayButton != null ? howToPlayButton.GetComponent<RectTransform>() : null,
-                quitButton != null ? quitButton.GetComponent<RectTransform>() : null,
-            };
-
-            const float topHeaderBottom = 162f; // Awning + Title inside MenuBoard
-            const float titleToFirstGap = 14f;
-            const float btnH = 56f;
-            const float buttonGap = 11f;
-            const float bottomPadding = 30f;
-
-            int count = 0;
-            foreach (var rt in ordered) if (rt != null) count++;
-            float totalHeight = topHeaderBottom + titleToFirstGap + (count * btnH) + (Mathf.Max(0, count - 1) * buttonGap) + bottomPadding;
-
-            if (board != null)
-            {
-                board.anchoredPosition = new Vector2(395f, 10f);
-                board.sizeDelta = new Vector2(Mathf.Max(board.sizeDelta.x, 460f), totalHeight);
-            }
-
-            float y = (totalHeight * 0.5f) - topHeaderBottom - titleToFirstGap - (btnH * 0.5f);
-            foreach (var rt in ordered)
-            {
-                if (rt == null) continue;
-                rt.sizeDelta = new Vector2(rt.sizeDelta.x, btnH);
-                rt.anchoredPosition = new Vector2(0f, y);
-                y -= (btnH + buttonGap);
-            }
+        static void SetY(Button btn, float y)
+        {
+            if (btn == null) return;
+            var rt = btn.GetComponent<RectTransform>();
+            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, y);
         }
 
         void RefreshNowPlaying()
         {
             if (nowPlayingLabel != null)
-            {
-                int idx = GameSettings.BgmTrackIndex;
-                nowPlayingLabel.text = $"♫ BGM: {AudioManager.GetBgmTrackName(idx)}";
-            }
+                nowPlayingLabel.text = $"♫ {AudioManager.GetBgmTrackName(GameSettings.BgmTrackIndex)}";
 
             float vol = AudioManager.Instance != null ? AudioManager.Instance.MasterVolume : GameSettings.MasterVolume;
             if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(vol);
             RefreshMuteIcon(vol);
+        }
+
+        void ActivateExteriorTitleCamera()
+        {
+            if (cachedPlayerCam == null)
+            {
+                var fps = FindAnyObjectByType<PlayerFPSController>();
+                if (fps != null) cachedPlayerCam = fps.GetComponentInChildren<Camera>(true);
+            }
+
+            if (cachedPlayerCam != null)
+            {
+                playerCamWasEnabled = cachedPlayerCam.enabled;
+                cachedPlayerCam.enabled = false;
+            }
+
+            if (titleCam == null)
+            {
+                var camGo = new GameObject("TitleExteriorShowcaseCamera");
+                titleCam = camGo.AddComponent<Camera>();
+                titleCam.fieldOfView = 46f;
+                titleCam.nearClipPlane = 0.1f;
+                titleCam.farClipPlane = 200f;
+                titleCam.depth = 5f;
+            }
+
+            titleCam.transform.position = TruckCamBasePos;
+            titleCam.transform.LookAt(TruckCamLookAt);
+            titleCam.gameObject.SetActive(true);
+            MoveBackdropBehindTruck();
+        }
+
+        void MoveBackdropBehindTruck()
+        {
+            if (backdropMoved) return;
+            var rig = GameObject.Find("Exterior_Backdrop_Rig");
+            if (rig == null) return;
+
+            backdropCenter = rig.transform.Find("Backdrop_Center");
+            var left = rig.transform.Find("Backdrop_Left");
+            var right = rig.transform.Find("Backdrop_Right");
+            if (backdropCenter == null) return;
+
+            savedCenterPos = backdropCenter.position;
+            savedCenterRot = backdropCenter.rotation;
+            savedCenterScale = backdropCenter.localScale;
+
+            // Place panel square to the title camera's sightline behind the truck so it fills the whole background
+            Vector3 viewXZ = TruckCamLookAt - TruckCamBasePos;
+            viewXZ.y = 0f;
+            viewXZ.Normalize();
+            Vector3 centerPos = TruckCamBasePos + viewXZ * 15.5f;
+            centerPos.y = 3.4f;
+            backdropCenter.position = centerPos;
+            backdropCenter.rotation = Quaternion.LookRotation(viewXZ, Vector3.up);
+            backdropCenter.localScale = new Vector3(32f, 18f, 1f);
+
+            backdropSides = new[] { left, right };
+            foreach (var s in backdropSides)
+                if (s != null) s.gameObject.SetActive(false);
+
+            backdropMoved = true;
+        }
+
+        void RestoreBackdrop()
+        {
+            if (!backdropMoved) return;
+            if (backdropCenter != null)
+            {
+                backdropCenter.position = savedCenterPos;
+                backdropCenter.rotation = savedCenterRot;
+                backdropCenter.localScale = savedCenterScale;
+            }
+            if (backdropSides != null)
+                foreach (var s in backdropSides)
+                    if (s != null) s.gameObject.SetActive(true);
+            backdropMoved = false;
+        }
+
+        void DeactivateExteriorTitleCamera()
+        {
+            if (titleCam != null)
+                titleCam.gameObject.SetActive(false);
+
+            RestoreBackdrop();
+
+            if (cachedPlayerCam != null && playerCamWasEnabled)
+                cachedPlayerCam.enabled = true;
         }
 
         void OnEnable()
@@ -356,24 +372,12 @@ namespace FoodTruckHustle
             HowToPlayModalUI.HideIfOpen();
 
             RefreshContinueButtonLayout();
+            ActivateExteriorTitleCamera();
 
-            // Cache camera for subtle breathing sway on Title Screen
-            swayCamera = Camera.main;
-            if (swayCamera != null)
-            {
-                savedCamLocalRot = swayCamera.transform.localRotation;
-                hasSavedCamRot = true;
-            }
-
-            var board = transform.Find("MenuBoard") as RectTransform;
-            if (board != null) StartCoroutine(UIJuiceAnimator.SlideIn(board, new Vector2(120f, 0f), 0.34f));
             if (continueButton != null && continueButton.gameObject.activeSelf)
-                StartCoroutine(UIJuiceAnimator.PopScale(continueButton.GetComponent<RectTransform>(), 0.80f, 0.24f, 0.08f));
-            if (playButton != null) StartCoroutine(UIJuiceAnimator.PopScale(playButton.GetComponent<RectTransform>(), 0.80f, 0.24f, 0.12f));
-            if (saveLoadButton != null) StartCoroutine(UIJuiceAnimator.PopScale(saveLoadButton.GetComponent<RectTransform>(), 0.80f, 0.24f, 0.16f));
-            if (settingsButton != null) StartCoroutine(UIJuiceAnimator.PopScale(settingsButton.GetComponent<RectTransform>(), 0.80f, 0.24f, 0.20f));
-            if (howToPlayButton != null) StartCoroutine(UIJuiceAnimator.PopScale(howToPlayButton.GetComponent<RectTransform>(), 0.80f, 0.24f, 0.24f));
-            if (quitButton != null) StartCoroutine(UIJuiceAnimator.PopScale(quitButton.GetComponent<RectTransform>(), 0.80f, 0.24f, 0.28f));
+                StartCoroutine(UIJuiceAnimator.PopScale(continueButton.GetComponent<RectTransform>(), 0.80f, 0.25f, 0.06f));
+            if (playButton != null)
+                StartCoroutine(UIJuiceAnimator.PopScale(playButton.GetComponent<RectTransform>(), 0.80f, 0.25f, 0.12f));
 
             var defaultFocus = (continueButton != null && continueButton.gameObject.activeSelf) ? continueButton : playButton;
             if (defaultFocus != null && EventSystem.current != null)
@@ -383,46 +387,52 @@ namespace FoodTruckHustle
         void OnDisable()
         {
             GameSettings.OnSettingsChanged -= RefreshNowPlaying;
-            if (hasSavedCamRot && swayCamera != null)
-            {
-                swayCamera.transform.localRotation = savedCamLocalRot;
-                hasSavedCamRot = false;
-            }
+            DeactivateExteriorTitleCamera();
+        }
+
+        void OnDestroy()
+        {
+            RestoreBackdrop();
+            if (titleCam != null) Destroy(titleCam.gameObject);
         }
 
         void Update()
         {
-            float dt = Time.unscaledDeltaTime;
             float t = Time.unscaledTime;
 
-            // Gentle floating pulse on Hero Title
-            if (heroTitleRt != null)
+            // Playful bouncy tilt on logo & sticker
+            if (logoGroupRt != null)
             {
-                float s = 1f + Mathf.Sin(t * 2.1f) * 0.014f;
-                heroTitleRt.localScale = new Vector3(s, s, 1f);
+                float s = 1f + Mathf.Sin(t * 2.4f) * 0.016f;
+                logoGroupRt.localScale = new Vector3(s, s, 1f);
+                logoGroupRt.localRotation = Quaternion.Euler(0f, 0f, 2.5f + Mathf.Sin(t * 1.3f) * 0.8f);
+            }
+            if (stickerRt != null)
+            {
+                float ss = 1f + Mathf.Sin(t * 3.8f) * 0.03f;
+                stickerRt.localScale = new Vector3(ss, ss, 1f);
             }
 
-            // Animate floating golden motes
-            if (floatingMotes != null)
+            // Gentle breeze sway on carnival bunting flags
+            if (buntingFlags != null)
             {
-                for (int i = 0; i < floatingMotes.Length; i++)
+                for (int i = 0; i < buntingFlags.Length; i++)
                 {
-                    var rt = floatingMotes[i];
-                    if (rt == null) continue;
-                    Vector2 p = rt.anchoredPosition + moteVelocities[i] * dt;
-                    if (p.y > 560f) p.y = -560f;
-                    if (p.x > 960f) p.x = -960f;
-                    if (p.x < -960f) p.x = 960f;
-                    rt.anchoredPosition = p;
+                    if (buntingFlags[i] == null) continue;
+                    float sway = Mathf.Sin(t * 2.2f + i * 0.55f) * 6.5f;
+                    buntingFlags[i].localRotation = Quaternion.Euler(0f, 0f, sway);
                 }
             }
 
-            // Subtle breathing sway on camera while viewing Title Screen
-            if (hasSavedCamRot && swayCamera != null)
+            // Gentle cinematic exterior handheld drift looking at the 3D Food Truck
+            if (titleCam != null && titleCam.gameObject.activeSelf)
             {
-                float yaw = Mathf.Sin(t * 0.45f) * 2.2f;
-                float pitch = Mathf.Cos(t * 0.35f) * 1.1f;
-                swayCamera.transform.localRotation = savedCamLocalRot * Quaternion.Euler(pitch, yaw, 0f);
+                Vector3 offset = new Vector3(
+                    Mathf.Sin(t * 0.42f) * 0.35f,
+                    Mathf.Sin(t * 0.65f) * 0.08f,
+                    Mathf.Cos(t * 0.36f) * 0.22f);
+                titleCam.transform.position = TruckCamBasePos + offset;
+                titleCam.transform.LookAt(TruckCamLookAt);
             }
         }
 
@@ -477,7 +487,6 @@ namespace FoodTruckHustle
                     GameManager.Instance?.StartNewGame();
             }
 
-            // Play the 5-beat Althaf prologue on New Game (can be skipped anytime via Skip button or ESC)
             StoryIntroOverlayUI.Play(BeginNewRun);
         }
 
@@ -522,6 +531,94 @@ namespace FoodTruckHustle
 #else
             Application.Quit();
 #endif
+        }
+
+        static Button CreateArcadeButton(Transform parent, string name, string label, Font font, int size, Color topColor, Color lipColor, Color textColor, Vector2 dims, out Text labelText)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline), typeof(Shadow));
+            go.transform.SetParent(parent, false);
+
+            // Chunky dark ink outline + arcade bottom drop-shadow
+            var img = go.GetComponent<Image>();
+            img.color = topColor;
+            var outl = go.GetComponent<Outline>();
+            outl.effectColor = new Color(0.18f, 0.09f, 0.04f, 1f);
+            outl.effectDistance = new Vector2(3f, -3f);
+            var sh = go.GetComponent<Shadow>();
+            sh.effectColor = lipColor;
+            sh.effectDistance = new Vector2(0f, -7f);
+
+            var btn = go.GetComponent<Button>();
+            btn.targetGraphic = img;
+            var cb = btn.colors;
+            cb.highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f);
+            cb.pressedColor = new Color(0.86f, 0.86f, 0.86f, 1f);
+            btn.colors = cb;
+
+            // Glossy top highlight strip for playful arcade button feel
+            var shine = new GameObject("TopShine", typeof(RectTransform), typeof(Image));
+            shine.transform.SetParent(go.transform, false);
+            AnchorRect(shine, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -3f), new Vector2(-10f, 7f));
+            var sImg = shine.GetComponent<Image>();
+            sImg.color = new Color(1f, 1f, 1f, 0.22f);
+            sImg.raycastTarget = false;
+
+            labelText = CreateText(go.transform, "Label", label, font, size, TextAnchor.MiddleCenter, textColor);
+            Stretch(labelText.gameObject);
+            return btn;
+        }
+
+        static Text CreateOutlinedLogoText(Transform parent, string name, string content, Font font, int size, Color fill, Color outlineColor, Vector2 outlineDist)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Text), typeof(Outline), typeof(Shadow));
+            go.transform.SetParent(parent, false);
+            var txt = go.GetComponent<Text>();
+            txt.font = font;
+            txt.fontSize = size;
+            txt.fontStyle = FontStyle.Bold;
+            txt.alignment = TextAnchor.MiddleLeft;
+            txt.color = fill;
+            txt.text = content;
+            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
+            txt.raycastTarget = false;
+
+            var outl = go.GetComponent<Outline>();
+            outl.effectColor = outlineColor;
+            outl.effectDistance = outlineDist;
+
+            var sh = go.GetComponent<Shadow>();
+            sh.effectColor = new Color(0.10f, 0.04f, 0.02f, 0.80f);
+            sh.effectDistance = new Vector2(8f, -9f);
+            return txt;
+        }
+
+        static Sprite CreatePennantSprite()
+        {
+            const int w = 64;
+            const int h = 64;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            var pixels = new Color[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                // Triangle pointing down: y=h-1 is top (full width), y=0 is tip (center)
+                float v = (float)y / (h - 1); // 0 at bottom tip, 1 at top
+                float halfW = (w * 0.5f) * v;
+                float cx = (w - 1) * 0.5f;
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = Mathf.Abs(x - cx);
+                    bool inside = dx <= halfW;
+                    bool border = inside && (dx >= halfW - 3f || y >= h - 4);
+                    pixels[y * w + x] = !inside
+                        ? Color.clear
+                        : (border ? new Color(0.22f, 0.12f, 0.06f, 0.9f) : Color.white);
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 1f));
         }
 
         static Text CreateText(Transform parent, string name, string content, Font font, int size, TextAnchor align, Color color)

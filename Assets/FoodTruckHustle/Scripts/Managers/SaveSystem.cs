@@ -132,6 +132,12 @@ namespace FoodTruckHustle
                 string json = File.ReadAllText(path);
                 if (string.IsNullOrWhiteSpace(json)) return false;
                 data = JsonUtility.FromJson<GameSaveData>(json);
+                if (data != null && data.version < 3 && data.balance > 0 && data.balance < 5000)
+                {
+                    // Legacy pre-IDR save stored the balance in dollars (e.g. 175) -> convert to thousands of Rupiah (Rp175.000)
+                    data.balance *= 1000;
+                    data.version = 3;
+                }
                 return data != null && data.currentDay >= 1;
             }
             catch (Exception ex)

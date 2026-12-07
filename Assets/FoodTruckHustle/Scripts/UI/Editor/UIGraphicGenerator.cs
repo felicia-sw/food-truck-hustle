@@ -371,21 +371,21 @@ namespace FoodTruckHustle.EditorTools
         {
             string[] art =
             {
-                "..oooo....oooo..",
-                ".oGGGGooooGGGGo.",
-                ".oGGooRRRRooGGo.",
-                "..ooRRWWWWWRRoo.",
-                ".oRRWWWWWooWWWRo",
-                ".oRWWWWWWoWWWWWR",
-                "oRWWWWWWWoWWWWWR",
-                "oRWWWWWWWoWWWWWR",
-                "oRWWWWWWWoWWWWWR",
-                "oRWWWWWWWooooWWR",
-                "oRWWWWWWWWWWWRoR",
+                "..ooo......ooo..",
+                ".oGGGooooooGGGo.",
+                ".oGooRRRRRRooGo.",
+                "..oRRWWWWWWRRo..",
+                "..oRWWWoWWWWRo..",
+                ".oRWWWWoWWWWWRo.",
+                ".oRWWWWoWWWWWRo.",
+                ".oRWWWWoWWWWWRo.",
+                ".oRWWWWooooWWRo.",
                 ".oRWWWWWWWWWWRo.",
-                ".oRRWWWWWWWWWRo.",
-                "..ooRRRRRRRRoo..",
-                "..oDoo....ooDo..",
+                ".oRWWWWWWWWWWRo.",
+                "..oRWWWWWWWWRo..",
+                "..oRRWWWWWWRRo..",
+                "...ooRRRRRRoo...",
+                "..oDooooooooDo..",
                 "..ooo......ooo.."
             };
             return RenderPixelArt(art, new Dictionary<char, Color>
