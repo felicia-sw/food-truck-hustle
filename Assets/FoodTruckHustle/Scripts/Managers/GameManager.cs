@@ -1061,6 +1061,7 @@ namespace FoodTruckHustle
 
             (QueueManager.Instance ?? FindAnyObjectByType<QueueManager>())?.ClearAllCustomersImmediately();
             StartPrepPhase();
+            TutorialManager.RestartForRetriedDay();
         }
 
         void ClearKitchenForRetry(bool preserveFridge = true)

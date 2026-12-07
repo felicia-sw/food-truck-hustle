@@ -46,6 +46,19 @@ namespace FoodTruckHustle
             }
         }
 
+        /// <summary>
+        /// Called after Restart Day has cleared the kitchen. An unfinished tutorial starts again from
+        /// step 1, because the steps it already counted (buying, cutting, cooking) were wiped.
+        /// </summary>
+        public static void RestartForRetriedDay()
+        {
+            if (IsCompleted) return;
+            var active = FindAnyObjectByType<TutorialManager>();
+            if (active == null || !active.running) return;
+            if (IsGameplayState()) active.Begin();
+            else { active.running = false; active.index = -1; active.Hide(); }
+        }
+
         readonly List<TutorialStep> steps = new List<TutorialStep>();
         TutorialPanel panel;
         TutorialArrow arrow;
