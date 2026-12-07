@@ -15,6 +15,9 @@ namespace FoodTruckHustle
 
         ItemInstance heldItem;
         FoodItem heldFood;
+        Camera mainCam;
+        Camera viewModelCam;
+        int viewModelLayer = -1;
 
         public ItemInstance HeldItem => heldItem;
         public FoodItem HeldFood => heldFood;
@@ -63,6 +66,22 @@ namespace FoodTruckHustle
         {
             if (handsAnimator == null)
                 handsAnimator = GetComponentInChildren<ChefHandsAnimator>(true);
+
+            viewModelLayer = LayerMask.NameToLayer("ViewModel");
+            foreach (var cam in GetComponentsInChildren<Camera>(true))
+            {
+                if (cam.name == "ViewModelCamera") viewModelCam = cam;
+                else if (mainCam == null) mainCam = cam;
+            }
+        }
+
+        void LateUpdate()
+        {
+            if (mainCam == null || viewModelCam == null) return;
+            if (viewModelCam.enabled != mainCam.enabled)
+                viewModelCam.enabled = mainCam.enabled;
+            if (!Mathf.Approximately(viewModelCam.fieldOfView, mainCam.fieldOfView))
+                viewModelCam.fieldOfView = mainCam.fieldOfView;
         }
 
         public bool TryGiveItem(ItemInstance item)
@@ -86,6 +105,7 @@ namespace FoodTruckHustle
             heldItem = null;
             heldFood = null;
             item.transform.SetParent(null, true);
+            SetLayerRecursive(item.gameObject, 0);
             SetPhysicsActive(item.gameObject, true);
 
             if (handsAnimator != null) handsAnimator.Place();
@@ -149,6 +169,7 @@ namespace FoodTruckHustle
             heldFood = null;
             heldItem = null;
             food.transform.SetParent(null, true);
+            SetLayerRecursive(food.gameObject, 0);
             SetPhysicsActive(food.gameObject, true);
 
             if (handsAnimator != null) handsAnimator.Place();
@@ -161,6 +182,15 @@ namespace FoodTruckHustle
             target.SetParent(anchor, false);
             target.localPosition = Vector3.zero;
             target.localRotation = Quaternion.identity;
+            if (viewModelLayer >= 0)
+                SetLayerRecursive(target.gameObject, viewModelLayer);
+        }
+
+        static void SetLayerRecursive(GameObject go, int layer)
+        {
+            if (go == null) return;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+                t.gameObject.layer = layer;
         }
 
         static void SetPhysicsActive(GameObject go, bool active)
