@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace FoodTruckHustle
 {
@@ -86,14 +87,93 @@ namespace FoodTruckHustle
             }
         }
 
+        static bool sceneHookRegistered;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            Instance = null;
+            sceneHookRegistered = false;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void RegisterSceneHook()
+        {
+            if (sceneHookRegistered) return;
+            sceneHookRegistered = true;
+            SceneManager.sceneLoaded += HandleSceneLoaded;
+            EnsureOnMapSelect(SceneManager.GetActiveScene());
+        }
+
+        static void HandleSceneLoaded(Scene scene, LoadSceneMode _)
+        {
+            EnsureOnMapSelect(scene);
+        }
+
+        static void EnsureOnMapSelect(Scene scene)
+        {
+            if (!string.Equals(scene.name, "MapSelect", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            if (Instance == null)
+            {
+                var go = new GameObject("AudioManager_Persistent");
+                go.AddComponent<AudioManager>();
+            }
+
+            if (Instance != null)
+            {
+                Instance.bgmDuckMultiplier = 1f;
+                Instance.SetBgmTension(false);
+                Instance.UpdateBgmVolume();
+                Instance.StartBgm();
+            }
+        }
+
+        bool HasSiblingManagers() =>
+            GetComponent<GameManager>() != null
+            || GetComponent<EconomyManager>() != null
+            || GetComponent<HygieneManager>() != null;
+
+        void CopyConfigFrom(AudioManager other)
+        {
+            if (other == null) return;
+            bgmClip = other.bgmClip;
+            bgmTracks = other.bgmTracks;
+            bgmVolume = other.bgmVolume;
+            playBgmOnStart = other.playBgmOnStart;
+            clips = other.clips;
+            RebuildClipMap();
+            UpdateBgmVolume();
+        }
+
         void Awake()
         {
             if (Instance != null && Instance != this)
             {
-                Destroy(gameObject);
+                if ((Instance.clips == null || Instance.clips.Length == 0) && clips != null && clips.Length > 0)
+                    Instance.CopyConfigFrom(this);
+
+                if (HasSiblingManagers())
+                    Destroy(this);
+                else
+                    Destroy(gameObject);
                 return;
             }
+
+            if (HasSiblingManagers())
+            {
+                var host = new GameObject("AudioManager_Persistent");
+                var persistent = host.AddComponent<AudioManager>();
+                persistent.CopyConfigFrom(this);
+                Destroy(this);
+                return;
+            }
+
             Instance = this;
+            if (transform.parent != null)
+                transform.SetParent(null, true);
+            DontDestroyOnLoad(gameObject);
 
             if (sfxSource == null)
             {
