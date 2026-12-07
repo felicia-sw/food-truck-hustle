@@ -201,6 +201,7 @@ namespace FoodTruckHustle
             KitchenFeedback.Message -= HandleKitchenFeedback;
             bannerDay = 0;
             if (dayBanner != null) dayBanner.SetActive(false);
+            ClearTransientOverlays();
         }
 
         void RefreshFromManagers()
@@ -345,6 +346,20 @@ namespace FoodTruckHustle
                 HandleTimeOfDayChanged(0f, "11:00");   // Prep is always the start of the shift
                 ShowDayBanner();
             }
+            else if (state == GameState.DayFailed)
+            {
+                ClearTransientOverlays();
+            }
+        }
+
+        void ClearTransientOverlays()
+        {
+            activeFeedbackMsg = null;
+            feedbackTimer = 0f;
+            if (feedbackContainer != null) feedbackContainer.SetActive(false);
+            if (dayBanner != null) dayBanner.SetActive(false);
+            if (dirtyHandsBadge != null) dirtyHandsBadge.SetActive(false);
+            HandleInteractPromptChanged(string.Empty, 0f);
         }
 
         /// <summary>
@@ -604,6 +619,7 @@ namespace FoodTruckHustle
         void HandleKitchenFeedback(string msg)
         {
             if (string.IsNullOrEmpty(msg)) return;
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.DayFailed) return;
             activeFeedbackMsg = msg;
             feedbackTimer = 3.0f;
         }

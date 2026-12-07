@@ -276,6 +276,8 @@ namespace FoodTruckHustle
         GameSaveData dayStartSnapshot;
         int paidRentToday;
         bool emergencyGrantUsedToday;
+        bool closingSoonWarningShown;
+        bool lowHygieneWarningShown;
         float stockSoftLockCheckTimer;
         readonly Dictionary<string, int> todayOrderCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
@@ -301,6 +303,7 @@ namespace FoodTruckHustle
         void OnEnable()
         {
             GameEvents.OnTimeOfDayChanged += HandleTimeOfDayChanged;
+            GameEvents.OnHygieneChanged += HandleHygieneChanged;
             GameEvents.OnOrderCreated += HandleOrderCreated;
             GameEvents.OnOrderCompleted += HandleOrderCompleted;
             GameEvents.OnOrderFailed += HandleOrderFailed;
@@ -314,6 +317,7 @@ namespace FoodTruckHustle
         void OnDisable()
         {
             GameEvents.OnTimeOfDayChanged -= HandleTimeOfDayChanged;
+            GameEvents.OnHygieneChanged -= HandleHygieneChanged;
             GameEvents.OnOrderCreated -= HandleOrderCreated;
             GameEvents.OnOrderCompleted -= HandleOrderCompleted;
             GameEvents.OnOrderFailed -= HandleOrderFailed;
@@ -430,8 +434,31 @@ namespace FoodTruckHustle
 
         void HandleTimeOfDayChanged(float t01, string _)
         {
-            if (CurrentState == GameState.Open && t01 >= 1f)
+            if (CurrentState != GameState.Open) return;
+
+            if (!closingSoonWarningShown && t01 >= 11f / 12f && t01 < 1f)
+            {
+                closingSoonWarningShown = true;
+                KitchenFeedback.Say("30 menit lagi tutup (17:00)! Segera selesaikan pesanan.");
+            }
+
+            if (t01 >= 1f)
                 EndDay();
+        }
+
+        void HandleHygieneChanged(float score)
+        {
+            if (score >= 50f)
+            {
+                lowHygieneWarningShown = false;
+                return;
+            }
+
+            if (!lowHygieneWarningShown && (CurrentState == GameState.Prep || CurrentState == GameState.Open))
+            {
+                lowHygieneWarningShown = true;
+                KitchenFeedback.Say("Hygiene di bawah 50%! Cuci tangan & buang sampah sebelum 17:00 agar tidak gagal.");
+            }
         }
 
         void HandleOrderCreated(OrderEventData data)
@@ -701,6 +728,8 @@ namespace FoodTruckHustle
             CustomersServedToday = 0;
             CustomersLostToday = 0;
             emergencyGrantUsedToday = false;
+            closingSoonWarningShown = false;
+            lowHygieneWarningShown = false;
             stockSoftLockCheckTimer = 0.5f;
             todayOrderCounts.Clear();
             EconomyManager.Instance?.ResetDailyStats();
@@ -1077,6 +1106,18 @@ namespace FoodTruckHustle
 
             CurrentState = next;
             Time.timeScale = next == GameState.Paused ? 0f : 1f;
+
+            if (next == GameState.DayFailed)
+            {
+                GameEvents.RaiseInteractPromptChanged(string.Empty, 0f);
+                HowToPlayModalUI.HideIfOpen();
+                var supplier = SupplierUIController.Instance ?? FindAnyObjectByType<SupplierUIController>();
+                if (supplier != null && supplier.IsOpen) supplier.SetOpen(false);
+                foreach (var tp in FindObjectsByType<TutorialPanel>())
+                {
+                    if (tp != null) tp.Hide();
+                }
+            }
 
             bool gameplayActive = next == GameState.Prep || next == GameState.Open;
             if (lockCursorDuringPlay)
