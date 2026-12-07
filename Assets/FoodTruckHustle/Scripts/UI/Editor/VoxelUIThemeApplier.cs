@@ -556,7 +556,7 @@ namespace FoodTruckHustle.EditorTools
                         if (title != null)
                         {
                             title.font = displayFont;
-                            title.text = "K-MART FOOD TRUCK";
+                            title.text = "PASAR KILAT";
                             title.color = WarmWhite;
                             title.fontSize = 27;
                             EnsureShadow(title.gameObject, new Color(0f, 0f, 0f, 0.55f), new Vector2(0f, -2f));

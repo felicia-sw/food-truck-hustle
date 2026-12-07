@@ -34,7 +34,11 @@ namespace FoodTruckHustle
         bool ambientCaptured;
 
         public float Time01 { get; private set; }
-        public float DayLengthSeconds => dayLengthSeconds;
+        public float DayLengthSeconds
+        {
+            get => dayLengthSeconds;
+            set => dayLengthSeconds = Mathf.Max(30f, value);
+        }
         public bool Running { get; set; }
         public float Speed { get; set; } = 1f;
 

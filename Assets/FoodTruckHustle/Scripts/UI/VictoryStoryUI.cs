@@ -53,7 +53,7 @@ namespace FoodTruckHustle
                 tierCode = "TIER S";
                 tierTitle = "SULTAN KOREAN FRIED CHICKEN";
                 epilogue =
-                    $"REKOR {daysTaken} HARI! Berawal dari modal Rp600rb & truk tua Mama, Althaf resmi jadi Jutawan Muda KFC " +
+                    $"REKOR {daysTaken} HARI! Berawal dari modal Rp600rb & truk tua Mama, Althaf resmi jadi Jutawan Muda Ayam Korea " +
                     $"setelah menjual {totalBoxesSold} box ({totalPiecesSold} potong) ayam super higienis! " +
                     "Antrean mengular dari Jogja sampai Surabaya—kerajaan bisnis Althaf resmi dimulai!";
             }

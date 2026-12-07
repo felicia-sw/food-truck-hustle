@@ -265,13 +265,13 @@ namespace FoodTruckHustle
             if (total >= 1000000 && TryMarkMilestone("milestone_1m"))
             {
                 Enqueue(new StoryBeat("Mama",
-                    "\"Wah udah tembus Rp1 juta nih, Thaf! Sedikit lagi resmi jadi Jutawan KFC!\"",
+                    "\"Wah udah tembus Rp1 juta nih, Thaf! Sedikit lagi resmi jadi Jutawan Ayam Korea!\"",
                     MomAccent, 5.6f));
             }
             else if (total >= GameManager.VictoryTargetCash && TryMarkMilestone("milestone_1500k"))
             {
                 Enqueue(new StoryBeat("Althaf",
-                    "YES! Saldo tembus Rp1.500.000! Truk tua aman dan Althaf resmi jadi Jutawan Muda KFC!",
+                    "YES! Saldo tembus Rp1.500.000! Truk tua aman dan Althaf resmi jadi Jutawan Muda Ayam Korea!",
                     GreenAccent, 5.6f));
             }
         }

@@ -261,6 +261,8 @@ namespace FoodTruckHustle
         [Header("Optional Scene References (auto-found if null)")]
         [SerializeField] KitchenOpenings kitchenOpenings;
         [SerializeField] DayNightCycle dayNightCycle;
+        [Tooltip("Real seconds the truck stays open each day (11:00-17:00 on the HUD clock). 0 keeps the scene's DayNightCycle value.")]
+        [SerializeField] float openPhaseSeconds = 300f;
         [SerializeField] InputActionReference pauseAction;
 
         public GameState CurrentState { get; private set; }
@@ -754,7 +756,11 @@ namespace FoodTruckHustle
                 kitchenOpenings.OpenForBusiness();
 
             if (dayNightCycle != null)
+            {
+                // Set here, not in the binary Test_FullGame scene (210 s there), so balance stays a text diff
+                if (openPhaseSeconds > 0f) dayNightCycle.DayLengthSeconds = openPhaseSeconds;
                 dayNightCycle.Restart();
+            }
 
             GameEvents.RaisePlaySfx("open");
             SetState(GameState.Open);
@@ -973,6 +979,11 @@ namespace FoodTruckHustle
 
             if (dayStartSnapshot != null)
             {
+                // The retried day's sales must not stay in the run totals shown on the ending screens
+                TotalCustomersServed = dayStartSnapshot.totalCustomersServed;
+                TotalBoxesSold = dayStartSnapshot.totalBoxesSold;
+                TotalPiecesSold = dayStartSnapshot.totalPiecesSold;
+
                 // Clean kitchen completely and restore exact day-start fridge stock (prevents wipe AND duplication)
                 ClearKitchenForRetry(preserveFridge: false);
                 SaveSystem.RestoreFridgeContents(dayStartSnapshot.fridgeItems);

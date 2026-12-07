@@ -160,10 +160,15 @@ namespace FoodTruckHustle
 
             var board = transform.Find("PauseBoard") as RectTransform;
             if (board != null) StartCoroutine(UIJuiceAnimator.PopScale(board, 0.78f, 0.26f));
-            if (resumeButton != null) StartCoroutine(UIJuiceAnimator.PopScale(resumeButton.GetComponent<RectTransform>(), 0.8f, 0.24f, 0.08f));
-            if (howToPlayButton != null) StartCoroutine(UIJuiceAnimator.PopScale(howToPlayButton.GetComponent<RectTransform>(), 0.8f, 0.24f, 0.13f));
-            if (restartDayButton != null) StartCoroutine(UIJuiceAnimator.PopScale(restartDayButton.GetComponent<RectTransform>(), 0.8f, 0.24f, 0.18f));
-            if (mainMenuButton != null) StartCoroutine(UIJuiceAnimator.PopScale(mainMenuButton.GetComponent<RectTransform>(), 0.8f, 0.24f, 0.23f));
+            // Pop every button in top-to-bottom order (same order EnsurePauseButtons lays them out)
+            var popOrder = new Button[] { resumeButton, saveLoadButton, settingsButton, howToPlayButton, restartDayButton, mainMenuButton };
+            float popDelay = 0.08f;
+            foreach (var b in popOrder)
+            {
+                if (b == null) continue;
+                StartCoroutine(UIJuiceAnimator.PopScale(b.GetComponent<RectTransform>(), 0.8f, 0.24f, popDelay));
+                popDelay += 0.05f;
+            }
 
             if (resumeButton != null && EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(resumeButton.gameObject);
