@@ -91,17 +91,17 @@ namespace FoodTruckHustle
             const float resumeH = 54f;
             const float rowGap = 16f;
             const float tileW = 64f;
-            const float tileH = 68f;
+            const float tileH = 60f;
             const float tileGap = 8f;
             const float bottomPad = 28f;
 
             var iconButtons = new[]
             {
-                (btn: saveLoadButton,   label: "SIMPAN",  bg: new Color(0.18f, 0.55f, 0.28f, 1f), fg: Color.white, icon: IconKind.Save),
-                (btn: settingsButton,   label: "SETELAN", bg: new Color(0.24f, 0.44f, 0.68f, 1f), fg: Color.white, icon: IconKind.Settings),
-                (btn: howToPlayButton,  label: "PANDUAN", bg: new Color(0.95f, 0.87f, 0.72f, 1f), fg: new Color(0.23f, 0.14f, 0.08f, 1f), icon: IconKind.Help),
-                (btn: restartDayButton, label: "ULANG",   bg: new Color(0.90f, 0.60f, 0.12f, 1f), fg: new Color(0.20f, 0.11f, 0.05f, 1f), icon: IconKind.Restart),
-                (btn: mainMenuButton,   label: "KELUAR",  bg: new Color(0.32f, 0.20f, 0.14f, 1f), fg: Color.white, icon: IconKind.Exit),
+                (btn: saveLoadButton,   bg: new Color(0.18f, 0.55f, 0.28f, 1f), fg: Color.white, icon: IconKind.Save),
+                (btn: settingsButton,   bg: new Color(0.24f, 0.44f, 0.68f, 1f), fg: Color.white, icon: IconKind.Settings),
+                (btn: howToPlayButton,  bg: new Color(0.95f, 0.87f, 0.72f, 1f), fg: new Color(0.23f, 0.14f, 0.08f, 1f), icon: IconKind.Help),
+                (btn: restartDayButton, bg: new Color(0.90f, 0.60f, 0.12f, 1f), fg: new Color(0.20f, 0.11f, 0.05f, 1f), icon: IconKind.Restart),
+                (btn: mainMenuButton,   bg: new Color(0.32f, 0.20f, 0.14f, 1f), fg: Color.white, icon: IconKind.Exit),
             };
 
             float rowWidth = iconButtons.Length * tileW + (iconButtons.Length - 1) * tileGap;
@@ -134,32 +134,22 @@ namespace FoodTruckHustle
                 var bgImg = spec.btn.GetComponent<Image>();
                 if (bgImg != null) bgImg.color = spec.bg;
 
-                // Repurpose existing Text as tiny caption at the bottom of the icon tile
+                // Icon-only button: hide text label
                 var lbl = spec.btn.GetComponentInChildren<Text>(true);
                 if (lbl != null)
-                {
-                    lbl.text = spec.label;
-                    lbl.color = spec.fg;
-                    lbl.fontSize = 11;
-                    lbl.alignment = TextAnchor.LowerCenter;
-                    var lrt = lbl.rectTransform;
-                    lrt.anchorMin = new Vector2(0f, 0f);
-                    lrt.anchorMax = new Vector2(1f, 0.34f);
-                    lrt.offsetMin = new Vector2(2f, 4f);
-                    lrt.offsetMax = new Vector2(-2f, 0f);
-                }
+                    lbl.gameObject.SetActive(false);
 
-                // Add crisp pixel-art icon in the upper 66% of the tile
+                // Centered crisp pixel-art icon
                 var existingIcon = spec.btn.transform.Find("TileIcon");
                 if (existingIcon == null)
                 {
                     var iconGo = new GameObject("TileIcon", typeof(RectTransform), typeof(Image));
                     iconGo.transform.SetParent(spec.btn.transform, false);
                     var irt = iconGo.GetComponent<RectTransform>();
-                    irt.anchorMin = new Vector2(0.5f, 0.62f);
-                    irt.anchorMax = new Vector2(0.5f, 0.62f);
+                    irt.anchorMin = new Vector2(0.5f, 0.5f);
+                    irt.anchorMax = new Vector2(0.5f, 0.5f);
                     irt.pivot = new Vector2(0.5f, 0.5f);
-                    irt.sizeDelta = new Vector2(30f, 30f);
+                    irt.sizeDelta = new Vector2(32f, 32f);
                     irt.anchoredPosition = Vector2.zero;
 
                     var img = iconGo.GetComponent<Image>();
