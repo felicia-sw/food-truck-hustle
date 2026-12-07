@@ -34,12 +34,19 @@ namespace FoodTruckHustle
         [SerializeField] bool playBgmOnStart = true;
         [SerializeField] SfxEntry[] clips;
 
+        // Royalty-free BGM tracks (freetouse.com):
+        //   0: "At Ease" by Hazelwood — https://freetouse.com/music
+        //   1: "Cloud" by Lukrembo    — https://freetouse.com/music
         public static readonly string[] BgmTrackNames =
         {
-            "Cozy Kitchen",
-            "Seoul Street Rush",
-            "Night Market Lo-Fi",
-            "Nusantara Groove"
+            "At Ease - Hazelwood",
+            "Cloud - Lukrembo"
+        };
+
+        static readonly string[] BgmResourcePaths =
+        {
+            "BGM/AtEase_Hazelwood",
+            "BGM/Cloud_Lukrembo"
         };
 
         public static int BgmTrackCount => BgmTrackNames.Length;
@@ -53,6 +60,7 @@ namespace FoodTruckHustle
         readonly Dictionary<string, AudioClip> proceduralCache = new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
         readonly HashSet<string> overlayBgmSuppressors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         static readonly AudioClip[] cachedProceduralBgms = new AudioClip[4];
+        static readonly AudioClip[] cachedResourceBgms = new AudioClip[2];
         int currentBgmTrackIndex;
         float bgmDuckMultiplier = 1f;
         bool isUrgentBgmPitch;
@@ -290,11 +298,21 @@ namespace FoodTruckHustle
 
         AudioClip ResolveBgmClip(int index)
         {
-            if (bgmTracks != null && index >= 0 && index < bgmTracks.Length && bgmTracks[index] != null)
-                return bgmTracks[index];
-            if (index == 0 && bgmClip != null)
+            int clamped = Mathf.Clamp(index, 0, BgmTrackCount - 1);
+            if (bgmTracks != null && clamped < bgmTracks.Length && bgmTracks[clamped] != null)
+                return bgmTracks[clamped];
+
+            if (clamped < BgmResourcePaths.Length)
+            {
+                if (cachedResourceBgms[clamped] == null)
+                    cachedResourceBgms[clamped] = Resources.Load<AudioClip>(BgmResourcePaths[clamped]);
+                if (cachedResourceBgms[clamped] != null)
+                    return cachedResourceBgms[clamped];
+            }
+
+            if (clamped == 0 && bgmClip != null)
                 return bgmClip;
-            return GetOrCreateProceduralBgm(index);
+            return GetOrCreateProceduralBgm(clamped);
         }
 
         public void StartBgm()
