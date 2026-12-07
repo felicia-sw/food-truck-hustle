@@ -44,6 +44,15 @@ namespace FoodTruckHustle
                 }
                 if (Items.Count > 0)
                 {
+                    // Pieces in the box are scaled down and hard to see, so name a bad piece here first.
+                    foreach (var item in Items)
+                    {
+                        if (item.State == FoodState.Spoiled) return $"{item.DisplayName} BASI! Ambil lalu buang dulu";
+                        if (item.State == FoodState.Burnt) return $"{item.DisplayName} GOSONG! Ambil lalu buang dulu";
+                    }
+                    foreach (var item in Items)
+                        if (item.State != FoodState.Cooked) return $"{item.DisplayName} belum matang, masak dulu";
+
                     string sauceTag = SelectedSauce != SauceType.None
                         ? $"{SauceUtility.GetDisplayName(SelectedSauce)} (+{CurrencyFormatter.FormatCompact(SauceUtility.GetBonusPrice(SelectedSauce))})"
                         : "Original";
