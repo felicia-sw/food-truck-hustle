@@ -419,11 +419,11 @@ namespace FoodTruckHustle
             // Top-right: Authentic TV Network Bug (KILAT TV HD + Location)
             var chanCluster = new GameObject("ChannelCluster", typeof(RectTransform));
             chanCluster.transform.SetParent(bg.transform, false);
-            AnchorRect(chanCluster, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-44f, -26f), new Vector2(360f, 68f));
+            AnchorRect(chanCluster, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-44f, -26f), new Vector2(390f, 68f));
 
             var logoBox = new GameObject("NetworkBug", typeof(RectTransform), typeof(Image));
             logoBox.transform.SetParent(chanCluster.transform, false);
-            AnchorRect(logoBox, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(196f, 40f));
+            AnchorRect(logoBox, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(336f, 40f));
             logoBox.GetComponent<Image>().color = new Color(0.09f, 0.09f, 0.12f, 0.90f);
 
             var logoAccent = new GameObject("LogoAccent", typeof(RectTransform), typeof(Image));
@@ -431,8 +431,8 @@ namespace FoodTruckHustle
             AnchorRect(logoAccent, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(8f, 0f));
             logoAccent.GetComponent<Image>().color = newsRed;
 
-            var chanTxt = CreateText(logoBox.transform, "ChanLabel", "KILAT TV", displayFont, 21, TextAnchor.MiddleLeft, white, FontStyle.Bold);
-            AnchorRect(chanTxt.gameObject, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(12f, 0f), new Vector2(-62f, 0f));
+            var chanTxt = CreateText(logoBox.transform, "ChanLabel", "COMPUTER GRAPHIC TV", displayFont, 19, TextAnchor.MiddleLeft, white, FontStyle.Bold);
+            StretchPad(chanTxt.gameObject, 18f, 0f, -56f, 0f);
 
             var hdBadge = new GameObject("HDBadge", typeof(RectTransform), typeof(Image));
             hdBadge.transform.SetParent(logoBox.transform, false);
@@ -482,9 +482,9 @@ namespace FoodTruckHustle
             tickerStrip.GetComponent<Image>().color = new Color(0.04f, 0.04f, 0.06f, 0.96f);
 
             string crawl =
-                "KILAT NEWS  •  SIARAN LANGSUNG DARI LOKASI FOOD TRUCK  •  WARGA SEKITAR BERKERUMUN MELIHAT KEJADIAN LANGKA  •  " +
+                "COMPUTER GRAPHIC TV  •  SIARAN LANGSUNG DARI LOKASI FOOD TRUCK  •  WARGA SEKITAR BERKERUMUN MELIHAT KEJADIAN LANGKA  •  " +
                 "TIM REDAKSI TERUS MEMANTAU PERKEMBANGAN DI LAPANGAN  •  " +
-                "KILAT NEWS  •  SIARAN LANGSUNG DARI LOKASI FOOD TRUCK  •  WARGA SEKITAR BERKERUMUN MELIHAT KEJADIAN LANGKA  •  ";
+                "COMPUTER GRAPHIC TV  •  SIARAN LANGSUNG DARI LOKASI FOOD TRUCK  •  WARGA SEKITAR BERKERUMUN MELIHAT KEJADIAN LANGKA  •  ";
 
             var tickerTxt = CreateText(tickerStrip.transform, "TickerText", crawl, bodyFont, 19, TextAnchor.MiddleLeft, gold, FontStyle.Bold);
             tickerTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
