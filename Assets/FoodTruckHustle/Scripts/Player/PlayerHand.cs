@@ -39,8 +39,8 @@ namespace FoodTruckHustle
             FoodState.Cut => "Potong",
             FoodState.Floured => "Bertepung",
             FoodState.Cooked => "Matang",
-            FoodState.Burnt => "Gosong",
-            FoodState.Spoiled => "Basi",
+            FoodState.Burnt => "GOSONG!",
+            FoodState.Spoiled => "BASI!",
             _ => state.ToString()
         };
 
