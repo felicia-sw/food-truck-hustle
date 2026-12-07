@@ -142,10 +142,10 @@ namespace FoodTruckHustle
                 new Color(1f, 0.78f, 0.10f, 1f), new Color(0.68f, 0.14f, 0.06f, 1f), new Vector2(6f, -6f));
             AnchorRect(line2.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(6f, -82f), new Vector2(640f, 128f));
 
-            // Playful tilted food-truck sticker stamp ("KFC ALA ALTHAF!")
+            // Playful tilted food-truck sticker stamp ("AYAM KOREA ALTHAF!")
             var sticker = new GameObject("StickerBadge", typeof(RectTransform), typeof(Image), typeof(Outline), typeof(Shadow));
             sticker.transform.SetParent(logoGroup.transform, false);
-            AnchorRect(sticker, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(585f, -152f), new Vector2(236f, 52f));
+            AnchorRect(sticker, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(619f, -152f), new Vector2(304f, 52f));
             sticker.transform.localRotation = Quaternion.Euler(0f, 0f, -9f);
             sticker.GetComponent<Image>().color = new Color(0.88f, 0.20f, 0.14f, 1f);
             var stOut = sticker.GetComponent<Outline>();
@@ -154,7 +154,7 @@ namespace FoodTruckHustle
             var stSh = sticker.GetComponent<Shadow>();
             stSh.effectColor = new Color(0.12f, 0.05f, 0.02f, 0.55f);
             stSh.effectDistance = new Vector2(4f, -5f);
-            var stTxt = CreateText(sticker.transform, "StampText", "KFC ALA ALTHAF!", displayFont, 20, TextAnchor.MiddleCenter, new Color(1f, 0.98f, 0.90f, 1f));
+            var stTxt = CreateText(sticker.transform, "StampText", "AYAM KOREA ALTHAF!", displayFont, 20, TextAnchor.MiddleCenter, new Color(1f, 0.98f, 0.90f, 1f));
             Stretch(stTxt.gameObject);
             stickerRt = sticker.GetComponent<RectTransform>();
 

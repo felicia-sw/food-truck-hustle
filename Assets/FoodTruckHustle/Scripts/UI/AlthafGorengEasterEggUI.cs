@@ -236,7 +236,7 @@ namespace FoodTruckHustle
             chanBadge.transform.SetParent(bg.transform, false);
             AnchorRect(chanBadge, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-48f, -28f), new Vector2(340f, 48f));
             chanBadge.GetComponent<Image>().color = new Color(0.16f, 0.12f, 0.14f, 0.92f);
-            var chanTxt = CreateText(chanBadge.transform, "ChanLabel", "KFC TV  •  LIPUTAN KHUSUS", displayFont, 19, TextAnchor.MiddleCenter, gold, FontStyle.Normal);
+            var chanTxt = CreateText(chanBadge.transform, "ChanLabel", "KILAT TV  •  LIPUTAN KHUSUS", displayFont, 19, TextAnchor.MiddleCenter, gold, FontStyle.Normal);
             Stretch(chanTxt.gameObject);
 
             // Centered 16:9 Broadcast Video Frame
@@ -286,7 +286,7 @@ namespace FoodTruckHustle
             var headlineTxt = CreateText(
                 headlineStrip.transform,
                 "Headline",
-                "MAHASISWA STRES JUALAN AYAM KFC NEKAT MENCEBURKAN DIRI KE PENGGORENGAN!",
+                "MAHASISWA STRES JUALAN AYAM KOREA NEKAT MENCEBURKAN DIRI KE PENGGORENGAN!",
                 displayFont, 24, TextAnchor.MiddleCenter, white, FontStyle.Normal);
             StretchPad(headlineTxt.gameObject, 20f, 4f, -20f, -4f);
 
