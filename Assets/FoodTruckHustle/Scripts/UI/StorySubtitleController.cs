@@ -241,7 +241,7 @@ namespace FoodTruckHustle
             if (TryMarkMilestone("first_sale"))
             {
                 Enqueue(new StoryBeat("Althaf",
-                    "Akhirnya pecah telur! Pembeli pertama doyan resep rahasiaku—gas menuju Rp1,5jt!",
+                    "Akhirnya pecah telur! Pembeli pertama doyan resep rahasiaku, gas menuju Rp1,5jt!",
                     GreenAccent, 4.8f));
             }
         }

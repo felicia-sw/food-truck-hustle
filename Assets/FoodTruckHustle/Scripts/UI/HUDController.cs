@@ -379,12 +379,25 @@ namespace FoodTruckHustle
                 var rt = dayBanner.GetComponent<RectTransform>();
                 rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
                 rt.anchoredPosition = new Vector2(0f, -112f);   // just under the money / clock / hygiene tiles
-                rt.sizeDelta = new Vector2(760f, 120f);
+                rt.sizeDelta = new Vector2(840f, 110f);
+
+                var bannerLabel = dayBanner.GetComponentInChildren<Text>(true);
+                if (bannerLabel != null)
+                {
+                    var lrt = bannerLabel.rectTransform;
+                    lrt.anchorMin = Vector2.zero;
+                    lrt.anchorMax = Vector2.one;
+                    lrt.offsetMin = new Vector2(28f, 12f);
+                    lrt.offsetMax = new Vector2(-28f, -12f);
+                }
             }
 
             var label = dayBanner.GetComponentInChildren<Text>(true);
             label.resizeTextForBestFit = false;
             label.supportRichText = true;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
             string rentNote = gm.ActiveDistrict.rentCost > 0
                 ? $"Sewa Lokasi: -{CurrencyFormatter.FormatFull(gm.ActiveDistrict.rentCost)}"
                 : "Sewa Gratis";
@@ -392,9 +405,9 @@ namespace FoodTruckHustle
             string dayHeader = gm.VictoryReached
                 ? $"HARI KE-{gm.CurrentDay} (MODE BEBAS) • {gm.ActiveDistrict.displayName.ToUpperInvariant()}"
                 : $"HARI KE-{gm.CurrentDay}/{GameManager.MaxChallengeDays} (Sisa {daysLeft} Hari) • {gm.ActiveDistrict.displayName.ToUpperInvariant()}";
-            label.fontSize = 24;
-            label.lineSpacing = 1.1f;
-            label.text = $"<size=40><b>{dayHeader}</b></size>\n" +
+            label.fontSize = 20;
+            label.lineSpacing = 1.2f;
+            label.text = $"<size=30><b>{dayHeader}</b></size>\n" +
                          $"{rentNote}  •  Target Jutawan: Rp1.500.000";
             dayBanner.SetActive(true);
             StartCoroutine(HideDayBanner());
@@ -464,7 +477,7 @@ namespace FoodTruckHustle
         {
             RefreshDirtyHandsBadge(dirty);
             if (dirty)
-                HandleKitchenFeedback("Tangan kotor kena ayam mentah — cuci di wastafel sebelum mengemas!");
+                HandleKitchenFeedback("Tangan kotor kena ayam mentah, cuci di wastafel sebelum mengemas!");
         }
 
         void RefreshDirtyHandsBadge(bool dirty)

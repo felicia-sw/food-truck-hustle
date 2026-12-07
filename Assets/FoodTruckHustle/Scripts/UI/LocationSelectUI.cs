@@ -61,7 +61,7 @@ namespace FoodTruckHustle
 
             int nextDay = GameManager.Instance != null ? GameManager.Instance.CurrentDay + 1 : 2;
             if (headerText != null)
-                headerText.text = $"PILIH WILAYAH JUALAN — HARI KE-{nextDay}  (WASD / Klik Kota)";
+                headerText.text = $"PILIH WILAYAH JUALAN, HARI KE-{nextDay}  (WASD / Klik Kota)";
 
             selectedIndex = 0;
             if (foodTruckMarker != null && mapArea != null)

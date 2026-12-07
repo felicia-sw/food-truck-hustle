@@ -107,7 +107,7 @@ namespace FoodTruckHustle
             {
                 if (data == null)
                 {
-                    row.detail.text = "Slot kosong — belum ada data tersimpan";
+                    row.detail.text = "Slot kosong, belum ada data tersimpan";
                     row.detail.color = new Color(0.55f, 0.45f, 0.36f, 1f);
                 }
                 else
@@ -163,7 +163,7 @@ namespace FoodTruckHustle
             if (ok)
                 Close();
             else if (statusText != null)
-                statusText.text = "Gagal memuat slot — data tidak ditemukan.";
+                statusText.text = "Gagal memuat slot, data tidak ditemukan.";
         }
 
         void OnDeleteSlot(int slot)

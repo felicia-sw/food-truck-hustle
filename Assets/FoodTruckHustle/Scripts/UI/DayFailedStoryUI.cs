@@ -127,7 +127,7 @@ namespace FoodTruckHustle
                 fullStoryText =
                     $"Waktu 5 hari habis! Saldo akhir Althaf baru {cashFormatted} dari target Rp1.500.000 " +
                     $"(terjual {boxes} box / {pieces} potong). " +
-                    "Truk tua masuk garasi dulu—tapi Althaf nggak menyerah! " +
+                    "Truk tua masuk garasi dulu, tapi Althaf nggak menyerah! " +
                     "Baca lagi catatan Riwayat Kota, cari kota paling cuan, dan ulangi pembuktianmu!";
             }
             else

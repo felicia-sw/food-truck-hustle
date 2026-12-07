@@ -55,7 +55,7 @@ namespace FoodTruckHustle
                 epilogue =
                     $"REKOR {daysTaken} HARI! Berawal dari modal Rp600rb & truk tua Mama, Althaf resmi jadi Jutawan Muda Ayam Korea " +
                     $"setelah menjual {totalBoxesSold} box ({totalPiecesSold} potong) ayam super higienis! " +
-                    "Antrean mengular dari Jogja sampai Surabaya—kerajaan bisnis Althaf resmi dimulai!";
+                    "Antrean mengular dari Jogja sampai Surabaya, kerajaan bisnis Althaf resmi dimulai!";
             }
             else if (daysTaken <= 4)
             {
@@ -76,7 +76,7 @@ namespace FoodTruckHustle
             }
 
             if (active.titleText != null)
-                active.titleText.text = $"{tierCode} — {tierTitle}!";
+                active.titleText.text = $"{tierCode}, {tierTitle}!";
 
             if (active.storyText != null)
                 active.storyText.text = epilogue;
@@ -97,7 +97,7 @@ namespace FoodTruckHustle
             if (active.sdgText != null)
             {
                 active.sdgText.text =
-                    $"SDG 3 (Kesehatan): Kebersihan dapur rata-rata {Mathf.RoundToInt(avgHygieneScore)}% — ayam goreng aman & higienis.\n" +
+                    $"SDG 3 (Kesehatan): Kebersihan dapur rata-rata {Mathf.RoundToInt(avgHygieneScore)}%, ayam goreng aman & higienis.\n" +
                     "SDG 8 (Ekonomi UMKM): Dari modal Rp600rb tembus Rp1,5jt lewat riset pasar lintas kota.\n" +
                     "SDG 12 (Kurangi Limbah): Stok kulkas terjaga & kardus dikelola agar bahan tidak mubazir.";
             }

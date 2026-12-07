@@ -35,7 +35,7 @@ namespace FoodTruckHustle
             {
                 var target = Target;
                 if (target == null) return "";
-                if (!HasSpaceForCut(target)) return "Talenan penuh — pindahkan potongan dulu";
+                if (!HasSpaceForCut(target)) return "Talenan penuh, pindahkan potongan dulu";
                 return $"Potong {target.DisplayName} ({chops}/{chopsNeeded})";
             }
         }

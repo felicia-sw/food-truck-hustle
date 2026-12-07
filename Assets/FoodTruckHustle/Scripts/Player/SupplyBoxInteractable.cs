@@ -114,7 +114,7 @@ namespace FoodTruckHustle
                     RemoveOnePreviewItem();
                     GameEvents.RaisePlaySfx("pickup");
                     if (remainingCount == 0)
-                        KitchenFeedback.Say($"{boxLabel} sudah kosong — buang ke Tempat Sampah agar tidak menumpuk!");
+                        KitchenFeedback.Say($"{boxLabel} sudah kosong, buang ke Tempat Sampah agar tidak menumpuk!");
                 }
                 else
                 {
