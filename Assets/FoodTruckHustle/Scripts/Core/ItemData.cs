@@ -57,6 +57,30 @@ namespace FoodTruckHustle
             SauceType.SoyGarlic   => SauceType.HoneyButter,
             _                     => SauceType.None
         };
+
+        public static SauceType RandomOrderSauce()
+        {
+            int r = Random.Range(0, 4);
+            return (SauceType)r;
+        }
+
+        /// <summary>Distinct glossy glaze color applied to chicken pieces in AssemblyStation.</summary>
+        public static Color GetGlazeColor(SauceType sauce) => sauce switch
+        {
+            SauceType.Yangnyeom   => new Color(0.84f, 0.14f, 0.08f, 1f), // fiery glossy gochujang red
+            SauceType.SoyGarlic   => new Color(0.32f, 0.16f, 0.07f, 1f), // rich dark soy-caramel glaze
+            SauceType.HoneyButter => new Color(0.98f, 0.78f, 0.18f, 1f), // bright golden honey butter
+            _                     => Color.white                         // original crispy (no tint)
+        };
+
+        /// <summary>Distinct sticker/ribbon color placed on the takeout box for quick visual ID.</summary>
+        public static Color GetStickerColor(SauceType sauce) => sauce switch
+        {
+            SauceType.Yangnyeom   => new Color(0.88f, 0.18f, 0.12f, 1f),
+            SauceType.SoyGarlic   => new Color(0.28f, 0.16f, 0.08f, 1f),
+            SauceType.HoneyButter => new Color(0.98f, 0.76f, 0.14f, 1f),
+            _                     => new Color(0.92f, 0.88f, 0.78f, 1f)
+        };
     }
 
     /// <summary>One kind of item (ingredient, packaged meal, supply box, trash). Create via Create &gt; Food Truck Hustle &gt; Item.</summary>

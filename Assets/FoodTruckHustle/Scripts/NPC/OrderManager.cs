@@ -103,8 +103,9 @@ namespace FoodTruckHustle
             float dayTighten = Mathf.Clamp((day - 1) * 3f, 0f, 18f);
             float patience = (UnityEngine.Random.Range(minPatienceSeconds, maxPatienceSeconds) - dayTighten) * districtPatienceMultiplier;
             int price = chosen.sellPrice > 0 ? chosen.sellPrice : 15;
+            SauceType requestedSauce = SauceUtility.RandomOrderSauce();
 
-            var order = new OrderData($"ORD-{nextOrderSeq++:000}", chosen, price, Mathf.Max(75f, patience), customer);
+            var order = new OrderData($"ORD-{nextOrderSeq++:000}", chosen, price, Mathf.Max(75f, patience), customer, requestedSauce);
             activeOrders.Add(order);
             GameEvents.RaiseOrderCreated(order.ToEventData());
             return order;
@@ -173,23 +174,33 @@ namespace FoodTruckHustle
                 return ServeResult.WrongItem;
             }
 
-            int sauceBonus = SauceUtility.GetBonusPrice(sauce);
+            bool sauceMatched = sauce == order.RequestedSauce;
+            int sauceBonus = sauceMatched
+                ? (order.RequestedSauce != SauceType.None ? SauceUtility.GetBonusPrice(sauce) : 3000)
+                : 0;
             int speedTip = order.Patience01 >= fastServePatienceThreshold
                 ? Mathf.RoundToInt(fastServeTip * districtTipMultiplier)
                 : 0;
             bool isTruckClean = HygieneManager.Instance != null && HygieneManager.Instance.IsTruckClean;
             int cleanTip = baseCleanTruckTip + (isTruckClean ? cleanTruckTipBonus : 0);
-            int tip = sauceBonus + speedTip + cleanTip;
+            int tip = sauceMatched ? (sauceBonus + speedTip + cleanTip) : Mathf.RoundToInt((speedTip + cleanTip) * 0.4f);
 
             activeOrders.Remove(order);
             EconomyManager.Instance?.AddMoney(order.RewardPrice, tip);
-            GameEvents.RaiseOrderCompleted(order.ToEventData(tip, "Tepat & cepat!"));
-            order.Customer?.OnOrderServed(happy: true);
+            GameEvents.RaiseOrderCompleted(order.ToEventData(tip, sauceMatched ? "Tepat & saus pas!" : "Saus kurang cocok"));
+            order.Customer?.OnOrderServed(happy: sauceMatched);
 
-            string sauceNote = sauce != SauceType.None ? $" + {SauceUtility.GetDisplayName(sauce)} (+{CurrencyFormatter.FormatCompact(sauceBonus)})" : "";
-            feedback = tip > 0
-                ? $"Pesanan {order.DisplayName}{sauceNote} selesai! +{CurrencyFormatter.FormatFull(order.RewardPrice)} (+{CurrencyFormatter.FormatFull(tip)} tip/bonus)"
-                : $"Pesanan {order.DisplayName} selesai! +{CurrencyFormatter.FormatFull(order.RewardPrice)}";
+            if (!sauceMatched)
+            {
+                feedback = $"Saus kurang cocok! Minta {SauceUtility.GetDisplayName(order.RequestedSauce)}, dikasih {SauceUtility.GetDisplayName(sauce)} (bonus saus hangus). +{CurrencyFormatter.FormatFull(order.RewardPrice)}";
+            }
+            else
+            {
+                string sauceNote = sauce != SauceType.None ? $" • Saus pas (+{CurrencyFormatter.FormatCompact(sauceBonus)})" : " • Original pas!";
+                feedback = tip > 0
+                    ? $"Pesanan {order.DisplayName} selesai{sauceNote}! +{CurrencyFormatter.FormatFull(order.RewardPrice)} (+{CurrencyFormatter.FormatFull(tip)} tip)"
+                    : $"Pesanan {order.DisplayName} selesai! +{CurrencyFormatter.FormatFull(order.RewardPrice)}";
+            }
             return ServeResult.Success;
         }
 

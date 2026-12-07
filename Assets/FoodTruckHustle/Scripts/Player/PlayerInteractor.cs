@@ -462,6 +462,45 @@ namespace FoodTruckHustle
             inst.sauce = sauce;
             inst.menuRecipeId = recipe.packagedItem != null ? recipe.packagedItem.itemId : recipe.name;
             inst.isPackaged = true;
+
+            // Visual sauce sticker/ribbon on top of the sealed box so player can tell the sauce at a glance
+            if (sauce != SauceType.None)
+            {
+                var sticker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                sticker.name = "SauceLabelRibbon";
+                var col = sticker.GetComponent<Collider>();
+                if (col != null) Destroy(col);
+                sticker.transform.SetParent(visual.transform, false);
+
+                Bounds b = new Bounds(visual.transform.position, new Vector3(0.20f, 0.10f, 0.15f));
+                var rends = visual.GetComponentsInChildren<Renderer>(true);
+                bool hasBounds = false;
+                foreach (var r in rends)
+                {
+                    if (r == null || r.gameObject == sticker) continue;
+                    if (!hasBounds) { b = r.bounds; hasBounds = true; }
+                    else b.Encapsulate(r.bounds);
+                }
+                Vector3 localTop = visual.transform.InverseTransformPoint(new Vector3(b.center.x, b.max.y + 0.004f, b.center.z));
+                Vector3 invScale = visual.transform.lossyScale;
+                float sx = Mathf.Abs(invScale.x) > 0.001f ? (b.size.x * 0.82f) / invScale.x : 0.16f;
+                float sy = Mathf.Abs(invScale.y) > 0.001f ? 0.008f / invScale.y : 0.008f;
+                float sz = Mathf.Abs(invScale.z) > 0.001f ? (b.size.z * 0.34f) / invScale.z : 0.05f;
+                sticker.transform.localPosition = localTop;
+                sticker.transform.localScale = new Vector3(sx, sy, sz);
+
+                var sr = sticker.GetComponent<Renderer>();
+                if (sr != null)
+                {
+                    var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                    var mat = new Material(shader);
+                    Color sc = SauceUtility.GetStickerColor(sauce);
+                    if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", sc);
+                    else mat.color = sc;
+                    sr.sharedMaterial = mat;
+                }
+            }
+
             return inst;
         }
 

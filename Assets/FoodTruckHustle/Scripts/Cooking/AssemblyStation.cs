@@ -20,6 +20,10 @@ namespace FoodTruckHustle
         [SerializeField] float rowGap = 0.006f;
 
         readonly Dictionary<FoodItem, Vector3> originalScales = new Dictionary<FoodItem, Vector3>();
+        MaterialPropertyBlock glazeMpb;
+        static readonly int BaseColorProp = Shader.PropertyToID("_BaseColor");
+        static readonly int ColorProp = Shader.PropertyToID("_Color");
+        static readonly int SmoothnessProp = Shader.PropertyToID("_Smoothness");
 
         public MenuRecipe Packed { get; private set; }
         public SauceType SelectedSauce { get; private set; } = SauceType.None;
@@ -54,21 +58,64 @@ namespace FoodTruckHustle
         {
             if (Packed != null || Items.Count == 0) return;
             SelectedSauce = SauceUtility.Next(SelectedSauce);
+            ApplySauceGlazeToContents();
             GameEvents.RaisePlaySfx("sauce");
             int bonus = SauceUtility.GetBonusPrice(SelectedSauce);
             string bonusTxt = bonus > 0 ? $" (+{CurrencyFormatter.FormatCompact(bonus)} bonus)" : "";
             KitchenFeedback.Say($"Pilihan saus: {SauceUtility.GetDisplayName(SelectedSauce)}{bonusTxt}");
         }
 
+        void ApplySauceGlazeToContents()
+        {
+            bool hasSauce = SelectedSauce != SauceType.None;
+            Color glaze = SauceUtility.GetGlazeColor(SelectedSauce);
+            foreach (var item in Items)
+            {
+                if (item == null) continue;
+                ApplyGlazeToItem(item, hasSauce, glaze);
+            }
+        }
+
+        void ApplyGlazeToItem(FoodItem item, bool hasSauce, Color glaze)
+        {
+            if (glazeMpb == null) glazeMpb = new MaterialPropertyBlock();
+            foreach (var r in item.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null) continue;
+                if (!hasSauce)
+                {
+                    r.SetPropertyBlock(null);
+                    continue;
+                }
+                r.GetPropertyBlock(glazeMpb);
+                glazeMpb.SetColor(BaseColorProp, glaze);
+                glazeMpb.SetColor(ColorProp, glaze);
+                glazeMpb.SetFloat(SmoothnessProp, 0.78f);
+                r.SetPropertyBlock(glazeMpb);
+            }
+        }
+
         public override bool Accepts(FoodItem item) => base.Accepts(item) && Packed == null && !item.IsWhole;
+
+        protected override void OnPlaced(FoodItem item)
+        {
+            if (item != null && SelectedSauce != SauceType.None)
+                ApplyGlazeToItem(item, true, SauceUtility.GetGlazeColor(SelectedSauce));
+        }
 
         protected override void OnRemoved(FoodItem item)
         {
-            if (item != null && originalScales.TryGetValue(item, out var s))
+            if (item != null)
             {
-                item.transform.localScale = s;
-                originalScales.Remove(item);
+                ApplyGlazeToItem(item, false, Color.white);
+                if (originalScales.TryGetValue(item, out var s))
+                {
+                    item.transform.localScale = s;
+                    originalScales.Remove(item);
+                }
             }
+            if (Items.Count == 0)
+                SelectedSauce = SauceType.None;
         }
 
         static int Rank(FoodItem f)
