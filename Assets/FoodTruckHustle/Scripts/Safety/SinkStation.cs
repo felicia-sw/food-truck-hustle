@@ -28,6 +28,7 @@ namespace FoodTruckHustle
         {
             Washing = true;
             if (faucetHandle != null) faucetHandle.Open();
+            GameEvents.RaisePlaySfx("wash");
             yield return new WaitForSeconds(washSeconds);
             if (faucetHandle != null) faucetHandle.Close();
             bool wasDirty = HandHygiene.Dirty;

@@ -501,6 +501,7 @@ namespace FoodTruckHustle
                 "fridge" or "door" => BuildTwoTone(210f, 150f, 0.12f),
                 "stove" or "ignite" => BuildNoiseBurst("stove", 0.14f, decay: 14f, toneFreq: 260f, toneMix: 0.30f),
                 "burn"    => BuildNoiseBurst("burn", 0.24f, decay: 7f, toneFreq: 135f, toneMix: 0.45f),
+                "streak"  => BuildTwoTone(784f, 1175f, 0.24f),
                 _         => BuildTone(520f, 0.08f, decay: 12f),
             };
 

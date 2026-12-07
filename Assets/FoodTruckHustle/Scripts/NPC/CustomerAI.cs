@@ -39,6 +39,10 @@ namespace FoodTruckHustle
         bool useFallbackMove;
         bool walkingToExit;   // a served customer still stands in the queue slot while reacting
         float leaveTimer;
+        Canvas reactionCanvas;
+        UnityEngine.UI.Image reactionBg;
+        UnityEngine.UI.Text reactionLabel;
+        bool reactionLocked;
 
         public CustomerState State { get; private set; } = CustomerState.WalkingToQueue;
         public OrderData CurrentOrder { get; private set; }
@@ -211,6 +215,19 @@ namespace FoodTruckHustle
             float mult = HygieneManager.Instance != null ? HygieneManager.Instance.GetPatienceDrainMultiplier() : 1f;
             CurrentOrder.RemainingPatience -= Time.deltaTime * mult;
 
+            if (!reactionLocked)
+            {
+                if (CurrentOrder.Patience01 < 0.30f)
+                {
+                    float pulse = 1f + 0.12f * Mathf.Sin(Time.time * 10f);
+                    ShowReaction("!", new Color(0.92f, 0.24f, 0.14f, 0.95f), pulse);
+                }
+                else
+                {
+                    HideReaction();
+                }
+            }
+
             if (CurrentOrder.RemainingPatience <= 0f)
             {
                 var expired = CurrentOrder;
@@ -244,11 +261,18 @@ namespace FoodTruckHustle
             StopMoving();
             State = happy ? CustomerState.LeavingHappy : CustomerState.LeavingAngry;
 
+            reactionLocked = true;
+            if (happy)
+                ShowReaction("★", new Color(0.18f, 0.72f, 0.34f, 0.96f), 1.18f);
+            else
+                ShowReaction("✕", new Color(0.84f, 0.16f, 0.14f, 0.96f), 1.18f);
+
             float reactDuration = 0.8f;
             if (anim != null)
                 reactDuration = happy ? anim.Happy() : anim.Angry();
 
             yield return new WaitForSeconds(Mathf.Clamp(reactDuration, 0.35f, 1.4f));
+            HideReaction();
 
             Vector3 exitPos = queue != null && queue.ExitPoint != null
                 ? queue.ExitPoint.position
@@ -258,6 +282,65 @@ namespace FoodTruckHustle
 
             // Free the queue slot once this customer starts stepping away so Customer 2 does not overlap them
             queue?.LeaveQueue(this);
+        }
+
+        void EnsureReactionBubble()
+        {
+            if (reactionCanvas != null) return;
+            var go = new GameObject("ReactionBubble", typeof(Canvas));
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = new Vector3(0f, 2.15f, 0f);
+            go.transform.localScale = Vector3.one * 0.0055f;
+
+            reactionCanvas = go.GetComponent<Canvas>();
+            reactionCanvas.renderMode = RenderMode.WorldSpace;
+            var rt = reactionCanvas.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(68f, 68f);
+
+            var bgGo = new GameObject("Bg", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            bgGo.transform.SetParent(go.transform, false);
+            var brt = bgGo.GetComponent<RectTransform>();
+            brt.anchorMin = Vector2.zero;
+            brt.anchorMax = Vector2.one;
+            brt.offsetMin = Vector2.zero;
+            brt.offsetMax = Vector2.zero;
+            reactionBg = bgGo.GetComponent<UnityEngine.UI.Image>();
+            var outline = bgGo.AddComponent<UnityEngine.UI.Outline>();
+            outline.effectColor = Color.white;
+            outline.effectDistance = new Vector2(3f, -3f);
+
+            var txtGo = new GameObject("Icon", typeof(RectTransform), typeof(UnityEngine.UI.Text));
+            txtGo.transform.SetParent(bgGo.transform, false);
+            var trt = txtGo.GetComponent<RectTransform>();
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = Vector2.zero;
+            trt.offsetMax = Vector2.zero;
+            reactionLabel = txtGo.GetComponent<UnityEngine.UI.Text>();
+            reactionLabel.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            reactionLabel.fontSize = 42;
+            reactionLabel.fontStyle = FontStyle.Bold;
+            reactionLabel.alignment = TextAnchor.MiddleCenter;
+            reactionLabel.color = Color.white;
+        }
+
+        void ShowReaction(string symbol, Color bgColor, float scaleMult = 1f)
+        {
+            EnsureReactionBubble();
+            if (reactionCanvas == null) return;
+            if (!reactionCanvas.gameObject.activeSelf) reactionCanvas.gameObject.SetActive(true);
+            reactionBg.color = bgColor;
+            reactionLabel.text = symbol;
+            reactionCanvas.transform.localScale = Vector3.one * (0.0055f * scaleMult);
+            var cam = Camera.main;
+            if (cam != null)
+                reactionCanvas.transform.rotation = Quaternion.LookRotation(reactionCanvas.transform.position - cam.transform.position);
+        }
+
+        void HideReaction()
+        {
+            if (reactionCanvas != null && reactionCanvas.gameObject.activeSelf)
+                reactionCanvas.gameObject.SetActive(false);
         }
 
         bool IsLeaving() =>

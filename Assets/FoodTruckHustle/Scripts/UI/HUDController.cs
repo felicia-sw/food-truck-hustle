@@ -58,6 +58,13 @@ namespace FoodTruckHustle
         float feedbackTimer;
         bool colorblindMode;
         float hudScale = 1f;
+        Image crosshairImage;
+        Vector3 crosshairBaseScale = Vector3.one;
+        Color crosshairBaseColor = Color.white;
+        bool interactTargetActive;
+        GameObject streakBadge;
+        Text streakBadgeText;
+        int lastDisplayedStreak;
 
         public bool ColorblindMode
         {
@@ -270,6 +277,88 @@ namespace FoodTruckHustle
             RefreshFeedbackToast();
             TickMoneyPopup();
             TickDayUrgencyPulse();
+            TickCrosshairJuice();
+            RefreshStreakBadge();
+        }
+
+        void RefreshStreakBadge()
+        {
+            int streak = OrderManager.Instance != null ? OrderManager.Instance.CurrentStreak : 0;
+            if (streak < 2)
+            {
+                if (streakBadge != null && streakBadge.activeSelf) streakBadge.SetActive(false);
+                lastDisplayedStreak = streak;
+                return;
+            }
+
+            if (streakBadge == null)
+            {
+                streakBadge = new GameObject("StreakBadge", typeof(RectTransform), typeof(Image));
+                streakBadge.transform.SetParent(transform, false);
+                var rt = streakBadge.GetComponent<RectTransform>();
+                rt.anchorMin = new Vector2(0f, 1f);
+                rt.anchorMax = new Vector2(0f, 1f);
+                rt.pivot = new Vector2(0f, 1f);
+                rt.anchoredPosition = new Vector2(24f, -156f);
+                rt.sizeDelta = new Vector2(182f, 34f);
+
+                var bg = streakBadge.GetComponent<Image>();
+                bg.color = new Color(0.86f, 0.24f, 0.10f, 0.94f);
+                var outline = streakBadge.AddComponent<Outline>();
+                outline.effectColor = new Color(0.98f, 0.80f, 0.18f, 1f);
+                outline.effectDistance = new Vector2(2f, -2f);
+
+                var txtGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
+                txtGo.transform.SetParent(streakBadge.transform, false);
+                var trt = txtGo.GetComponent<RectTransform>();
+                trt.anchorMin = Vector2.zero;
+                trt.anchorMax = Vector2.one;
+                trt.offsetMin = Vector2.zero;
+                trt.offsetMax = Vector2.zero;
+
+                streakBadgeText = txtGo.GetComponent<Text>();
+                streakBadgeText.font = clockText != null ? clockText.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                streakBadgeText.fontSize = 17;
+                streakBadgeText.fontStyle = FontStyle.Bold;
+                streakBadgeText.alignment = TextAnchor.MiddleCenter;
+                streakBadgeText.color = new Color(1f, 0.96f, 0.84f, 1f);
+            }
+
+            if (!streakBadge.activeSelf) streakBadge.SetActive(true);
+            if (streak != lastDisplayedStreak)
+            {
+                lastDisplayedStreak = streak;
+                string bonusTag = streak >= 3 ? " +TIP" : string.Empty;
+                streakBadgeText.text = $"★ STREAK x{streak}{bonusTag}";
+                if (isActiveAndEnabled)
+                    StartCoroutine(UIJuiceAnimator.PunchScale(streakBadge.transform, 1.25f, 0.24f));
+            }
+        }
+
+        void EnsureCrosshairRef()
+        {
+            if (crosshairImage != null) return;
+            foreach (var img in GetComponentsInChildren<Image>(true))
+            {
+                if (img != null && img.name.IndexOf("Crosshair", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    crosshairImage = img;
+                    crosshairBaseScale = img.rectTransform.localScale;
+                    crosshairBaseColor = img.color;
+                    break;
+                }
+            }
+        }
+
+        void TickCrosshairJuice()
+        {
+            EnsureCrosshairRef();
+            if (crosshairImage == null) return;
+            Vector3 targetScale = interactTargetActive ? crosshairBaseScale * 1.35f : crosshairBaseScale;
+            Color targetColor = interactTargetActive ? new Color(1f, 0.84f, 0.24f, 1f) : crosshairBaseColor;
+            float lerp = 1f - Mathf.Exp(-16f * Time.unscaledDeltaTime);
+            crosshairImage.rectTransform.localScale = Vector3.Lerp(crosshairImage.rectTransform.localScale, targetScale, lerp);
+            crosshairImage.color = Color.Lerp(crosshairImage.color, targetColor, lerp);
         }
 
         void TickDayUrgencyPulse()
@@ -561,6 +650,7 @@ namespace FoodTruckHustle
         void HandleInteractPromptChanged(string prompt, float holdProgress01)
         {
             bool visible = !string.IsNullOrEmpty(prompt);
+            interactTargetActive = visible;
             if (promptContainer != null) promptContainer.SetActive(visible);
             if (promptText != null) promptText.text = prompt;
             if (holdProgressFill != null)

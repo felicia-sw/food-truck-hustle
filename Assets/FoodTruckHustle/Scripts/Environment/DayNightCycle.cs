@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace FoodTruckHustle
 {
@@ -33,6 +35,10 @@ namespace FoodTruckHustle
         Color noonGroundColor;
         bool ambientCaptured;
 
+        VolumeProfile runtimePostProfile;
+        ColorAdjustments postColorAdj;
+        Vignette postVignette;
+
         public float Time01 { get; private set; }
         public float DayLengthSeconds
         {
@@ -65,12 +71,56 @@ namespace FoodTruckHustle
         void Start()
         {
             CaptureNoonAmbient();
+            EnsureWarmPostProcessing();
             if (GameManager.Instance != null)
                 Running = GameManager.Instance.CurrentState == GameState.Open && Time01 < 1f;
             else
                 Running = runOnStart;
             Apply();
             GameEvents.RaiseTimeOfDayChanged(Time01);
+        }
+
+        void OnDestroy()
+        {
+            if (runtimePostProfile != null)
+            {
+                Destroy(runtimePostProfile);
+                runtimePostProfile = null;
+            }
+        }
+
+        void EnsureWarmPostProcessing()
+        {
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                var urpCam = cam.GetComponent<UniversalAdditionalCameraData>();
+                if (urpCam != null) urpCam.renderPostProcessing = true;
+            }
+
+            if (runtimePostProfile != null) return;
+            var volGo = new GameObject("RuntimeWarmPostFX");
+            volGo.transform.SetParent(transform, false);
+            var vol = volGo.AddComponent<Volume>();
+            vol.isGlobal = true;
+            vol.priority = 10f;
+
+            runtimePostProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            vol.profile = runtimePostProfile;
+
+            var bloom = runtimePostProfile.Add<Bloom>(true);
+            bloom.threshold.Override(1.05f);
+            bloom.intensity.Override(0.28f);
+            bloom.scatter.Override(0.62f);
+
+            postColorAdj = runtimePostProfile.Add<ColorAdjustments>(true);
+            postColorAdj.saturation.Override(10f);
+            postColorAdj.contrast.Override(6f);
+            postColorAdj.colorFilter.Override(new Color(1f, 0.99f, 0.96f, 1f));
+
+            postVignette = runtimePostProfile.Add<Vignette>(true);
+            postVignette.intensity.Override(0.12f);
+            postVignette.smoothness.Override(0.45f);
         }
 
         void Update()
@@ -115,6 +165,17 @@ namespace FoodTruckHustle
             RenderSettings.ambientSkyColor = Color.Lerp(noonSkyColor, eveningSkyColor, k);
             RenderSettings.ambientEquatorColor = Color.Lerp(noonEquatorColor, eveningEquatorColor, k);
             RenderSettings.ambientGroundColor = Color.Lerp(noonGroundColor, eveningGroundColor, k);
+
+            if (postColorAdj != null)
+            {
+                postColorAdj.colorFilter.Override(Color.Lerp(
+                    new Color(1f, 0.99f, 0.96f, 1f),
+                    new Color(1f, 0.90f, 0.80f, 1f),
+                    k));
+            }
+            if (postVignette != null)
+                postVignette.intensity.Override(Mathf.Lerp(0.12f, 0.24f, k));
+
             if (sun == null) return;
             sun.color = Color.Lerp(noonColor, eveningColor, k);
             sun.intensity = Mathf.Lerp(noonIntensity, eveningIntensity, k);

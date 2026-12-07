@@ -136,6 +136,14 @@ namespace FoodTruckHustle
                 frt.anchorMax = new Vector2(Mathf.Clamp01(fill), 1f);
                 fillImage.color = barCol;
             }
+
+            // Subtle lively scale pulse when food is ready to lift or about to burn
+            bool shouldPulse = !anyBurnt && (minDone >= 1f || maxDone >= 1.50f);
+            float scalePulse = shouldPulse
+                ? (1f + 0.09f * Mathf.Sin(Time.time * (maxDone >= 1.50f ? 14f : 7f)))
+                : 1f;
+            worldCanvas.transform.localScale = Vector3.one * (worldScale * scalePulse);
+
             if (statusLabel != null && label != lastLabel)
             {
                 lastLabel = label;

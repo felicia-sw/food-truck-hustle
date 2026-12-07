@@ -44,6 +44,7 @@ namespace FoodTruckHustle
         DistrictOption activeDistrict = DistrictOption.DefaultDistricts[0];
 
         public IReadOnlyList<OrderData> ActiveOrders => activeOrders;
+        public int CurrentStreak { get; private set; }
 
         public void SetActiveDistrict(DistrictOption district)
         {
@@ -183,10 +184,18 @@ namespace FoodTruckHustle
                 : 0;
             bool isTruckClean = HygieneManager.Instance != null && HygieneManager.Instance.IsTruckClean;
             int cleanTip = baseCleanTruckTip + (isTruckClean ? cleanTruckTipBonus : 0);
-            int tip = sauceMatched ? (sauceBonus + speedTip + cleanTip) : Mathf.RoundToInt((speedTip + cleanTip) * 0.4f);
+
+            if (sauceMatched) CurrentStreak++;
+            else CurrentStreak = 0;
+
+            int streakBonus = CurrentStreak >= 3 ? Mathf.Min(CurrentStreak - 2, 4) * 3000 : 0;
+            int tip = sauceMatched
+                ? (sauceBonus + speedTip + cleanTip + streakBonus)
+                : Mathf.RoundToInt((speedTip + cleanTip) * 0.4f);
 
             activeOrders.Remove(order);
             EconomyManager.Instance?.AddMoney(order.RewardPrice, tip);
+            if (streakBonus > 0) GameEvents.RaisePlaySfx("streak");
             GameEvents.RaiseOrderCompleted(order.ToEventData(tip, sauceMatched ? "Tepat & saus pas!" : "Saus kurang cocok"));
             order.Customer?.OnOrderServed(happy: sauceMatched);
 
@@ -197,8 +206,9 @@ namespace FoodTruckHustle
             else
             {
                 string sauceNote = sauce != SauceType.None ? $" • Saus pas (+{CurrencyFormatter.FormatCompact(sauceBonus)})" : " • Original pas!";
+                string streakNote = streakBonus > 0 ? $" • STREAK x{CurrentStreak} (+{CurrencyFormatter.FormatCompact(streakBonus)})" : string.Empty;
                 feedback = tip > 0
-                    ? $"Pesanan {order.DisplayName} selesai{sauceNote}! +{CurrencyFormatter.FormatFull(order.RewardPrice)} (+{CurrencyFormatter.FormatFull(tip)} tip)"
+                    ? $"Pesanan {order.DisplayName} selesai{sauceNote}{streakNote}! +{CurrencyFormatter.FormatFull(order.RewardPrice)} (+{CurrencyFormatter.FormatFull(tip)} tip)"
                     : $"Pesanan {order.DisplayName} selesai! +{CurrencyFormatter.FormatFull(order.RewardPrice)}";
             }
             return ServeResult.Success;
@@ -221,6 +231,7 @@ namespace FoodTruckHustle
         public void FailOrder(OrderData order, string reason)
         {
             if (order == null) return;
+            CurrentStreak = 0;
             activeOrders.Remove(order);
             GameEvents.RaiseHygieneDelta(-lostCustomerHygienePenalty, reason);
             GameEvents.RaiseOrderFailed(order.ToEventData(0, reason));
@@ -229,6 +240,7 @@ namespace FoodTruckHustle
 
         public void ClearOrders()
         {
+            CurrentStreak = 0;
             activeOrders.Clear();
         }
 
