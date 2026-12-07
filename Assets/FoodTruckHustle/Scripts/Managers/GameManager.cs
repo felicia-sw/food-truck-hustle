@@ -275,6 +275,8 @@ namespace FoodTruckHustle
         GameState stateBeforePause = GameState.Prep;
         GameSaveData dayStartSnapshot;
         int paidRentToday;
+        bool emergencyGrantUsedToday;
+        float stockSoftLockCheckTimer;
         readonly Dictionary<string, int> todayOrderCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         public int TotalBoxesSold { get; private set; }
@@ -404,6 +406,19 @@ namespace FoodTruckHustle
             // Per AGENTS.md: opening the serving shutter during Prep automatically transitions to Open
             if (CurrentState == GameState.Prep && kitchenOpenings != null && kitchenOpenings.IsOpenForBusiness)
                 StartOpenPhase();
+
+            if (!emergencyGrantUsedToday
+                && (CurrentState == GameState.Prep || CurrentState == GameState.Open)
+                && EconomyManager.Instance != null
+                && EconomyManager.Instance.Balance < 66000)
+            {
+                stockSoftLockCheckTimer -= Time.unscaledDeltaTime;
+                if (stockSoftLockCheckTimer <= 0f)
+                {
+                    stockSoftLockCheckTimer = 0.5f;
+                    EnsureMinimumOperatingFunds();
+                }
+            }
         }
 
         void OnDestroy()
@@ -448,15 +463,121 @@ namespace FoodTruckHustle
         {
             const int cheapestCrateCost = 66000;
             const int emergencyGrant = 75000;
+            if (emergencyGrantUsedToday) return;
+
             var econ = EconomyManager.Instance;
             if (econ == null || econ.Balance >= cheapestCrateCost) return;
 
-            var fridge = FindAnyObjectByType<FridgeStorage>();
-            bool hasStock = fridge != null && fridge.Items.Count > 0;
-            if (hasStock) return;
+            if (HasUsableStockForAnyRecipe()) return;
 
+            emergencyGrantUsedToday = true;
             econ.SetBalance(econ.Balance + emergencyGrant);
             KitchenFeedback.Say($"Dana darurat UMKM: +{CurrencyFormatter.FormatFull(emergencyGrant)} biar Althaf tetap bisa beli stok.");
+        }
+
+        bool HasUsableStockForAnyRecipe()
+        {
+            var assemblies = FindObjectsByType<AssemblyStation>();
+            foreach (var assembly in assemblies)
+            {
+                if (assembly != null && assembly.Packed != null)
+                    return true;
+            }
+
+            var hand = FindAnyObjectByType<PlayerHand>();
+            if (hand != null && hand.HasItem && hand.HeldItem != null
+                && hand.HeldItem.isPackaged && !hand.HeldItem.isBurnt && !hand.HeldItem.isSpoiled)
+            {
+                return true;
+            }
+
+            foreach (var box in FindObjectsByType<SupplyBoxInteractable>())
+            {
+                if (box != null && box.RemainingCount > 0)
+                    return true;
+            }
+
+            var uniqueFoods = new HashSet<FoodItem>();
+            foreach (var food in FindObjectsByType<FoodItem>())
+            {
+                if (food != null) uniqueFoods.Add(food);
+            }
+            foreach (var fridge in FindObjectsByType<FridgeStorage>())
+            {
+                if (fridge == null || fridge.Items == null) continue;
+                foreach (var food in fridge.Items)
+                {
+                    if (food != null) uniqueFoods.Add(food);
+                }
+            }
+
+            var usableCounts = new Dictionary<ItemData, int>();
+            int totalUsablePieces = 0;
+
+            foreach (var food in uniqueFoods)
+            {
+                if (food == null || food.State == FoodState.Burnt || food.State == FoodState.Spoiled)
+                    continue;
+
+                if (food.IsWhole)
+                {
+                    foreach (var cutPrefab in food.CutResults)
+                    {
+                        if (cutPrefab == null || cutPrefab.Data == null) continue;
+                        usableCounts.TryGetValue(cutPrefab.Data, out int cur);
+                        usableCounts[cutPrefab.Data] = cur + 1;
+                        totalUsablePieces++;
+                    }
+                }
+                else if (food.Data != null)
+                {
+                    if (string.Equals(food.Data.itemId, "whole_chicken", StringComparison.OrdinalIgnoreCase))
+                        return true;
+
+                    usableCounts.TryGetValue(food.Data, out int cur);
+                    usableCounts[food.Data] = cur + 1;
+                    totalUsablePieces++;
+                }
+            }
+
+            bool hasAnyRecipe = false;
+            foreach (var assembly in assemblies)
+            {
+                if (assembly == null || assembly.Menu == null) continue;
+                foreach (var recipe in assembly.Menu)
+                {
+                    if (recipe == null || recipe.ingredients == null || recipe.ingredients.Length == 0)
+                        continue;
+                    hasAnyRecipe = true;
+                    if (CanSatisfyRecipe(recipe, usableCounts))
+                        return true;
+                }
+            }
+
+            return !hasAnyRecipe && totalUsablePieces >= 2;
+        }
+
+        static bool CanSatisfyRecipe(MenuRecipe recipe, Dictionary<ItemData, int> usableCounts)
+        {
+            if (recipe == null || recipe.ingredients == null || recipe.ingredients.Length == 0)
+                return false;
+
+            var required = new Dictionary<ItemData, int>();
+            foreach (var ing in recipe.ingredients)
+            {
+                if (ing.item == null || ing.count <= 0) continue;
+                required.TryGetValue(ing.item, out int cur);
+                required[ing.item] = cur + ing.count;
+            }
+
+            if (required.Count == 0) return false;
+
+            foreach (var kv in required)
+            {
+                if (!usableCounts.TryGetValue(kv.Key, out int have) || have < kv.Value)
+                    return false;
+            }
+            return true;
         }
 
         void HandleOrderCompleted(OrderEventData data)
@@ -579,6 +700,8 @@ namespace FoodTruckHustle
         {
             CustomersServedToday = 0;
             CustomersLostToday = 0;
+            emergencyGrantUsedToday = false;
+            stockSoftLockCheckTimer = 0.5f;
             todayOrderCounts.Clear();
             EconomyManager.Instance?.ResetDailyStats();
 
