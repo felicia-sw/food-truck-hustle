@@ -340,7 +340,7 @@ namespace FoodTruckHustle
                     ResetHold();
                     var top = holder.Items[holder.Items.Count - 1];
                     string takePrompt = $"[E] Ambil {top.DisplayName} ({PlayerHand.FormatFoodState(top.State)})";
-                    if (aimingAtFryer) takePrompt += "  |  [F] Masuk penggorengan (???)";
+                    if (canOfferFryerEasterEgg) takePrompt += "  |  [F] Masuk penggorengan (???)";
                     EmitPrompt(takePrompt, 0f);
                     if (primaryDown)
                     {
@@ -355,7 +355,7 @@ namespace FoodTruckHustle
                 }
 
                 string passivePrompt = interactable.GetPrompt(gameObject);
-                if (aimingAtFryer)
+                if (canOfferFryerEasterEgg)
                     passivePrompt = string.IsNullOrEmpty(passivePrompt)
                         ? "[F] Masuk penggorengan (???)"
                         : $"{passivePrompt}  |  [F] Masuk penggorengan (???)";
