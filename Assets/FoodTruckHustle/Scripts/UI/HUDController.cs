@@ -592,9 +592,21 @@ namespace FoodTruckHustle
             float p = first.Patience01;
             string urgency = p < 0.25f ? " [!]" : string.Empty;
 
-            if (orderTitleText != null) orderTitleText.text = $"{first.DisplayName}{urgency}";
+            string menuTitle = first.RequestedItem != null ? first.RequestedItem.displayName : "Menu";
+            string sauceShort = first.RequestedSauce switch
+            {
+                SauceType.Yangnyeom   => "<color=#C82214><b>Yangnyeom</b></color>",
+                SauceType.SoyGarlic   => "<color=#5A2D12><b>Soy Garlic</b></color>",
+                SauceType.HoneyButter => "<color=#C47A00><b>Honey Butter</b></color>",
+                _                     => "<b>Original</b>"
+            };
+
+            if (orderTitleText != null) orderTitleText.text = $"{menuTitle}{urgency}";
             if (orderSubText != null)
-                orderSubText.text = $"{first.OrderId} • {CurrencyFormatter.FormatCompact(first.RewardPrice)} • {FormatPatience(first.RemainingPatience)}";
+            {
+                orderSubText.supportRichText = true;
+                orderSubText.text = $"{sauceShort} • {CurrencyFormatter.FormatCompact(first.RewardPrice)} • {FormatPatience(first.RemainingPatience)}";
+            }
             if (orderRecipeHintText != null)
                 orderRecipeHintText.text = GetRecipeHint(first.ItemId);
 
