@@ -130,6 +130,7 @@ namespace FoodTruckHustle
             active.skipRequested = false;
             active.finishing = false;
             active.CurrentSlideIndex = 0;
+            AudioManager.Instance?.SetOverlayBgmSuppressed("StoryIntroOverlay", true);
             active.gameObject.SetActive(true);
             active.transform.SetAsLastSibling();
             active.StopAllCoroutines();
@@ -162,10 +163,12 @@ namespace FoodTruckHustle
         {
             if (videoPlayer != null && videoPlayer.isPlaying)
                 videoPlayer.Stop();
+            AudioManager.Instance?.SetOverlayBgmSuppressed("StoryIntroOverlay", false);
         }
 
         void OnDestroy()
         {
+            AudioManager.Instance?.SetOverlayBgmSuppressed("StoryIntroOverlay", false);
             if (active == this) active = null;
             if (videoPlayer != null)
             {

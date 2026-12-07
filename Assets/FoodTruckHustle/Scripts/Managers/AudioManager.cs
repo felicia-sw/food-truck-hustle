@@ -50,10 +50,12 @@ namespace FoodTruckHustle
 
         readonly Dictionary<string, SfxEntry> clipMap = new Dictionary<string, SfxEntry>(StringComparer.OrdinalIgnoreCase);
         readonly Dictionary<string, AudioClip> proceduralCache = new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
+        readonly HashSet<string> overlayBgmSuppressors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         static readonly AudioClip[] cachedProceduralBgms = new AudioClip[4];
         int currentBgmTrackIndex;
         float bgmDuckMultiplier = 1f;
         bool isUrgentBgmPitch;
+        bool bgmPausedByOverlay;
 
         public int CurrentBgmTrackIndex => currentBgmTrackIndex;
 
@@ -200,7 +202,9 @@ namespace FoodTruckHustle
             }
             bgmSource.loop = true;
             UpdateBgmVolume();
-            if (!bgmSource.isPlaying)
+            if (overlayBgmSuppressors.Count > 0)
+                bgmPausedByOverlay = true;
+            else if (!bgmSource.isPlaying)
                 bgmSource.Play();
         }
 
@@ -233,14 +237,47 @@ namespace FoodTruckHustle
 
             bgmSource.loop = true;
             UpdateBgmVolume();
-            if (!bgmSource.isPlaying)
+            if (overlayBgmSuppressors.Count > 0)
+                bgmPausedByOverlay = true;
+            else if (!bgmSource.isPlaying)
                 bgmSource.Play();
+        }
+
+        public void SetOverlayBgmSuppressed(string key, bool suppressed)
+        {
+            if (string.IsNullOrEmpty(key)) return;
+            if (suppressed)
+                overlayBgmSuppressors.Add(key);
+            else
+                overlayBgmSuppressors.Remove(key);
+
+            bool shouldPause = overlayBgmSuppressors.Count > 0;
+            if (bgmSource != null)
+            {
+                if (shouldPause && !bgmPausedByOverlay)
+                {
+                    bgmPausedByOverlay = true;
+                    if (bgmSource.isPlaying)
+                        bgmSource.Pause();
+                }
+                else if (!shouldPause && bgmPausedByOverlay)
+                {
+                    bgmPausedByOverlay = false;
+                    bgmSource.UnPause();
+                    if (playBgmOnStart && bgmSource.clip != null && !bgmSource.isPlaying)
+                        bgmSource.Play();
+                }
+            }
+            UpdateBgmVolume();
         }
 
         void UpdateBgmVolume()
         {
             if (bgmSource != null)
-                bgmSource.volume = bgmVolume * musicVolumeScale * bgmDuckMultiplier;
+            {
+                float overlayScale = overlayBgmSuppressors.Count > 0 ? 0f : 1f;
+                bgmSource.volume = bgmVolume * musicVolumeScale * bgmDuckMultiplier * overlayScale;
+            }
         }
 
         void OnDestroy()

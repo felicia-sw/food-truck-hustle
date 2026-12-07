@@ -73,6 +73,7 @@ namespace FoodTruckHustle
 
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
+            AudioManager.Instance?.SetOverlayBgmSuppressed("AlthafGorengEasterEgg", true);
             GameEvents.RaisePlaySfx("fail");
 
             if (closeButton != null && EventSystem.current != null)
@@ -154,6 +155,7 @@ namespace FoodTruckHustle
             if (videoPlayer != null && videoPlayer.isPlaying)
                 videoPlayer.Stop();
 
+            AudioManager.Instance?.SetOverlayBgmSuppressed("AlthafGorengEasterEgg", false);
             gameObject.SetActive(false);
 
             Time.timeScale = previousTimeScale > 0f ? previousTimeScale : 1f;
@@ -174,10 +176,12 @@ namespace FoodTruckHustle
         {
             if (videoPlayer != null && videoPlayer.isPlaying)
                 videoPlayer.Stop();
+            AudioManager.Instance?.SetOverlayBgmSuppressed("AlthafGorengEasterEgg", false);
         }
 
         void OnDestroy()
         {
+            AudioManager.Instance?.SetOverlayBgmSuppressed("AlthafGorengEasterEgg", false);
             if (active == this) active = null;
             if (videoPlayer != null)
             {
