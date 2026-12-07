@@ -49,7 +49,7 @@ namespace FoodTruckHustle
 
         [TextArea(2, 4)]
         [SerializeField] string storyClosingLine =
-            "Istirahat dulu. Besok kita coba lagi dari pagi buat Ibu.";
+            "Istirahat dulu. Besok Althaf coba lagi dari pagi biar truk Mama aman!";
 
         string fullStoryText = string.Empty;
         bool isTyping;

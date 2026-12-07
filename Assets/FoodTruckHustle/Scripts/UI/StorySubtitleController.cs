@@ -114,8 +114,8 @@ namespace FoodTruckHustle
 
         void Update()
         {
-            // Hide story box on MainMenu, DayFailed, Victory, or while the Phone/HowToPlay modal is open
-            bool modalBlocking = HowToPlayModalUI.IsOpen || VictoryStoryUI.IsOpen || (SupplierUIController.Instance != null && SupplierUIController.Instance.IsOpen);
+            // Hide story box on MainMenu, DayFailed, Victory, Breaking News Easter Egg, or while Phone/HowToPlay modal is open
+            bool modalBlocking = HowToPlayModalUI.IsOpen || VictoryStoryUI.IsOpen || AlthafGorengEasterEggUI.IsOpen || (SupplierUIController.Instance != null && SupplierUIController.Instance.IsOpen);
             if (modalBlocking || (GameManager.Instance != null && (GameManager.Instance.CurrentState == GameState.MainMenu || GameManager.Instance.CurrentState == GameState.DayFailed)))
             {
                 if (boxRoot != null && boxRoot.activeSelf)
@@ -370,9 +370,9 @@ namespace FoodTruckHustle
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            // Full pixel Minecraft-inspired look: inherit PixelifySans from the scene UI
-            Font bodyFont = FindSceneFont("Pixelify");
-            Font displayFont = bodyFont;
+            // Inherit crisp Nunito/Fredoka from the scene UI (never blurry PixelifySans or default Arial!)
+            Font bodyFont = FindSceneFont("Nunito") ?? FindSceneFont("Fredoka");
+            Font displayFont = FindSceneFont("Fredoka") ?? bodyFont;
 
             boxRoot = new GameObject("SubtitleBox", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
             boxRoot.transform.SetParent(canvasGo.transform, false);

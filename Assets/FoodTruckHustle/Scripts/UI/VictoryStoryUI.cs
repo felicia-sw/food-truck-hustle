@@ -139,8 +139,8 @@ namespace FoodTruckHustle
 
             var comp = canvasGo.AddComponent<VictoryStoryUI>();
 
-            Font displayFont = FindFont("Pixelify");
-            Font bodyFont    = FindFont("Pixelify");
+            Font displayFont = FindFont("Fredoka");
+            Font bodyFont    = FindFont("Nunito");
             Color ink        = new Color(0.13f, 0.07f, 0.05f, 1f);
             Color paper      = new Color(1f, 0.96f, 0.87f, 1f);
             Color red        = new Color(0.85f, 0.22f, 0.12f, 1f);
@@ -211,7 +211,7 @@ namespace FoodTruckHustle
             SetTopBox(comp.sdgText.rectTransform, 18f, -46f, -18f, 126f);
 
             // Buttons
-            comp.continueBtn = MakeButton(card.transform, "ContinueEndlessBtn", "LANJUT MODE BEBAS", displayFont, red, paper, new Vector2(-148f, 44f), new Vector2(280f, 64f));
+            comp.continueBtn = MakeButton(card.transform, "ContinueEndlessBtn", "EKSPANSI KELILING JAWA", displayFont, red, paper, new Vector2(-148f, 44f), new Vector2(300f, 64f));
             comp.continueBtn.onClick.AddListener(comp.OnContinueEndless);
 
             comp.menuBtn = MakeButton(card.transform, "VictoryMenuBtn", "MENU UTAMA", displayFont, gold, ink, new Vector2(158f, 44f), new Vector2(240f, 64f));

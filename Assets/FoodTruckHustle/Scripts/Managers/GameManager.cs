@@ -868,6 +868,12 @@ namespace FoodTruckHustle
 
         public void TogglePause()
         {
+            if (AlthafGorengEasterEggUI.IsOpenOrClosedThisFrame)
+            {
+                AlthafGorengEasterEggUI.CloseIfOpen();
+                return;
+            }
+
             if (HowToPlayModalUI.IsOpenOrClosedThisFrame)
             {
                 HowToPlayModalUI.HideIfOpen();

@@ -63,7 +63,7 @@ namespace FoodTruckHustle
 
         void Update()
         {
-            if (fpsController != null && !fpsController.ControlsEnabled)
+            if (AlthafGorengEasterEggUI.IsOpen || (fpsController != null && !fpsController.ControlsEnabled))
             {
                 ResetHold();
                 EmitPrompt(string.Empty, 0f);
@@ -265,6 +265,15 @@ namespace FoodTruckHustle
                 }
             }
 
+            // 3d. Secret Deep-Fryer Easter Egg ("Althaf Goreng" Breaking News) on [F]
+            bool aimingAtFryer = interactable is FryerStation;
+            if (aimingAtFryer && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
+            {
+                ResetHold();
+                AlthafGorengEasterEggUI.Trigger();
+                return;
+            }
+
             // 4. Standard IInteractable (plus optional RMB/R take-from-holder shortcut on stations that are also ItemHolders).
             if (interactable != null)
             {
@@ -286,6 +295,8 @@ namespace FoodTruckHustle
                     string extra = interactable is AssemblyStation
                         ? "  |  [Q] Tambah/Ganti Saus" + (canTakeFromHolder ? "  |  [Klik Kanan] Ambil" : "")
                         : (canTakeFromHolder ? "  |  [Klik Kanan] Ambil item" : string.Empty);
+                    if (aimingAtFryer)
+                        extra += "  |  [F] Masuk penggorengan (???)";
                     HandleStandardInteractable(interactable, primaryDown, primaryHeld, extra);
                     return;
                 }
@@ -295,7 +306,9 @@ namespace FoodTruckHustle
                 {
                     ResetHold();
                     var top = holder.Items[holder.Items.Count - 1];
-                    EmitPrompt($"[E] Ambil {top.DisplayName} ({PlayerHand.FormatFoodState(top.State)})", 0f);
+                    string takePrompt = $"[E] Ambil {top.DisplayName} ({PlayerHand.FormatFoodState(top.State)})";
+                    if (aimingAtFryer) takePrompt += "  |  [F] Masuk penggorengan (???)";
+                    EmitPrompt(takePrompt, 0f);
                     if (primaryDown)
                     {
                         var taken = holder.TakeLast();
@@ -309,6 +322,10 @@ namespace FoodTruckHustle
                 }
 
                 string passivePrompt = interactable.GetPrompt(gameObject);
+                if (aimingAtFryer)
+                    passivePrompt = string.IsNullOrEmpty(passivePrompt)
+                        ? "[F] Masuk penggorengan (???)"
+                        : $"{passivePrompt}  |  [F] Masuk penggorengan (???)";
                 ResetHold();
                 EmitPrompt(passivePrompt, 0f);
                 return;

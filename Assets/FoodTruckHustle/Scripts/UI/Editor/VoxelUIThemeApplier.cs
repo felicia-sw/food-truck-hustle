@@ -17,9 +17,9 @@ namespace FoodTruckHustle.EditorTools
     /// </summary>
     public static class VoxelUIThemeApplier
     {
-        const string DisplayFontPath = "Assets/FoodTruckHustle/Fonts/PixelifySans.ttf";
-        const string BodyFontPath    = "Assets/FoodTruckHustle/Fonts/PixelifySans.ttf";
-        const string SoftFontPath    = "Assets/FoodTruckHustle/Fonts/PixelifySans.ttf";
+        const string DisplayFontPath = "Assets/FoodTruckHustle/Fonts/Fredoka-Bold.ttf";
+        const string BodyFontPath    = "Assets/FoodTruckHustle/Fonts/Nunito-Bold.ttf";
+        const string SoftFontPath    = "Assets/FoodTruckHustle/Fonts/Nunito-SemiBold.ttf";
         const string HudPath         = "Assets/FoodTruckHustle/Prefabs/PF_MainCanvasUI.prefab";
         const string PhonePath       = "Assets/FoodTruckHustle/Prefabs/PF_SupplierUI.prefab";
         const string MapScenePath    = "Assets/FoodTruckHustle/Scenes/MapSelect.unity";
@@ -294,7 +294,7 @@ namespace FoodTruckHustle.EditorTools
                         fso.FindProperty("storyOrdersFailed").stringValue = "Antrean kelamaan nunggu, jadi banyak pembeli yang batal pesan.";
                         fso.FindProperty("storyNegativeMargin").stringValue = "Uang masuk hari ini belum nutup modal belanja bahan. Besok atur stok biar nggak kebanyakan sisa.";
                         fso.FindProperty("storyLowHygiene").stringValue = "Dapur berantakan bikin pembeli ragu. Besok sempatkan cuci tangan dan buang sampah kardus.";
-                        fso.FindProperty("storyClosingLine").stringValue = "Istirahat dulu. Besok kita coba lagi dari pagi buat Ibu.";
+                        fso.FindProperty("storyClosingLine").stringValue = "Istirahat dulu. Besok Althaf coba lagi dari pagi biar truk Mama aman!";
                         fso.ApplyModifiedPropertiesWithoutUndo();
                     }
                 }
@@ -583,9 +583,9 @@ namespace FoodTruckHustle.EditorTools
                     StylePhoneProductButtons(panel.Find("SupplierTabContent"), btnSprite, bodyFont);
                     StylePhoneProductButtons(panel.Find("UpgradesTabContent"), btnSprite, bodyFont);
 
-                    SetBtnText(panel, "SupplierTabContent/BuySmallBoxBtn",  "Kardus Kecil (2 Ayam)  -  $22");
-                    SetBtnText(panel, "SupplierTabContent/BuyMediumBoxBtn", "Kardus Sedang (4 Ayam)  -  $40");
-                    SetBtnText(panel, "SupplierTabContent/BuyLargeBoxBtn",  "Kardus Besar (6 Ayam)  -  $56");
+                    SetBtnText(panel, "SupplierTabContent/BuySmallBoxBtn",  "Kardus Kecil (2 Ayam)  -  Rp65.000");
+                    SetBtnText(panel, "SupplierTabContent/BuyMediumBoxBtn", "Kardus Sedang (4 Ayam)  -  Rp120.000");
+                    SetBtnText(panel, "SupplierTabContent/BuyLargeBoxBtn",  "Kardus Besar (6 Ayam)  -  Rp170.000");
 
                     var tip = GetText(panel, "SupplierTabContent/SupplierTip");
                     if (tip != null)
