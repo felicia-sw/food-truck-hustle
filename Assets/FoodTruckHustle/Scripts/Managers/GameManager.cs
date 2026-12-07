@@ -491,6 +491,7 @@ namespace FoodTruckHustle
             ChallengeDeadlineFailed = false;
             VictoryReached = false;
             ClearKitchenForRetry(preserveFridge: false);
+            (QueueManager.Instance ?? FindAnyObjectByType<QueueManager>())?.ClearAllCustomersImmediately();
             EconomyManager.Instance?.ResetWallet();
             HygieneManager.Instance?.ResetFull();
             FindAnyObjectByType<UpgradeSystemController>()?.RestoreUpgrades(false, false, false);
@@ -550,6 +551,7 @@ namespace FoodTruckHustle
             OrderManager.Instance?.SetActiveDistrict(ActiveDistrict);
 
             ClearKitchenForRetry(preserveFridge: false);
+            (QueueManager.Instance ?? FindAnyObjectByType<QueueManager>())?.ClearAllCustomersImmediately();
 
             EconomyManager.Instance?.SetBalance(save.balance);
             HygieneManager.Instance?.RestoreForNextDay(save.hygieneScore, save.isTruckClean, dailyRecovery: 0f);
@@ -838,6 +840,7 @@ namespace FoodTruckHustle
                 HygieneManager.Instance?.ResetScorePreserveTruck(dayStartSnapshot.hygieneScore);
             }
 
+            (QueueManager.Instance ?? FindAnyObjectByType<QueueManager>())?.ClearAllCustomersImmediately();
             StartPrepPhase();
         }
 

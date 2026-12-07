@@ -135,7 +135,7 @@ namespace FoodTruckHustle
                 if (queueManager == null || queueManager.Count == 0)
                     timer = firstSpawnDelay;
             }
-            else if (state == GameState.DayEnd || state == GameState.DayFailed || state == GameState.MainMenu)
+            else if (state == GameState.Prep || state == GameState.DayEnd || state == GameState.DayFailed || state == GameState.MainMenu)
             {
                 queueManager?.DismissAllCustomers();
             }

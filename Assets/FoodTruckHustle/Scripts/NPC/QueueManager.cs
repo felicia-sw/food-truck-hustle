@@ -92,5 +92,20 @@ namespace FoodTruckHustle
                 if (c != null) c.DismissAtDayEnd();
             }
         }
+
+        public void ClearAllCustomersImmediately()
+        {
+            var snapshot = new List<CustomerAI>(queuedCustomers);
+            queuedCustomers.Clear();
+            foreach (var c in snapshot)
+            {
+                if (c != null) Destroy(c.gameObject);
+            }
+
+            foreach (var c in FindObjectsByType<CustomerAI>())
+            {
+                if (c != null) Destroy(c.gameObject);
+            }
+        }
     }
 }
