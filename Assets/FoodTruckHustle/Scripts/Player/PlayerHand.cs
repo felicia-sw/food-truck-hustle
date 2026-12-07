@@ -150,12 +150,7 @@ namespace FoodTruckHustle
             SetPhysicsActive(food.gameObject, false);
 
             if (handsAnimator != null)
-            {
-                if (food.State == FoodState.Cooked || food.State == FoodState.Burnt)
-                    handsAnimator.TongsGrab();
-                else
-                    handsAnimator.Pickup();
-            }
+                handsAnimator.Pickup();
 
             return true;
         }
