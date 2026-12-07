@@ -32,7 +32,7 @@ namespace FoodTruckHustle
             if (faucetHandle != null) faucetHandle.Close();
             bool wasDirty = HandHygiene.Dirty;
             HandHygiene.Wash();
-            if (wasDirty) GameEvents.RaiseHygieneChanged(cleanBonus);
+            if (wasDirty) GameEvents.RaiseHygieneDelta(cleanBonus, "Cuci tangan");
             KitchenFeedback.Say("Tangan sudah bersih");
             Washing = false;
         }

@@ -14,10 +14,13 @@ namespace FoodTruckHustle
         [SerializeField] float firstSpawnDelay = 0.25f;
         [SerializeField] float minSpawnInterval = 4.5f;
         [SerializeField] float maxSpawnInterval = 8f;
+        [SerializeField] float earlyCloseDelaySeconds = 2f;
 
         float timer;
         bool spawningActive;
         int spawnedToday;
+        bool earlyCloseAnnounced;
+        float earlyCloseTimer;
 
         public int SpawnedToday => spawnedToday;
 
@@ -54,12 +57,37 @@ namespace FoodTruckHustle
             }
 
             if (!spawningActive || customerPrefab == null || queueManager == null) return;
-            if (HasReachedDailyTrafficCap()) return;
+            if (HasReachedDailyTrafficCap())
+            {
+                bool noCustomersLeft = queueManager.Count == 0
+                    && (OrderManager.Instance == null || OrderManager.Instance.ActiveOrders.Count == 0);
+                if (noCustomersLeft)
+                {
+                    if (!earlyCloseAnnounced)
+                    {
+                        earlyCloseAnnounced = true;
+                        earlyCloseTimer = earlyCloseDelaySeconds;
+                        KitchenFeedback.Say("Semua pembeli hari ini sudah dilayani! Menutup lapak...");
+                    }
+
+                    earlyCloseTimer -= Time.deltaTime;
+                    if (earlyCloseTimer <= 0f)
+                    {
+                        spawningActive = false;
+                        GameManager.Instance?.EndDay();
+                    }
+                }
+                return;
+            }
             if (!queueManager.HasOpenSlot) return;
 
-            // Never leave the window empty for long during Open phase while daily quota remains
-            if (queueManager.Count == 0 && timer > 0.6f)
-                timer = 0.6f;
+            // Only fast-spawn the first customer; afterwards cap empty-queue waits proportionally to the active city's pace.
+            if (queueManager.Count == 0 && spawnedToday > 0)
+            {
+                float cap = GetEmptyQueueCapSeconds();
+                if (timer > cap)
+                    timer = cap;
+            }
 
             timer -= Time.deltaTime;
             if (timer <= 0f)
@@ -84,15 +112,20 @@ namespace FoodTruckHustle
 
         void HandleOrderFinished(OrderEventData _)
         {
-            if (!spawningActive) return;
-            // Promptly send in a replacement customer if the queue is empty or short
-            if (queueManager != null && queueManager.Count <= 1)
-                timer = Mathf.Min(timer, 0.5f);
+            if (!spawningActive || HasReachedDailyTrafficCap()) return;
+            // Keep city pacing intact; only cap long empty-queue waits proportionally.
+            if (queueManager != null && queueManager.Count == 0)
+                timer = Mathf.Min(timer, GetEmptyQueueCapSeconds());
         }
 
         void HandleGameStateChanged(GameState state)
         {
             spawningActive = state == GameState.Open;
+            if (state != GameState.Open)
+            {
+                earlyCloseAnnounced = false;
+                earlyCloseTimer = 0f;
+            }
             if (state == GameState.Prep || state == GameState.MainMenu)
             {
                 spawnedToday = 0;
@@ -108,20 +141,35 @@ namespace FoodTruckHustle
             }
         }
 
-        void ScheduleNextSpawn()
+        float GetScaledDistrictInterval()
         {
             float districtInterval = GameManager.Instance != null
                 ? GameManager.Instance.ActiveDistrict.orderSpawnIntervalSeconds
                 : 0f;
 
-            if (districtInterval > 1f)
+            if (districtInterval <= 1f) return 0f;
+
+            // Scale city spawn interval proportionally to the active shift duration (reference 300s)
+            var cycle = FindAnyObjectByType<DayNightCycle>();
+            float scale = (cycle != null && cycle.DayLengthSeconds > 30f)
+                ? Mathf.Clamp(cycle.DayLengthSeconds / 300f, 0.45f, 1.25f)
+                : 1f;
+            return districtInterval * scale;
+        }
+
+        float GetEmptyQueueCapSeconds()
+        {
+            float scaled = GetScaledDistrictInterval();
+            if (scaled > 0f)
+                return Mathf.Clamp(scaled * 0.35f, 2.5f, 10f);
+            return Mathf.Clamp(minSpawnInterval * 0.5f, 2f, 4f);
+        }
+
+        void ScheduleNextSpawn()
+        {
+            float scaled = GetScaledDistrictInterval();
+            if (scaled > 0f)
             {
-                // Scale city spawn interval proportionally to the active shift duration (reference 300s)
-                var cycle = FindAnyObjectByType<DayNightCycle>();
-                float scale = (cycle != null && cycle.DayLengthSeconds > 30f)
-                    ? Mathf.Clamp(cycle.DayLengthSeconds / 300f, 0.45f, 1.25f)
-                    : 1f;
-                float scaled = districtInterval * scale;
                 timer = Random.Range(scaled * 0.78f, scaled * 1.15f);
                 return;
             }

@@ -82,6 +82,12 @@ namespace FoodTruckHustle
             pauseAction?.Enable();
             GameEvents.OnMoneyChanged += UpdateMoneyUI;
             GameEvents.OnGameStateChanged += OnGameStateChanged;
+            GameEvents.OnHygieneChanged += HandleHygieneChanged;
+            if (upgradeSystem != null)
+            {
+                upgradeSystem.OnUpgradesChanged -= RefreshUpgradeButtons;
+                upgradeSystem.OnUpgradesChanged += RefreshUpgradeButtons;
+            }
         }
 
         void OnDisable()
@@ -90,8 +96,14 @@ namespace FoodTruckHustle
             pauseAction?.Disable();
             GameEvents.OnMoneyChanged -= UpdateMoneyUI;
             GameEvents.OnGameStateChanged -= OnGameStateChanged;
+            GameEvents.OnHygieneChanged -= HandleHygieneChanged;
             if (upgradeSystem != null)
                 upgradeSystem.OnUpgradesChanged -= RefreshUpgradeButtons;
+        }
+
+        void HandleHygieneChanged(float _)
+        {
+            if (isOpen) RefreshUpgradeButtons();
         }
 
         void OnDestroy()
@@ -104,7 +116,10 @@ namespace FoodTruckHustle
             if (playerController == null) playerController = FindAnyObjectByType<PlayerFPSController>();
             if (upgradeSystem == null) upgradeSystem = FindAnyObjectByType<UpgradeSystemController>();
             if (upgradeSystem != null)
+            {
+                upgradeSystem.OnUpgradesChanged -= RefreshUpgradeButtons;
                 upgradeSystem.OnUpgradesChanged += RefreshUpgradeButtons;
+            }
 
             int initialMoney = PlayerEconomyBridge.Instance != null ? PlayerEconomyBridge.Instance.Balance : 600000;
             UpdateMoneyUI(initialMoney);
@@ -185,6 +200,15 @@ namespace FoodTruckHustle
                 return;
             }
 
+            Vector3 basePos = deliveryPoint != null ? deliveryPoint.position : defaultDeliveryPosition;
+            if (!TryFindFreeDeliveryPosition(prefab, basePos, out Vector3 spawnPos))
+            {
+                GameEvents.RaisePlaySfx("error");
+                SetStatus("Area pengiriman penuh! Bongkar atau buang kardus dulu.");
+                KitchenFeedback.Say("Area pengiriman penuh! Bongkar atau buang kardus dulu.");
+                return;
+            }
+
             var eco = PlayerEconomyBridge.Instance ?? FindAnyObjectByType<PlayerEconomyBridge>();
             if (eco == null) eco = gameObject.AddComponent<PlayerEconomyBridge>();
 
@@ -195,17 +219,111 @@ namespace FoodTruckHustle
                 return;
             }
 
-            Vector3 basePos = deliveryPoint != null ? deliveryPoint.position : defaultDeliveryPosition;
-            // Offset slightly per delivery so stacked boxes remain easy to aim at.
-            Vector3 offset = new Vector3((deliveredCount % 3 - 1) * 0.28f, 0.02f, (deliveredCount / 3 % 2) * 0.28f);
             deliveredCount++;
-
-            var box = Instantiate(prefab, basePos + offset, Quaternion.identity);
+            var box = Instantiate(prefab, spawnPos, Quaternion.identity);
             box.name = $"{prefab.name}_{deliveredCount}";
 
             GameEvents.RaisePlaySfx("cash");
             SetStatus($"{label} terkirim (-{CurrencyFormatter.FormatFull(cost)})");
             KitchenFeedback.Say($"Stok terkirim: {label}");
+        }
+
+        /// <summary>
+        /// Finds a non-overlapping floor spot near <paramref name="basePos"/> sized to the prefab's BoxCollider
+        /// so multiple S/M/L deliveries never clip into each other, walls, counters, or the player.
+        /// Falls back to a clean 2nd-tier stack on top of a sealed box before rejecting when full.
+        /// </summary>
+        bool TryFindFreeDeliveryPosition(GameObject prefab, Vector3 basePos, out Vector3 result)
+        {
+            GetBoxColliderMetrics(prefab, out Vector3 size, out Vector3 center);
+            float pad = 0.05f;
+            float stepX = size.x + pad;
+            float stepZ = size.z + pad;
+            Vector3 halfExtents = new Vector3(size.x * 0.5f + 0.02f, Mathf.Max(0.08f, size.y * 0.45f), size.z * 0.5f + 0.02f);
+
+            // 1. Search candidate floor slots in expanding distance order from basePos (reuses cleared slots).
+            var candidates = new System.Collections.Generic.List<Vector3>(25);
+            for (int gz = -2; gz <= 2; gz++)
+            {
+                for (int gx = -2; gx <= 2; gx++)
+                {
+                    Vector3 pos = basePos + new Vector3(gx * stepX, 0.01f, gz * stepZ);
+                    if ((pos - basePos).sqrMagnitude <= 1.5f * 1.5f)
+                        candidates.Add(pos);
+                }
+            }
+            candidates.Sort((a, b) => (a - basePos).sqrMagnitude.CompareTo((b - basePos).sqrMagnitude));
+
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                if (IsDeliverySpotClear(candidates[i], center, halfExtents, basePos.y))
+                {
+                    result = candidates[i];
+                    return true;
+                }
+            }
+
+            // 2. Fallback: stack cleanly on top of an existing sealed box (max height <= basePos.y + 0.95m).
+            var existingBoxes = FindObjectsByType<SupplyBoxInteractable>();
+            for (int i = 0; i < existingBoxes.Length; i++)
+            {
+                var existing = existingBoxes[i];
+                if (existing == null || existing.IsUnpacked) continue;
+                var existingCol = existing.GetComponentInChildren<BoxCollider>();
+                if (existingCol == null || !existingCol.enabled) continue;
+
+                // Only stack on a box at least as wide so it doesn't overhang awkwardly.
+                Bounds eb = existingCol.bounds;
+                if (eb.size.x + 0.04f < size.x || eb.size.z + 0.04f < size.z) continue;
+                if (eb.max.y + size.y > basePos.y + 0.95f) continue;
+
+                float bottomOffset = center.y - size.y * 0.5f;
+                Vector3 stackedPos = new Vector3(eb.center.x, eb.max.y - bottomOffset + 0.005f, eb.center.z);
+                if (IsDeliverySpotClear(stackedPos, center, halfExtents, eb.max.y + 0.01f, existing.transform))
+                {
+                    result = stackedPos;
+                    return true;
+                }
+            }
+
+            result = basePos;
+            return false;
+        }
+
+        static void GetBoxColliderMetrics(GameObject prefab, out Vector3 size, out Vector3 center)
+        {
+            var col = prefab.GetComponentInChildren<BoxCollider>(true);
+            if (col != null)
+            {
+                Vector3 scale = col.transform.lossyScale;
+                size = new Vector3(
+                    Mathf.Abs(col.size.x * scale.x),
+                    Mathf.Abs(col.size.y * scale.y),
+                    Mathf.Abs(col.size.z * scale.z));
+                center = Vector3.Scale(col.center, scale);
+                return;
+            }
+            size = new Vector3(0.36f, 0.28f, 0.36f);
+            center = new Vector3(0f, 0.14f, 0f);
+        }
+
+        static bool IsDeliverySpotClear(Vector3 spawnPos, Vector3 colliderCenter, Vector3 halfExtents, float floorY, Transform ignoreRoot = null)
+        {
+            // Lift check box slightly above the supporting surface so the floor/lower box isn't counted as an obstruction.
+            Vector3 checkCenter = spawnPos + colliderCenter + Vector3.up * 0.03f;
+            var hits = Physics.OverlapBox(checkCenter, halfExtents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var h = hits[i];
+                if (h == null) continue;
+                if (ignoreRoot != null && h.transform.IsChildOf(ignoreRoot)) continue;
+
+                // Ignore the floor surface underneath the box.
+                if (h.bounds.max.y <= floorY + 0.04f) continue;
+
+                return false;
+            }
+            return true;
         }
 
         void WireButtons()
@@ -221,29 +339,41 @@ namespace FoodTruckHustle
             if (cleanExteriorButton != null)
                 cleanExteriorButton.onClick.AddListener(() =>
                 {
-                    if (upgradeSystem != null && upgradeSystem.TryBuyCleanExterior())
-                        SetStatus("Eksterior Truk Dibersihkan!");
+                    if (upgradeSystem == null) return;
+                    if (upgradeSystem.TryBuyCleanExterior())
+                        SetStatus("Eksterior Truk Dibersihkan! (+15 Kebersihan & Tip)");
+                    else
+                        SetStatus(upgradeSystem.LastFailureMessage);
                 });
 
             if (speedBootsButton != null)
                 speedBootsButton.onClick.AddListener(() =>
                 {
-                    if (upgradeSystem != null && upgradeSystem.TryBuySpeedBoots())
+                    if (upgradeSystem == null) return;
+                    if (upgradeSystem.TryBuySpeedBoots())
                         SetStatus("Sepatu Koki Terpasang (+25% kecepatan)");
+                    else
+                        SetStatus(upgradeSystem.LastFailureMessage);
                 });
 
             if (extendedReachButton != null)
                 extendedReachButton.onClick.AddListener(() =>
                 {
-                    if (upgradeSystem != null && upgradeSystem.TryBuyExtendedReach())
-                        SetStatus("Penjepit Panjang Terbuka");
+                    if (upgradeSystem == null) return;
+                    if (upgradeSystem.TryBuyExtendedReach())
+                        SetStatus("Penjepit Panjang Terbuka (3.5m)");
+                    else
+                        SetStatus(upgradeSystem.LastFailureMessage);
                 });
 
             if (deepSanitizerButton != null)
                 deepSanitizerButton.onClick.AddListener(() =>
                 {
-                    if (upgradeSystem != null && upgradeSystem.TryBuyDeepSanitizer())
+                    if (upgradeSystem == null) return;
+                    if (upgradeSystem.TryBuyDeepSanitizer())
                         SetStatus("Sanitizer Menyeluruh Digunakan (+25 Kebersihan)");
+                    else
+                        SetStatus(upgradeSystem.LastFailureMessage);
                 });
         }
 

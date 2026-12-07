@@ -23,6 +23,7 @@ namespace FoodTruckHustle
 
         [SerializeField] AudioSource sfxSource;
         [SerializeField] AudioSource bgmSource;
+        AudioSource chopSfxSource;
         [SerializeField] AudioClip bgmClip;
         [SerializeField, Range(0f, 1f)] float masterVolume = 0.8f;
         [SerializeField, Range(0f, 1f)] float bgmVolume = 0.28f;
@@ -61,6 +62,15 @@ namespace FoodTruckHustle
                 if (sfxSource == null) sfxSource = gameObject.AddComponent<AudioSource>();
                 sfxSource.playOnAwake = false;
                 sfxSource.spatialBlend = 0f;
+            }
+
+            if (chopSfxSource == null)
+            {
+                var chopGo = new GameObject("Chop_AudioSource");
+                chopGo.transform.SetParent(transform, false);
+                chopSfxSource = chopGo.AddComponent<AudioSource>();
+                chopSfxSource.playOnAwake = false;
+                chopSfxSource.spatialBlend = 0f;
             }
 
             if (bgmSource == null)
@@ -136,6 +146,15 @@ namespace FoodTruckHustle
 
         public void StartBgm()
         {
+            if (chopSfxSource == null)
+            {
+                var chopGo = new GameObject("Chop_AudioSource");
+                chopGo.transform.SetParent(transform, false);
+                chopSfxSource = chopGo.AddComponent<AudioSource>();
+                chopSfxSource.playOnAwake = false;
+                chopSfxSource.spatialBlend = 0f;
+            }
+
             if (bgmSource == null) return;
             AudioClip clipToPlay = bgmClip != null ? bgmClip : GetOrCreateProceduralBgm();
             if (clipToPlay == null) return;
@@ -184,21 +203,24 @@ namespace FoodTruckHustle
         {
             if (string.IsNullOrEmpty(sfxId) || sfxSource == null) return;
 
-            sfxSource.pitch = string.Equals(sfxId, "chop", StringComparison.OrdinalIgnoreCase)
-                ? UnityEngine.Random.Range(0.92f, 1.08f)
-                : 1f;
+            bool isChop = string.Equals(sfxId, "chop", StringComparison.OrdinalIgnoreCase);
+            AudioSource targetSource = isChop && chopSfxSource != null ? chopSfxSource : sfxSource;
+            if (isChop)
+                targetSource.pitch = UnityEngine.Random.Range(0.92f, 1.08f);
+            else
+                sfxSource.pitch = 1f;
 
             if (clipMap.TryGetValue(sfxId, out var entry) && entry.clip != null)
             {
                 float vol = entry.volume > 0f ? entry.volume : 1f;
                 // AudioListener.volume already applies masterVolume; avoid quadratic double-attenuation
-                sfxSource.PlayOneShot(entry.clip, vol);
+                targetSource.PlayOneShot(entry.clip, vol);
                 return;
             }
 
             var fallback = GetOrCreateProceduralClip(sfxId);
             if (fallback != null)
-                sfxSource.PlayOneShot(fallback, 0.35f);
+                targetSource.PlayOneShot(fallback, 0.35f);
         }
 
         AudioClip GetOrCreateProceduralClip(string id)

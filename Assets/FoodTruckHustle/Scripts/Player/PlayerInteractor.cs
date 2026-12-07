@@ -94,33 +94,45 @@ namespace FoodTruckHustle
                 hitBuffer[j + 1] = key;
             }
 
-            // Prefer direct FoodItem hits when empty-handed (so you can grab chicken inside an open Fridge or on a board/basket)
-            // and ignore hits whose collider contains the camera origin (distance == 0 from inside a trigger).
+            // Walk sorted hits from nearest to farthest:
+            // - Skip hits inside the camera origin or on the player's own colliders.
+            // - Ignore non-interactable triggers so they never block stations behind them.
+            // - Stop at solid non-interactable geometry (walls/counters) so players cannot reach through walls.
+            // - When empty-handed, prefer a directly reachable FoodItem (whose holder allows taking, e.g. not behind a closed fridge door).
             GameObject bestHit = null;
-            if (playerHand != null && !playerHand.HasItem)
+            GameObject firstInteractableHit = null;
+            bool emptyHanded = playerHand != null && !playerHand.HasItem;
+
+            for (int i = 0; i < hitCount; i++)
             {
-                for (int i = 0; i < hitCount; i++)
+                var h = hitBuffer[i];
+                if (h.distance <= 0.01f) continue;
+                if (h.collider.transform.IsChildOf(transform)) continue;
+
+                var go = h.collider.gameObject;
+                var hitFood = go.GetComponentInParent<FoodItem>();
+                var hitInteractable = go.GetComponentInParent<IInteractable>();
+                var hitHolder = go.GetComponentInParent<ItemHolder>();
+
+                bool isRelevant = hitFood != null || hitInteractable != null || hitHolder != null;
+                if (!isRelevant)
                 {
-                    var h = hitBuffer[i];
-                    if (h.distance <= 0.01f) continue;
-                    if (h.collider.GetComponentInParent<FoodItem>() != null)
-                    {
-                        bestHit = h.collider.gameObject;
-                        break;
-                    }
+                    if (h.collider.isTrigger) continue; // ignore decorative/zone triggers
+                    break; // solid wall or counter blocks anything behind it
                 }
+
+                if (emptyHanded && hitFood != null && (hitFood.Holder == null || hitFood.Holder.CanTake))
+                {
+                    bestHit = go;
+                    break;
+                }
+
+                if (firstInteractableHit == null)
+                    firstInteractableHit = go;
             }
 
             if (bestHit == null)
-            {
-                for (int i = 0; i < hitCount; i++)
-                {
-                    var h = hitBuffer[i];
-                    if (h.distance <= 0.01f) continue;
-                    bestHit = h.collider.gameObject;
-                    break;
-                }
-            }
+                bestHit = firstInteractableHit;
 
             if (bestHit == null)
             {
@@ -177,12 +189,13 @@ namespace FoodTruckHustle
             if (playerHand != null && !playerHand.HasItem && food != null)
             {
                 var cutting = food.Holder as CuttingStation;
-                bool canChopThis = cutting != null && cutting.CanInteract(gameObject);
+                bool isChoppableOnBoard = cutting != null && food.IsWhole && food.State != FoodState.Spoiled;
 
-                if (canChopThis)
+                if (isChoppableOnBoard)
                 {
-                    // E/LMB chops (hold to keep chopping), RMB/R picks the chicken back up.
-                    EmitPrompt($"[Tahan E] {cutting.Prompt}  |  [Klik Kanan] Ambil {food.DisplayName}", cutting.Progress01);
+                    // Stay on the chop branch even during the brief busy window between chops so E never accidentally picks up the chicken mid-chop.
+                    string chopPrompt = !string.IsNullOrEmpty(cutting.Prompt) ? cutting.Prompt : $"Potong {food.DisplayName}";
+                    EmitPrompt($"[Tahan E] {chopPrompt}  |  [Klik Kanan] Ambil {food.DisplayName}", cutting.Progress01);
                     if (primaryHeld)
                     {
                         if (cutting.CanInteract(gameObject))
@@ -191,7 +204,7 @@ namespace FoodTruckHustle
                             GameEvents.RaisePlaySfx("chop");
                         }
                     }
-                    else if (secondaryDown && (food.Holder == null || food.Holder.CanTake))
+                    else if (secondaryDown && cutting.CanInteract(gameObject) && (food.Holder == null || food.Holder.CanTake))
                     {
                         playerHand.TryGiveFood(food);
                         GameEvents.RaisePlaySfx("pickup");
@@ -298,6 +311,13 @@ namespace FoodTruckHustle
                     if (aimingAtFryer)
                         extra += "  |  [F] Masuk penggorengan (???)";
                     HandleStandardInteractable(interactable, primaryDown, primaryHeld, extra);
+                    return;
+                }
+
+                // CuttingStation mid-chop: keep showing chop progress instead of falling through to pickup on E.
+                if (interactable is CuttingStation busyCutting && !string.IsNullOrEmpty(busyCutting.Prompt))
+                {
+                    EmitPrompt($"[Tahan E] {busyCutting.Prompt}", busyCutting.Progress01);
                     return;
                 }
 

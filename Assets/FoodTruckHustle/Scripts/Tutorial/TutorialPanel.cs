@@ -21,7 +21,7 @@ namespace FoodTruckHustle
         static readonly Color XpGreen = new Color(0.24f, 0.76f, 0.40f, 1f);
 
         const float Px = 3f;              // one "Minecraft pixel" in reference-resolution units
-        const float Width = 640f, Height = 160f;
+        const float Width = 660f, Height = 188f;
         const float SlideSeconds = 0.25f;
 
         RectTransform toast;
@@ -91,8 +91,8 @@ namespace FoodTruckHustle
             title = Label(toast, "Title", font, 30, Yellow, TextAnchor.UpperLeft,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(left, -54f), new Vector2(-right, -12f));
             title.verticalOverflow = VerticalWrapMode.Overflow;
-            body = Label(toast, "Body", font, 22, Color.white, TextAnchor.UpperLeft,
-                Vector2.zero, Vector2.one, new Vector2(left, 38f), new Vector2(-right, -58f));
+            body = Label(toast, "Body", font, 20, Color.white, TextAnchor.UpperLeft,
+                Vector2.zero, Vector2.one, new Vector2(left, 42f), new Vector2(-right, -54f));
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.verticalOverflow = VerticalWrapMode.Overflow;
             var keys = Label(toast, "Keys", font, 16, Gray, TextAnchor.LowerRight,

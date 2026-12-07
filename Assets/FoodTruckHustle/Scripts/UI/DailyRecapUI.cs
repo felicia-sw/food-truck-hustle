@@ -72,7 +72,7 @@ namespace FoodTruckHustle
                     "Belanja & Sewa\n" +
                     "Target Jutawan\n\n" +
                     "Pembeli Puas / Kabur\n" +
-                    "Kebersihan (SDG 3)";
+                    "Kebersihan Dapur";
 
                 summaryValuesText.text =
                     $"{CurrencyFormatter.FormatFull(recap.totalRevenue)}\n" +
