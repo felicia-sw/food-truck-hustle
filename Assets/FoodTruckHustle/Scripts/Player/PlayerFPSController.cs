@@ -42,6 +42,7 @@ namespace FoodTruckHustle
         InputAction crouchAction;
         InputAction pauseAction;
 
+        Camera playerCamera;
         GameState currentState;
         float pitch;
         float verticalVelocity;
@@ -66,11 +67,9 @@ namespace FoodTruckHustle
             controller = GetComponent<CharacterController>();
             currentState = initialState;
 
-            if (cameraPivot == null)
-            {
-                var cam = GetComponentInChildren<Camera>();
-                if (cam != null) cameraPivot = cam.transform;
-            }
+            playerCamera = GetComponentInChildren<Camera>();
+            if (cameraPivot == null && playerCamera != null)
+                cameraPivot = playerCamera.transform;
 
             if (inputActions != null)
             {
@@ -86,6 +85,7 @@ namespace FoodTruckHustle
         void OnEnable()
         {
             GameEvents.OnGameStateChanged += OnGameStateChanged;
+            GameSettings.OnSettingsChanged += ApplyCameraSettings;
             moveAction?.Enable();
             lookAction?.Enable();
             sprintAction?.Enable();
@@ -97,6 +97,7 @@ namespace FoodTruckHustle
         void OnDisable()
         {
             GameEvents.OnGameStateChanged -= OnGameStateChanged;
+            GameSettings.OnSettingsChanged -= ApplyCameraSettings;
             moveAction?.Disable();
             lookAction?.Disable();
             sprintAction?.Disable();
@@ -111,7 +112,15 @@ namespace FoodTruckHustle
                 float x = cameraPivot.localEulerAngles.x;
                 pitch = x > 180f ? x - 360f : x;
             }
+            ApplyCameraSettings();
             ApplyCursorState();
+        }
+
+        void ApplyCameraSettings()
+        {
+            if (playerCamera == null) playerCamera = GetComponentInChildren<Camera>();
+            if (playerCamera != null)
+                playerCamera.fieldOfView = GameSettings.FieldOfView;
         }
 
         void Update()
@@ -163,8 +172,10 @@ namespace FoodTruckHustle
             Vector2 delta = lookAction.ReadValue<Vector2>();
             if (delta.sqrMagnitude < 0.00001f) return;
 
-            transform.Rotate(Vector3.up, delta.x * mouseSensitivity);
-            pitch = Mathf.Clamp(pitch - delta.y * mouseSensitivity, minPitch, maxPitch);
+            float sens = mouseSensitivity * GameSettings.MouseSensitivity;
+            float ySign = GameSettings.InvertY ? 1f : -1f;
+            transform.Rotate(Vector3.up, delta.x * sens);
+            pitch = Mathf.Clamp(pitch + delta.y * sens * ySign, minPitch, maxPitch);
 
             if (cameraPivot != null)
                 cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);

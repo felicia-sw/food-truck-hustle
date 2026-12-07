@@ -11,6 +11,8 @@ namespace FoodTruckHustle
     public class PauseMenuUI : MonoBehaviour
     {
         [SerializeField] Button resumeButton;
+        [SerializeField] Button settingsButton;
+        [SerializeField] Button saveLoadButton;
         [SerializeField] Button howToPlayButton;
         [SerializeField] Button restartDayButton;
         [SerializeField] Button mainMenuButton;
@@ -41,8 +43,10 @@ namespace FoodTruckHustle
 
         void Awake()
         {
-            EnsureHowToPlayButton();
+            EnsurePauseButtons();
             if (resumeButton != null) resumeButton.onClick.AddListener(OnResumeClicked);
+            if (settingsButton != null) settingsButton.onClick.AddListener(OnSettingsClicked);
+            if (saveLoadButton != null) saveLoadButton.onClick.AddListener(OnSaveLoadClicked);
             if (howToPlayButton != null) howToPlayButton.onClick.AddListener(OnHowToPlayClicked);
             if (restartDayButton != null) restartDayButton.onClick.AddListener(OnRestartDayClicked);
             if (mainMenuButton != null) mainMenuButton.onClick.AddListener(OnMainMenuClicked);
@@ -52,59 +56,104 @@ namespace FoodTruckHustle
             if (confirmNoButton != null) confirmNoButton.onClick.AddListener(OnConfirmMainMenuNo);
         }
 
-        void EnsureHowToPlayButton()
+        void EnsurePauseButtons()
         {
-            if (howToPlayButton != null || restartDayButton == null) return;
+            if (restartDayButton == null) return;
 
-            var clone = Instantiate(restartDayButton.gameObject, restartDayButton.transform.parent);
-            clone.name = "HowToPlayButton";
-            howToPlayButton = clone.GetComponent<Button>();
-            howToPlayButton.onClick = new Button.ButtonClickedEvent();
-
-            var label = clone.GetComponentInChildren<Text>(true);
-            if (label != null)
+            if (settingsButton == null)
             {
-                label.text = "CARA MAIN / KONTROL";
-                label.color = new Color(0.23f, 0.14f, 0.08f, 1f);
+                var clone = Instantiate(restartDayButton.gameObject, restartDayButton.transform.parent);
+                clone.name = "SettingsButton";
+                settingsButton = clone.GetComponent<Button>();
+                settingsButton.onClick = new Button.ButtonClickedEvent();
+                var lbl = clone.GetComponentInChildren<Text>(true);
+                if (lbl != null) { lbl.text = "PENGATURAN"; lbl.color = Color.white; }
+                var img = clone.GetComponent<Image>();
+                if (img != null) img.color = new Color(0.24f, 0.44f, 0.68f, 1f);
             }
 
-            var img = clone.GetComponent<Image>();
-            if (img != null) img.color = new Color(0.95f, 0.87f, 0.72f, 1f);
+            if (saveLoadButton == null)
+            {
+                var clone = Instantiate(restartDayButton.gameObject, restartDayButton.transform.parent);
+                clone.name = "SaveLoadButton";
+                saveLoadButton = clone.GetComponent<Button>();
+                saveLoadButton.onClick = new Button.ButtonClickedEvent();
+                var lbl = clone.GetComponentInChildren<Text>(true);
+                if (lbl != null) { lbl.text = "SIMPAN / MUAT"; lbl.color = Color.white; }
+                var img = clone.GetComponent<Image>();
+                if (img != null) img.color = new Color(0.18f, 0.55f, 0.28f, 1f);
+            }
+
+            if (howToPlayButton == null)
+            {
+                var clone = Instantiate(restartDayButton.gameObject, restartDayButton.transform.parent);
+                clone.name = "HowToPlayButton";
+                howToPlayButton = clone.GetComponent<Button>();
+                howToPlayButton.onClick = new Button.ButtonClickedEvent();
+
+                var label = clone.GetComponentInChildren<Text>(true);
+                if (label != null)
+                {
+                    label.text = "CARA MAIN / KONTROL";
+                    label.color = new Color(0.23f, 0.14f, 0.08f, 1f);
+                }
+
+                var img = clone.GetComponent<Image>();
+                if (img != null) img.color = new Color(0.95f, 0.87f, 0.72f, 1f);
+            }
 
             var board = transform.Find("PauseBoard") as RectTransform;
-            var resRt = resumeButton != null ? resumeButton.GetComponent<RectTransform>() : null;
-            var rstRt = restartDayButton.GetComponent<RectTransform>();
-            var menuRt = mainMenuButton != null ? mainMenuButton.GetComponent<RectTransform>() : null;
-            var helpRt = clone.GetComponent<RectTransform>();
-
-            if (resRt != null && rstRt != null && menuRt != null && helpRt != null)
+            var ordered = new[]
             {
-                const float topHeaderBottom = 102f; // Awning (38px) + PauseTitle (-54, h=48)
-                const float titleToFirstGap = 26f;
-                const float buttonGap = 14f;
-                const float bottomPadding = 42f;
+                resumeButton != null ? resumeButton.GetComponent<RectTransform>() : null,
+                saveLoadButton != null ? saveLoadButton.GetComponent<RectTransform>() : null,
+                settingsButton != null ? settingsButton.GetComponent<RectTransform>() : null,
+                howToPlayButton != null ? howToPlayButton.GetComponent<RectTransform>() : null,
+                restartDayButton.GetComponent<RectTransform>(),
+                mainMenuButton != null ? mainMenuButton.GetComponent<RectTransform>() : null
+            };
 
-                float btnH = rstRt.sizeDelta.y > 0f ? rstRt.sizeDelta.y : 68f;
-                float step = btnH + buttonGap;
-                float totalHeight = topHeaderBottom + titleToFirstGap + (4f * btnH) + (3f * buttonGap) + bottomPadding;
+            const float topHeaderBottom = 100f;
+            const float titleToFirstGap = 18f;
+            const float btnH = 54f;
+            const float buttonGap = 11f;
+            const float bottomPadding = 30f;
 
-                if (board != null)
-                    board.sizeDelta = new Vector2(board.sizeDelta.x, totalHeight);
+            int count = 0;
+            foreach (var rt in ordered) if (rt != null) count++;
+            float totalHeight = topHeaderBottom + titleToFirstGap + (count * btnH) + (Mathf.Max(0, count - 1) * buttonGap) + bottomPadding;
 
-                float halfH = totalHeight * 0.5f;
-                float firstCenterY = halfH - topHeaderBottom - titleToFirstGap - (btnH * 0.5f);
+            if (board != null)
+                board.sizeDelta = new Vector2(board.sizeDelta.x, totalHeight);
 
-                resRt.anchoredPosition = new Vector2(resRt.anchoredPosition.x, firstCenterY);
-                helpRt.anchoredPosition = new Vector2(rstRt.anchoredPosition.x, firstCenterY - step);
-                rstRt.anchoredPosition = new Vector2(rstRt.anchoredPosition.x, firstCenterY - (step * 2f));
-                menuRt.anchoredPosition = new Vector2(menuRt.anchoredPosition.x, firstCenterY - (step * 3f));
+            float y = (totalHeight * 0.5f) - topHeaderBottom - titleToFirstGap - (btnH * 0.5f);
+            foreach (var rt in ordered)
+            {
+                if (rt == null) continue;
+                rt.sizeDelta = new Vector2(rt.sizeDelta.x, btnH);
+                rt.anchoredPosition = new Vector2(0f, y);
+                y -= (btnH + buttonGap);
             }
+        }
+
+        public void OnSettingsClicked()
+        {
+            GameEvents.RaisePlaySfx("click");
+            SettingsModalUI.Show(transform.root);
+        }
+
+        public void OnSaveLoadClicked()
+        {
+            GameEvents.RaisePlaySfx("click");
+            SaveLoadModalUI.Show(transform.root, allowSave: true);
         }
 
         void OnEnable()
         {
             if (confirmQuitPanel != null) confirmQuitPanel.SetActive(false);
             HowToPlayModalUI.HideIfOpen();
+            SettingsModalUI.HideIfOpen();
+            SaveLoadModalUI.HideIfOpen();
             float vol = AudioManager.Instance != null ? AudioManager.Instance.MasterVolume : GameSettings.MasterVolume;
             if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(vol);
             RefreshMuteIcon(vol);

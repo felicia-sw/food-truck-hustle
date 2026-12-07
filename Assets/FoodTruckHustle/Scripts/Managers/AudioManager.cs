@@ -25,16 +25,53 @@ namespace FoodTruckHustle
         [SerializeField] AudioSource bgmSource;
         AudioSource chopSfxSource;
         [SerializeField] AudioClip bgmClip;
+        [SerializeField] AudioClip[] bgmTracks;
         [SerializeField, Range(0f, 1f)] float masterVolume = 0.8f;
         [SerializeField, Range(0f, 1f)] float bgmVolume = 0.28f;
+        [SerializeField, Range(0f, 1f)] float musicVolumeScale = 0.7f;
+        [SerializeField, Range(0f, 1f)] float sfxVolumeScale = 0.85f;
         [SerializeField] bool playBgmOnStart = true;
         [SerializeField] SfxEntry[] clips;
 
+        public static readonly string[] BgmTrackNames =
+        {
+            "Cozy Kitchen",
+            "Seoul Street Rush",
+            "Night Market Lo-Fi",
+            "Nusantara Groove"
+        };
+
+        public static int BgmTrackCount => BgmTrackNames.Length;
+        public static string GetBgmTrackName(int index)
+        {
+            int i = Mathf.Clamp(index, 0, BgmTrackNames.Length - 1);
+            return BgmTrackNames[i];
+        }
+
         readonly Dictionary<string, SfxEntry> clipMap = new Dictionary<string, SfxEntry>(StringComparer.OrdinalIgnoreCase);
         readonly Dictionary<string, AudioClip> proceduralCache = new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
-        static AudioClip cachedProceduralBgm;
+        static readonly AudioClip[] cachedProceduralBgms = new AudioClip[4];
+        int currentBgmTrackIndex;
         float bgmDuckMultiplier = 1f;
         bool isUrgentBgmPitch;
+
+        public int CurrentBgmTrackIndex => currentBgmTrackIndex;
+
+        public float MusicVolume
+        {
+            get => musicVolumeScale;
+            set
+            {
+                musicVolumeScale = Mathf.Clamp01(value);
+                UpdateBgmVolume();
+            }
+        }
+
+        public float SfxVolume
+        {
+            get => sfxVolumeScale;
+            set => sfxVolumeScale = Mathf.Clamp01(value);
+        }
 
         public float MasterVolume
         {
@@ -85,6 +122,9 @@ namespace FoodTruckHustle
 
             RebuildClipMap();
             masterVolume = GameSettings.MasterVolume;
+            musicVolumeScale = GameSettings.MusicVolume;
+            sfxVolumeScale = GameSettings.SfxVolume;
+            currentBgmTrackIndex = GameSettings.BgmTrackIndex;
             AudioListener.volume = masterVolume;
             UpdateBgmVolume();
         }
@@ -144,6 +184,35 @@ namespace FoodTruckHustle
                 bgmSource.pitch = urgent ? 1.05f : 1.0f;
         }
 
+        public void SetBgmTrack(int trackIndex)
+        {
+            int clamped = Mathf.Clamp(trackIndex, 0, BgmTrackCount - 1);
+            currentBgmTrackIndex = clamped;
+            if (bgmSource == null) return;
+
+            AudioClip clipToPlay = ResolveBgmClip(clamped);
+            if (clipToPlay == null) return;
+
+            if (bgmSource.clip != clipToPlay)
+            {
+                bgmSource.clip = clipToPlay;
+                bgmSource.time = 0f;
+            }
+            bgmSource.loop = true;
+            UpdateBgmVolume();
+            if (!bgmSource.isPlaying)
+                bgmSource.Play();
+        }
+
+        AudioClip ResolveBgmClip(int index)
+        {
+            if (bgmTracks != null && index >= 0 && index < bgmTracks.Length && bgmTracks[index] != null)
+                return bgmTracks[index];
+            if (index == 0 && bgmClip != null)
+                return bgmClip;
+            return GetOrCreateProceduralBgm(index);
+        }
+
         public void StartBgm()
         {
             if (chopSfxSource == null)
@@ -156,7 +225,7 @@ namespace FoodTruckHustle
             }
 
             if (bgmSource == null) return;
-            AudioClip clipToPlay = bgmClip != null ? bgmClip : GetOrCreateProceduralBgm();
+            AudioClip clipToPlay = ResolveBgmClip(currentBgmTrackIndex);
             if (clipToPlay == null) return;
 
             if (bgmSource.clip != clipToPlay)
@@ -171,7 +240,7 @@ namespace FoodTruckHustle
         void UpdateBgmVolume()
         {
             if (bgmSource != null)
-                bgmSource.volume = bgmVolume * bgmDuckMultiplier;
+                bgmSource.volume = bgmVolume * musicVolumeScale * bgmDuckMultiplier;
         }
 
         void OnDestroy()
@@ -212,7 +281,7 @@ namespace FoodTruckHustle
 
             if (clipMap.TryGetValue(sfxId, out var entry) && entry.clip != null)
             {
-                float vol = entry.volume > 0f ? entry.volume : 1f;
+                float vol = (entry.volume > 0f ? entry.volume : 1f) * sfxVolumeScale;
                 // AudioListener.volume already applies masterVolume; avoid quadratic double-attenuation
                 targetSource.PlayOneShot(entry.clip, vol);
                 return;
@@ -220,7 +289,7 @@ namespace FoodTruckHustle
 
             var fallback = GetOrCreateProceduralClip(sfxId);
             if (fallback != null)
-                targetSource.PlayOneShot(fallback, 0.35f);
+                targetSource.PlayOneShot(fallback, 0.35f * sfxVolumeScale);
         }
 
         AudioClip GetOrCreateProceduralClip(string id)
@@ -252,11 +321,25 @@ namespace FoodTruckHustle
             return clip;
         }
 
-        static AudioClip GetOrCreateProceduralBgm()
+        static AudioClip GetOrCreateProceduralBgm(int trackIndex)
         {
-            if (cachedProceduralBgm != null) return cachedProceduralBgm;
+            int idx = Mathf.Clamp(trackIndex, 0, cachedProceduralBgms.Length - 1);
+            if (cachedProceduralBgms[idx] != null) return cachedProceduralBgms[idx];
 
-            // Cozy 16-beat (8-second) cafe/food-truck loop at 120 BPM (Cmaj7 -> Am7 -> Fmaj7 -> G7)
+            AudioClip clip = idx switch
+            {
+                1 => BuildSeoulStreetRushBgm(),
+                2 => BuildNightMarketLoFiBgm(),
+                3 => BuildNusantaraGrooveBgm(),
+                _ => BuildCozyKitchenBgm(),
+            };
+            cachedProceduralBgms[idx] = clip;
+            return clip;
+        }
+
+        static AudioClip BuildCozyKitchenBgm()
+        {
+            // Track 0: Cozy 16-beat (8-second) cafe/food-truck loop at 120 BPM (Cmaj7 -> Am7 -> Fmaj7 -> G7)
             const int sampleRate = 22050;
             const float beatDur = 0.5f;
             const int totalBeats = 16;
@@ -318,9 +401,209 @@ namespace FoodTruckHustle
                 data[totalSamples - 1 - i] *= k;
             }
 
-            cachedProceduralBgm = AudioClip.Create("BGM_FoodTruckCozy", totalSamples, 1, sampleRate, false);
-            cachedProceduralBgm.SetData(data, 0);
-            return cachedProceduralBgm;
+            var clip = AudioClip.Create("BGM_FoodTruckCozy", totalSamples, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        static AudioClip BuildSeoulStreetRushBgm()
+        {
+            // Track 1: Upbeat 128 BPM K-Pop / Street Rush synth groove in G Major (G -> Em -> C -> D)
+            const int sampleRate = 22050;
+            const float beatDur = 0.46875f; // 128 BPM
+            const int totalBeats = 16;
+            int totalSamples = Mathf.RoundToInt(sampleRate * beatDur * totalBeats);
+            float[] data = new float[totalSamples];
+
+            float[] bassRoots = { 98.00f, 82.41f, 130.81f, 146.83f }; // G2, E2, C3, D3
+            float[] lead =
+            {
+                392.00f, 440.00f, 493.88f, 587.33f,
+                659.25f, 587.33f, 493.88f, 440.00f,
+                523.25f, 587.33f, 659.25f, 783.99f,
+                739.99f, 659.25f, 587.33f, 493.88f
+            };
+            float[][] chords =
+            {
+                new[] { 196.00f, 246.94f, 293.66f },
+                new[] { 164.81f, 196.00f, 246.94f },
+                new[] { 261.63f, 329.63f, 392.00f },
+                new[] { 293.66f, 369.99f, 440.00f },
+            };
+
+            for (int i = 0; i < totalSamples; i++)
+            {
+                float t = (float)i / sampleRate;
+                int beatIdx = Mathf.Clamp(Mathf.FloorToInt(t / beatDur), 0, totalBeats - 1);
+                int barIdx = beatIdx / 4;
+                float beatT = t - beatIdx * beatDur;
+                float eighthT = beatT % (beatDur * 0.5f);
+
+                // Punchy octave bass on 8th notes
+                float bassFreq = (beatT < beatDur * 0.5f) ? bassRoots[barIdx] : bassRoots[barIdx] * 2f;
+                float bassEnv = Mathf.Exp(-7.5f * eighthT);
+                float bass = Mathf.Sin(2f * Mathf.PI * bassFreq * t) * bassEnv * 0.24f;
+
+                // Bright staccato synth chord stab on off-beats
+                float stabEnv = Mathf.Exp(-9.0f * beatT);
+                float chord = 0f;
+                var cn = chords[barIdx];
+                for (int n = 0; n < cn.Length; n++)
+                    chord += Mathf.Sin(2f * Mathf.PI * cn[n] * t);
+                chord = (chord / cn.Length) * stabEnv * 0.14f;
+
+                // Bright square-ish pop lead
+                float melEnv = Mathf.Clamp01(beatT / 0.01f) * Mathf.Exp(-4.2f * beatT);
+                float f = lead[beatIdx];
+                float mel = (Mathf.Sin(2f * Mathf.PI * f * t)
+                    + 0.30f * Mathf.Sin(6f * Mathf.PI * f * t)
+                    + 0.12f * Mathf.Sin(10f * Mathf.PI * f * t)) * melEnv * 0.16f;
+
+                // Soft hi-hat tick via high-frequency metallic sum
+                float hatEnv = Mathf.Exp(-45f * eighthT);
+                float hat = (Mathf.Sin(2f * Mathf.PI * 5320f * t) + Mathf.Sin(2f * Mathf.PI * 7190f * t)) * hatEnv * 0.03f;
+
+                data[i] = Mathf.Clamp(bass + chord + mel + hat, -0.75f, 0.75f);
+            }
+
+            ApplyLoopCrossfade(data);
+            var clip = AudioClip.Create("BGM_SeoulStreetRush", totalSamples, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        static AudioClip BuildNightMarketLoFiBgm()
+        {
+            // Track 2: Chill 84 BPM Night Market Lo-Fi in D minor 7 (Dm7 -> Gm7 -> C9 -> Fmaj7)
+            const int sampleRate = 22050;
+            const float beatDur = 0.71428f; // 84 BPM
+            const int totalBeats = 16;
+            int totalSamples = Mathf.RoundToInt(sampleRate * beatDur * totalBeats);
+            float[] data = new float[totalSamples];
+
+            float[] bassRoots = { 73.42f, 98.00f, 65.41f, 87.31f }; // D2, G2, C2, F2
+            float[][] chords =
+            {
+                new[] { 293.66f, 349.23f, 440.00f, 523.25f }, // Dm7
+                new[] { 196.00f, 233.08f, 293.66f, 349.23f }, // Gm7
+                new[] { 261.63f, 329.63f, 392.00f, 466.16f }, // C7
+                new[] { 174.61f, 220.00f, 261.63f, 329.63f }, // Fmaj7
+            };
+            float[] melody =
+            {
+                587.33f, 523.25f, 440.00f, 523.25f,
+                466.16f, 440.00f, 349.23f, 392.00f,
+                440.00f, 523.25f, 466.16f, 392.00f,
+                349.23f, 440.00f, 523.25f, 440.00f
+            };
+
+            for (int i = 0; i < totalSamples; i++)
+            {
+                float t = (float)i / sampleRate;
+                int beatIdx = Mathf.Clamp(Mathf.FloorToInt(t / beatDur), 0, totalBeats - 1);
+                int barIdx = beatIdx / 4;
+                float beatT = t - beatIdx * beatDur;
+                float barT = t - barIdx * (beatDur * 4f);
+
+                // Warm sub bass
+                float bassEnv = Mathf.Exp(-2.0f * (barT % (beatDur * 2f)));
+                float bass = Mathf.Sin(2f * Mathf.PI * bassRoots[barIdx] * t) * bassEnv * 0.26f;
+
+                // Gentle Rhodes electric piano with subtle tremolo
+                float trem = 0.85f + 0.15f * Mathf.Sin(2f * Mathf.PI * 3.8f * t);
+                float padEnv = Mathf.Exp(-0.85f * barT) * 0.75f + 0.25f;
+                float pad = 0f;
+                var cn = chords[barIdx];
+                for (int n = 0; n < cn.Length; n++)
+                    pad += Mathf.Sin(2f * Mathf.PI * cn[n] * t) + 0.15f * Mathf.Sin(4f * Mathf.PI * cn[n] * t);
+                pad = (pad / cn.Length) * padEnv * trem * 0.17f;
+
+                // Mellow bell-like lo-fi melody on every other beat
+                float mel = 0f;
+                if (beatIdx % 2 == 0)
+                {
+                    float melEnv = Mathf.Clamp01(beatT / 0.025f) * Mathf.Exp(-3.0f * beatT);
+                    mel = Mathf.Sin(2f * Mathf.PI * melody[beatIdx] * t) * melEnv * 0.16f;
+                }
+
+                data[i] = Mathf.Clamp(bass + pad + mel, -0.75f, 0.75f);
+            }
+
+            ApplyLoopCrossfade(data);
+            var clip = AudioClip.Create("BGM_NightMarketLoFi", totalSamples, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        static AudioClip BuildNusantaraGrooveBgm()
+        {
+            // Track 3: Bright Indonesian Nusantara Street Groove (Slendro-inspired pentatonic 112 BPM)
+            const int sampleRate = 22050;
+            const float beatDur = 0.53571f; // 112 BPM
+            const int totalBeats = 16;
+            int totalSamples = Mathf.RoundToInt(sampleRate * beatDur * totalBeats);
+            float[] data = new float[totalSamples];
+
+            // Pentatonic scale (C, D, E, G, A) for warm Javanese/Nusantara street-food vibe
+            float[] gongRoots = { 130.81f, 146.83f, 164.81f, 196.00f }; // C3, D3, E3, G3
+            float[] saronA =
+            {
+                523.25f, 587.33f, 659.25f, 783.99f,
+                880.00f, 783.99f, 659.25f, 587.33f,
+                523.25f, 659.25f, 783.99f, 659.25f,
+                587.33f, 659.25f, 523.25f, 392.00f
+            };
+            float[] saronB =
+            {
+                261.63f, 392.00f, 329.63f, 440.00f,
+                392.00f, 523.25f, 440.00f, 392.00f,
+                329.63f, 392.00f, 440.00f, 523.25f,
+                392.00f, 329.63f, 293.66f, 261.63f
+            };
+
+            for (int i = 0; i < totalSamples; i++)
+            {
+                float t = (float)i / sampleRate;
+                int beatIdx = Mathf.Clamp(Mathf.FloorToInt(t / beatDur), 0, totalBeats - 1);
+                int barIdx = beatIdx / 4;
+                float beatT = t - beatIdx * beatDur;
+                float halfBeatT = beatT % (beatDur * 0.5f);
+                float barT = t - barIdx * (beatDur * 4f);
+
+                // Resonant low gong pulse on bar downbeat
+                float gongEnv = Mathf.Exp(-1.6f * barT);
+                float gong = (Mathf.Sin(2f * Mathf.PI * gongRoots[barIdx] * t)
+                    + 0.35f * Mathf.Sin(2f * Mathf.PI * gongRoots[barIdx] * 1.5f * t)) * gongEnv * 0.22f;
+
+                // Interlocking metallic saron/gamelan shimmer (fundamental + inharmonic overtone)
+                float melEnv = Mathf.Clamp01(beatT / 0.008f) * Mathf.Exp(-4.8f * beatT);
+                float f1 = saronA[beatIdx];
+                float chime1 = (Mathf.Sin(2f * Mathf.PI * f1 * t)
+                    + 0.28f * Mathf.Sin(2f * Mathf.PI * (f1 * 2.02f) * t)) * melEnv * 0.16f;
+
+                // Counter-pattern on half-beats
+                float mel2Env = Mathf.Clamp01(halfBeatT / 0.008f) * Mathf.Exp(-6.5f * halfBeatT);
+                float f2 = saronB[beatIdx];
+                float chime2 = Mathf.Sin(2f * Mathf.PI * f2 * t) * mel2Env * 0.14f;
+
+                data[i] = Mathf.Clamp(gong + chime1 + chime2, -0.75f, 0.75f);
+            }
+
+            ApplyLoopCrossfade(data);
+            var clip = AudioClip.Create("BGM_NusantaraGroove", totalSamples, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        static void ApplyLoopCrossfade(float[] data)
+        {
+            int fadeSamples = Mathf.Min(441, data.Length / 10);
+            for (int i = 0; i < fadeSamples; i++)
+            {
+                float k = (float)i / fadeSamples;
+                data[i] *= k;
+                data[data.Length - 1 - i] *= k;
+            }
         }
 
         static AudioClip BuildTone(float freq, float duration, float decay)

@@ -503,6 +503,35 @@ namespace FoodTruckHustle
         public bool LoadSavedGame()
         {
             if (!SaveSystem.Load(out var save)) return false;
+            return LoadSavedGameData(save);
+        }
+
+        public bool SaveToSlot(int slotIndex)
+        {
+            var data = SaveSystem.CaptureCurrentState();
+            bool ok = SaveSystem.SaveToSlot(slotIndex, data);
+            if (ok)
+            {
+                GameEvents.RaisePlaySfx("save");
+                KitchenFeedback.Say($"Progres disimpan ke Slot {slotIndex}!");
+            }
+            return ok;
+        }
+
+        public bool LoadFromSlot(int slotIndex)
+        {
+            if (!SaveSystem.LoadFromSlot(slotIndex, out var save)) return false;
+            if (save.needsCityPick && Application.CanStreamedLevelBeLoaded("MapSelect"))
+            {
+                OpenMapSelectFromSave(save);
+                return true;
+            }
+            return LoadSavedGameData(save);
+        }
+
+        public bool LoadSavedGameData(GameSaveData save)
+        {
+            if (save == null) return false;
 
             pendingRunSnapshot = null;
             pendingSnapshotHasDailyRecovery = false;
@@ -871,6 +900,18 @@ namespace FoodTruckHustle
             if (AlthafGorengEasterEggUI.IsOpenOrClosedThisFrame)
             {
                 AlthafGorengEasterEggUI.CloseIfOpen();
+                return;
+            }
+
+            if (SettingsModalUI.IsOpenOrClosedThisFrame)
+            {
+                SettingsModalUI.HideIfOpen();
+                return;
+            }
+
+            if (SaveLoadModalUI.IsOpenOrClosedThisFrame)
+            {
+                SaveLoadModalUI.HideIfOpen();
                 return;
             }
 

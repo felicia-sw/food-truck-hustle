@@ -56,7 +56,9 @@ namespace FoodTruckHustle
     public static class SaveSystem
     {
         const string FileName = "foodtruck_save.json";
+        public const int SlotCount = 3;
         static string SavePath => Path.Combine(Application.persistentDataPath, FileName);
+        static string GetSlotPath(int slotIndex) => Path.Combine(Application.persistentDataPath, $"foodtruck_slot_{Mathf.Clamp(slotIndex, 1, SlotCount)}.json");
 
         public static bool HasSave()
         {
@@ -64,7 +66,32 @@ namespace FoodTruckHustle
             catch { return false; }
         }
 
-        public static bool Save(GameSaveData data)
+        public static bool HasSlot(int slotIndex)
+        {
+            if (slotIndex < 1 || slotIndex > SlotCount) return false;
+            try { return File.Exists(GetSlotPath(slotIndex)); }
+            catch { return false; }
+        }
+
+        public static bool HasAnySave()
+        {
+            if (HasSave()) return true;
+            for (int i = 1; i <= SlotCount; i++)
+                if (HasSlot(i)) return true;
+            return false;
+        }
+
+        public static bool Save(GameSaveData data) => WriteJson(SavePath, data);
+
+        public static bool SaveToSlot(int slotIndex, GameSaveData data)
+        {
+            if (slotIndex < 1 || slotIndex > SlotCount) return false;
+            bool ok = WriteJson(GetSlotPath(slotIndex), data);
+            if (ok) WriteJson(SavePath, data); // keep auto-save / Continue synced with latest manual save
+            return ok;
+        }
+
+        static bool WriteJson(string path, GameSaveData data)
         {
             if (data == null) return false;
             try
@@ -72,12 +99,12 @@ namespace FoodTruckHustle
                 Directory.CreateDirectory(Application.persistentDataPath);
                 data.savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
                 string json = JsonUtility.ToJson(data, prettyPrint: true);
-                string tmpPath = SavePath + ".tmp";
+                string tmpPath = path + ".tmp";
                 File.WriteAllText(tmpPath, json);
-                if (File.Exists(SavePath))
-                    File.Replace(tmpPath, SavePath, null);
+                if (File.Exists(path))
+                    File.Replace(tmpPath, path, null);
                 else
-                    File.Move(tmpPath, SavePath);
+                    File.Move(tmpPath, path);
                 return true;
             }
             catch (Exception ex)
@@ -87,13 +114,22 @@ namespace FoodTruckHustle
             }
         }
 
-        public static bool Load(out GameSaveData data)
+        public static bool Load(out GameSaveData data) => ReadJson(SavePath, out data);
+
+        public static bool LoadFromSlot(int slotIndex, out GameSaveData data)
+        {
+            data = null;
+            if (slotIndex < 1 || slotIndex > SlotCount) return false;
+            return ReadJson(GetSlotPath(slotIndex), out data);
+        }
+
+        static bool ReadJson(string path, out GameSaveData data)
         {
             data = null;
             try
             {
-                if (!File.Exists(SavePath)) return false;
-                string json = File.ReadAllText(SavePath);
+                if (!File.Exists(path)) return false;
+                string json = File.ReadAllText(path);
                 if (string.IsNullOrWhiteSpace(json)) return false;
                 data = JsonUtility.FromJson<GameSaveData>(json);
                 return data != null && data.currentDay >= 1;
@@ -105,11 +141,19 @@ namespace FoodTruckHustle
             }
         }
 
-        public static void DeleteSave()
+        public static void DeleteSave() => DeleteFile(SavePath);
+
+        public static void DeleteSlot(int slotIndex)
+        {
+            if (slotIndex < 1 || slotIndex > SlotCount) return;
+            DeleteFile(GetSlotPath(slotIndex));
+        }
+
+        static void DeleteFile(string path)
         {
             try
             {
-                if (File.Exists(SavePath)) File.Delete(SavePath);
+                if (File.Exists(path)) File.Delete(path);
             }
             catch (Exception ex)
             {
