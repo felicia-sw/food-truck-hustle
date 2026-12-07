@@ -29,8 +29,9 @@ namespace FoodTruckHustle
         [SerializeField] float minPatienceSeconds = 110f;
         [SerializeField] float maxPatienceSeconds = 150f;
         [SerializeField] float fastServePatienceThreshold = 0.55f;
-        [SerializeField] int fastServeTip = 4;
-        [SerializeField] int cleanTruckTipBonus = 3;
+        [SerializeField] int fastServeTip = 6000;
+        [SerializeField] int baseCleanTruckTip = 3000;
+        [SerializeField] int cleanTruckTipBonus = 5000;
         [SerializeField] float badFoodHygienePenalty = 12f;
         [SerializeField] float lostCustomerHygienePenalty = 5f;
 
@@ -38,13 +39,19 @@ namespace FoodTruckHustle
         int nextOrderSeq = 1;
         string preferredMenuItemId = string.Empty;
         float districtPatienceMultiplier = 1f;
+        float districtTipMultiplier = 1f;
+        float districtPopularMenuWeight = 0.50f;
+        DistrictOption activeDistrict = DistrictOption.DefaultDistricts[0];
 
         public IReadOnlyList<OrderData> ActiveOrders => activeOrders;
 
         public void SetActiveDistrict(DistrictOption district)
         {
+            activeDistrict = district;
             preferredMenuItemId = district.popularMenuItemId ?? string.Empty;
             districtPatienceMultiplier = district.patienceMultiplier > 0.2f ? district.patienceMultiplier : 1f;
+            districtTipMultiplier = district.tipMultiplier > 0.1f ? district.tipMultiplier : 1f;
+            districtPopularMenuWeight = district.popularMenuWeight > 0.05f ? Mathf.Clamp01(district.popularMenuWeight) : 0.50f;
         }
 
         void Awake()
@@ -167,19 +174,22 @@ namespace FoodTruckHustle
             }
 
             int sauceBonus = SauceUtility.GetBonusPrice(sauce);
-            int tip = sauceBonus;
-            if (order.Patience01 >= fastServePatienceThreshold) tip += fastServeTip;
-            if (HygieneManager.Instance != null && HygieneManager.Instance.IsTruckClean) tip += cleanTruckTipBonus;
+            int speedTip = order.Patience01 >= fastServePatienceThreshold
+                ? Mathf.RoundToInt(fastServeTip * districtTipMultiplier)
+                : 0;
+            bool isTruckClean = HygieneManager.Instance != null && HygieneManager.Instance.IsTruckClean;
+            int cleanTip = baseCleanTruckTip + (isTruckClean ? cleanTruckTipBonus : 0);
+            int tip = sauceBonus + speedTip + cleanTip;
 
             activeOrders.Remove(order);
             EconomyManager.Instance?.AddMoney(order.RewardPrice, tip);
             GameEvents.RaiseOrderCompleted(order.ToEventData(tip, "Tepat & cepat!"));
             order.Customer?.OnOrderServed(happy: true);
 
-            string sauceNote = sauce != SauceType.None ? $" + {SauceUtility.GetDisplayName(sauce)} (+${sauceBonus})" : "";
+            string sauceNote = sauce != SauceType.None ? $" + {SauceUtility.GetDisplayName(sauce)} (+{CurrencyFormatter.FormatCompact(sauceBonus)})" : "";
             feedback = tip > 0
-                ? $"Pesanan {order.DisplayName}{sauceNote} selesai! +${order.RewardPrice} (+${tip} tip/bonus)"
-                : $"Pesanan {order.DisplayName} selesai! +${order.RewardPrice}";
+                ? $"Pesanan {order.DisplayName}{sauceNote} selesai! +{CurrencyFormatter.FormatFull(order.RewardPrice)} (+{CurrencyFormatter.FormatFull(tip)} tip/bonus)"
+                : $"Pesanan {order.DisplayName} selesai! +{CurrencyFormatter.FormatFull(order.RewardPrice)}";
             return ServeResult.Success;
         }
 
@@ -215,8 +225,26 @@ namespace FoodTruckHustle
         {
             if (menuItems == null || menuItems.Length == 0) return null;
 
-            // 60% chance to order the selected district's popular menu item
-            if (!string.IsNullOrEmpty(preferredMenuItemId) && UnityEngine.Random.value < 0.60f)
+            // Weighted 4-menu city distribution (e.g. Yogya 50/20/15/15, Surabaya 15/15/15/55)
+            float totalWeight = 0f;
+            for (int i = 0; i < menuItems.Length; i++)
+                totalWeight += GetWeightForItem(menuItems[i]);
+
+            if (totalWeight > 0.001f)
+            {
+                float roll = UnityEngine.Random.value * totalWeight;
+                float accum = 0f;
+                for (int i = 0; i < menuItems.Length; i++)
+                {
+                    if (menuItems[i] == null) continue;
+                    accum += GetWeightForItem(menuItems[i]);
+                    if (roll <= accum)
+                        return menuItems[i];
+                }
+            }
+
+            // Fallback: preferred menu weight
+            if (!string.IsNullOrEmpty(preferredMenuItemId) && UnityEngine.Random.value < districtPopularMenuWeight)
             {
                 foreach (var item in menuItems)
                 {
@@ -232,6 +260,20 @@ namespace FoodTruckHustle
                 if (candidate != null) return candidate;
             }
             return null;
+        }
+
+        float GetWeightForItem(ItemData item)
+        {
+            if (item == null || string.IsNullOrEmpty(item.itemId)) return 0f;
+            float w = item.itemId.ToLowerInvariant() switch
+            {
+                "box_drumstick" => activeDistrict.drumstickWeight,
+                "box_wings"     => activeDistrict.wingsWeight,
+                "box_boneless"  => activeDistrict.bonelessWeight,
+                "box_combo"     => activeDistrict.comboWeight,
+                _               => 0.15f
+            };
+            return w > 0f ? w : 0.15f;
         }
     }
 }

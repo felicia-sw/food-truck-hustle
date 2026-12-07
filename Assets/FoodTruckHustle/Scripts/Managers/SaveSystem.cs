@@ -27,9 +27,9 @@ namespace FoodTruckHustle
     [Serializable]
     public class GameSaveData
     {
-        public int version = 2;
+        public int version = 3;
         public int currentDay = 1;
-        public int balance = 200;
+        public int balance = 600000;
         public float hygieneScore = 100f;
         public bool isTruckClean;
         public bool hasSpeedBoots;
@@ -37,6 +37,11 @@ namespace FoodTruckHustle
         public bool needsCityPick;
         public bool victoryReached;
         public int totalCustomersServed;
+        public int totalBoxesSold;
+        public int totalPiecesSold;
+        public float cumulativeHygieneScore;
+        public int completedDaysCount;
+        public bool hasSeenPrologue;
         public string activeDistrictId = "yogyakarta";
         public SavedFridgeItem[] fridgeItems = Array.Empty<SavedFridgeItem>();
         public CityProfitRecord[] cityRecords = Array.Empty<CityProfitRecord>();
@@ -64,6 +69,7 @@ namespace FoodTruckHustle
             if (data == null) return false;
             try
             {
+                Directory.CreateDirectory(Application.persistentDataPath);
                 data.savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
                 string json = JsonUtility.ToJson(data, prettyPrint: true);
                 string tmpPath = SavePath + ".tmp";
@@ -136,13 +142,18 @@ namespace FoodTruckHustle
             return new GameSaveData
             {
                 currentDay = dayOverride > 0 ? dayOverride : (gm != null ? gm.CurrentDay : 1),
-                balance = econ != null ? econ.Balance : 200,
+                balance = econ != null ? econ.Balance : GameManager.InitialCapital,
                 hygieneScore = hyg != null ? hyg.HygieneScore : 100f,
                 isTruckClean = upg != null ? upg.IsTruckExteriorClean : (hyg != null && hyg.IsTruckClean),
                 hasSpeedBoots = upg != null && upg.HasSpeedBoots,
                 hasExtendedReach = upg != null && upg.HasExtendedReach,
                 victoryReached = gm != null && gm.VictoryReached,
                 totalCustomersServed = gm != null ? gm.TotalCustomersServed : 0,
+                totalBoxesSold = gm != null ? gm.TotalBoxesSold : 0,
+                totalPiecesSold = gm != null ? gm.TotalPiecesSold : 0,
+                cumulativeHygieneScore = gm != null ? gm.CumulativeHygieneScore : 0f,
+                completedDaysCount = gm != null ? gm.CompletedDaysCount : 0,
+                hasSeenPrologue = GameManager.HasSeenPrologue,
                 activeDistrictId = gm != null && !string.IsNullOrEmpty(gm.ActiveDistrict.districtId)
                     ? gm.ActiveDistrict.districtId
                     : DistrictOption.DefaultDistricts[0].districtId,

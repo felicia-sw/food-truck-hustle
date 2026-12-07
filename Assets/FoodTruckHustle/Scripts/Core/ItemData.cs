@@ -44,9 +44,9 @@ namespace FoodTruckHustle
 
         public static int GetBonusPrice(SauceType sauce) => sauce switch
         {
-            SauceType.Yangnyeom   => 3,
-            SauceType.SoyGarlic   => 3,
-            SauceType.HoneyButter => 4,
+            SauceType.Yangnyeom   => 5000,
+            SauceType.SoyGarlic   => 5000,
+            SauceType.HoneyButter => 8000,
             _                     => 0
         };
 

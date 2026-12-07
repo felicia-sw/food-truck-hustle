@@ -11,10 +11,10 @@ namespace FoodTruckHustle
     public class UpgradeSystemController : MonoBehaviour
     {
         [Header("Upgrade Prices")]
-        [SerializeField] int cleanExteriorPrice = 60;
-        [SerializeField] int speedBootsPrice = 45;
-        [SerializeField] int extendedReachPrice = 50;
-        [SerializeField] int deepSanitizerPrice = 35;
+        [SerializeField] int cleanExteriorPrice = 165000;
+        [SerializeField] int speedBootsPrice = 135000;
+        [SerializeField] int extendedReachPrice = 150000;
+        [SerializeField] int deepSanitizerPrice = 100000;
 
         [Header("Upgrade Effects")]
         [SerializeField] float cleanExteriorHygieneBonus = 15f;
@@ -29,6 +29,10 @@ namespace FoodTruckHustle
         public bool IsTruckExteriorClean { get; private set; }
         public bool HasSpeedBoots { get; private set; }
         public bool HasExtendedReach { get; private set; }
+        public string LastFailureMessage { get; private set; } = string.Empty;
+
+        float baseInteractRange = 2.8f;
+        bool baseRangeCaptured;
 
         public int CleanExteriorPrice => cleanExteriorPrice;
         public int SpeedBootsPrice => speedBootsPrice;
@@ -51,11 +55,11 @@ namespace FoodTruckHustle
             HasSpeedBoots = speedBoots;
             HasExtendedReach = extendedReach;
 
-            if (HasSpeedBoots && playerController != null)
-                playerController.SpeedMultiplier = speedBootsMultiplier;
+            if (playerController != null)
+                playerController.SpeedMultiplier = HasSpeedBoots ? speedBootsMultiplier : 1f;
 
-            if (HasExtendedReach && playerInteractor != null)
-                playerInteractor.InteractRange = extendedReachRange;
+            if (playerInteractor != null)
+                playerInteractor.InteractRange = HasExtendedReach ? extendedReachRange : baseInteractRange;
 
             GameEvents.RaiseTruckCleanlinessChanged(IsTruckExteriorClean);
             OnUpgradesChanged?.Invoke();
@@ -109,10 +113,12 @@ namespace FoodTruckHustle
 
         public bool TryBuyDeepSanitizer()
         {
+            LastFailureMessage = string.Empty;
             if (HygieneManager.Instance != null && HygieneManager.Instance.HygieneScore >= 99.5f)
             {
+                LastFailureMessage = "Kebersihan dapur sudah 100%!";
                 GameEvents.RaisePlaySfx("error");
-                KitchenFeedback.Say("Kebersihan dapur sudah 100%!");
+                KitchenFeedback.Say(LastFailureMessage);
                 return false;
             }
             if (!TrySpend(deepSanitizerPrice, countAsDailyExpense: true)) return false;
@@ -127,6 +133,7 @@ namespace FoodTruckHustle
 
         bool TrySpend(int cost, bool countAsDailyExpense = true)
         {
+            LastFailureMessage = string.Empty;
             var eco = PlayerEconomyBridge.Instance;
             if (eco == null)
             {
@@ -137,8 +144,9 @@ namespace FoodTruckHustle
 
             if (!eco.TrySpendMoney(cost, countAsDailyExpense))
             {
+                LastFailureMessage = $"Uang tidak cukup! Butuh {CurrencyFormatter.FormatFull(cost)}.";
                 GameEvents.RaisePlaySfx("error");
-                KitchenFeedback.Say($"Uang tidak cukup! Butuh ${cost}.");
+                KitchenFeedback.Say(LastFailureMessage);
                 return false;
             }
             return true;
@@ -148,6 +156,11 @@ namespace FoodTruckHustle
         {
             if (playerController == null) playerController = FindAnyObjectByType<PlayerFPSController>();
             if (playerInteractor == null) playerInteractor = FindAnyObjectByType<PlayerInteractor>();
+            if (!baseRangeCaptured && playerInteractor != null)
+            {
+                baseInteractRange = playerInteractor.InteractRange;
+                baseRangeCaptured = true;
+            }
         }
     }
 }

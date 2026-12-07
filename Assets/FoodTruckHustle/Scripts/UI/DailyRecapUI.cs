@@ -54,7 +54,7 @@ namespace FoodTruckHustle
         public void Show(DailyRecapData recap)
         {
             if (titleText != null)
-                titleText.text = $"REKAP HARI KE-{recap.dayNumber}";
+                titleText.text = $"REKAP HARI KE-{recap.dayNumber}/{GameManager.MaxChallengeDays}";
 
             if (gradeStampText != null)
             {
@@ -64,28 +64,27 @@ namespace FoodTruckHustle
                     : new Color(0.55f, 0.25f, 0.10f, 1f);
             }
 
-            string sign = recap.netProfit >= 0 ? "+" : "";
             if (summaryText != null && summaryValuesText != null)
             {
                 summaryText.text =
                     "Pendapatan Kotor\n" +
                     "Tip Pelanggan\n" +
                     "Belanja & Sewa\n" +
-                    "Tabungan Ibu\n\n" +
+                    "Target Jutawan\n\n" +
                     "Pembeli Puas / Kabur\n" +
-                    "Kebersihan (SDG 3)";
+                    "Kebersihan Dapur";
 
                 summaryValuesText.text =
-                    $"${recap.totalRevenue}\n" +
-                    $"+${recap.totalTips}\n" +
-                    $"-${recap.totalExpenses}\n" +
-                    $"${recap.currentBalance} / ${GameManager.MotherTreatmentGoal}\n\n" +
+                    $"{CurrencyFormatter.FormatFull(recap.totalRevenue)}\n" +
+                    $"{CurrencyFormatter.FormatSignedFull(recap.totalTips)}\n" +
+                    $"-{CurrencyFormatter.FormatFull(recap.totalExpenses)}\n" +
+                    $"{CurrencyFormatter.FormatFull(recap.currentBalance)} / Rp1,5jt\n\n" +
                     $"{recap.customersServed} / {recap.customersLost} org\n" +
                     $"{Mathf.RoundToInt(recap.finalHygiene)}% ({recap.hygieneGrade})";
 
                 if (netProfitValueText != null)
                 {
-                    netProfitValueText.text = $"{sign}${recap.netProfit}";
+                    netProfitValueText.text = CurrencyFormatter.FormatSignedFull(recap.netProfit);
                     netProfitValueText.color = recap.netProfit >= 0
                         ? new Color(0.14f, 0.56f, 0.27f, 1f)
                         : new Color(0.82f, 0.19f, 0.11f, 1f);
@@ -100,10 +99,10 @@ namespace FoodTruckHustle
             else if (summaryText != null)
             {
                 summaryText.text =
-                    $"Pendapatan Kotor : ${recap.totalRevenue} (Tip ${recap.totalTips})\n" +
-                    $"Belanja Bahan    : -${recap.totalExpenses}\n" +
-                    $"Laba Bersih      : {sign}${recap.netProfit}\n" +
-                    $"Saldo Saat Ini   : ${recap.currentBalance}\n\n" +
+                    $"Pendapatan Kotor : {CurrencyFormatter.FormatFull(recap.totalRevenue)} (Tip {CurrencyFormatter.FormatFull(recap.totalTips)})\n" +
+                    $"Belanja & Sewa   : -{CurrencyFormatter.FormatFull(recap.totalExpenses)}\n" +
+                    $"Laba Bersih      : {CurrencyFormatter.FormatSignedFull(recap.netProfit)}\n" +
+                    $"Saldo Saat Ini   : {CurrencyFormatter.FormatFull(recap.currentBalance)} / Rp1.500.000\n\n" +
                     $"Pelanggan Puas   : {recap.customersServed}\n" +
                     $"Pelanggan Marah  : {recap.customersLost}\n" +
                     $"Skor Kebersihan  : {Mathf.RoundToInt(recap.finalHygiene)}% (Grade {recap.hygieneGrade})";

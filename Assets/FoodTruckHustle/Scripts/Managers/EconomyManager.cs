@@ -10,7 +10,7 @@ namespace FoodTruckHustle
     {
         public static EconomyManager Instance { get; private set; }
 
-        [SerializeField] int startingMoney = 200;
+        [SerializeField] int startingMoney = 600000;
 
         public int Balance { get; private set; }
         public int Money => Balance;

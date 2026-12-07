@@ -142,7 +142,7 @@ namespace FoodTruckHustle
                 if (c != null && c.IsClutter) clutter++;
 
             GUI.Box(new Rect(14, 14, 310, 132),
-                $"Uang: ${money}\n" +
+                $"Uang: {CurrencyFormatter.FormatFull(money)}\n" +
                 $"Kebersihan: {hygiene:0}/100  |  Truk: {truckState}\n" +
                 $"Tangan: {handsState}\n" +
                 $"Dipegang: {held}\n" +

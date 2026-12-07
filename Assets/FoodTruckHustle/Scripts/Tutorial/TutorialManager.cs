@@ -52,6 +52,7 @@ namespace FoodTruckHustle
         FridgeStorage fridge;
         CuttingStation board;
         FryerStation[] fryers = new FryerStation[0];
+        StoveStation[] stoves = new StoveStation[0];
         SinkStation sink;
         TrashBinInteractable trash;
         AssemblyStation packing;
@@ -150,9 +151,12 @@ namespace FoodTruckHustle
         }
 
         // Enter also submits a focused uGUI button (e.g. buying on the phone); don't skip a step then.
+        // Only treat EventSystem selection as active when that UI object is still visible in the hierarchy.
         bool UiHasFocus() =>
             (phone != null && phone.IsOpen) ||
-            (EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null);
+            (EventSystem.current != null
+                && EventSystem.current.currentSelectedGameObject != null
+                && EventSystem.current.currentSelectedGameObject.activeInHierarchy);
 
         void Advance()
         {
@@ -217,6 +221,7 @@ namespace FoodTruckHustle
             if (fridge == null) fridge = FindAnyObjectByType<FridgeStorage>();
             if (board == null) board = FindAnyObjectByType<CuttingStation>();
             if (fryers.Length == 0) fryers = FindObjectsByType<FryerStation>();
+            if (stoves.Length == 0) stoves = FindObjectsByType<StoveStation>();
             if (sink == null) sink = FindAnyObjectByType<SinkStation>();
             if (trash == null) trash = FindAnyObjectByType<TrashBinInteractable>();
             if (packing == null) packing = FindAnyObjectByType<AssemblyStation>();
@@ -235,10 +240,16 @@ namespace FoodTruckHustle
         static bool IsPiece(FoodItem f) => f.State == FoodState.Cut || f.State == FoodState.Floured ||
                                            f.State == FoodState.Cooked || f.State == FoodState.Burnt;
         bool AnyFryerDown => fryers.Any(f => f != null && f.IsDown);
+        bool AnyStoveHeatingWithFood => stoves.Any(s => s != null && s.IsHeating && s.Items.Count > 0);
+        bool HoldingPackagedMeal => hand != null && hand.HeldItem != null && hand.HeldItem.isPackaged;
         Transform SealedBox => Of(boxes.FirstOrDefault(b => b != null && !b.IsUnpacked));
         Transform StockedBox => Of(boxes.FirstOrDefault(b => b != null && b.IsUnpacked && !b.IsEmpty));
         Transform FryerWithFood => FirstAlive(Of(fryers.FirstOrDefault(f => f != null && f.Items.Count > 0)),
                                               Of(fryers.FirstOrDefault(f => f != null)));
+        Transform ActiveCookerTarget => FirstAlive(
+            Of(fryers.FirstOrDefault(f => f != null && f.Items.Count > 0)),
+            FirstAlive(Of(stoves.FirstOrDefault(s => s != null && s.Items.Count > 0)),
+                       Of(fryers.FirstOrDefault(f => f != null))));
 
         // ------------------------------------------------------------------ the steps
 
@@ -253,7 +264,7 @@ namespace FoodTruckHustle
 
             steps.Add(new TutorialStep(
                 "Pesan bahan",
-                "Tekan Tab untuk buka HP. Beli Kardus Kecil (isi 2 ayam utuh).",
+                "Tekan Tab untuk buka HP (atau E di kasir). Beli Kardus Kecil (isi 2 ayam utuh).",
                 isDone: () => boxes.Length > boxCountAtBegin || boxes.Any(b => b != null && b.IsUnpacked),
                 target: () => Of(posCounter)));
 
@@ -266,45 +277,49 @@ namespace FoodTruckHustle
             steps.Add(new TutorialStep(
                 "Ambil ayam",
                 "Tekan E di kardus untuk ambil 1 ayam utuh.",
-                isDone: () => (hand != null && hand.HeldFood != null) || AnyFood(f => f.Holder != null && f.IsWhole),
+                isDone: () => (hand != null && hand.HeldFood != null) || AnyFood(f => f.Holder != null && f.IsWhole) || AnyFood(IsPiece) || mealPacked,
                 target: () => StockedBox));
 
             steps.Add(new TutorialStep(
                 "Simpan di kulkas",
                 "Ayam mentah basi setelah 90 detik di luar kulkas. Buka kulkas (E), lalu taruh ayamnya (E).",
-                isDone: () => (fridge != null && fridge.Items.Count > 0) || BoardHasFood || AnyFood(IsPiece),
+                isDone: () => (fridge != null && fridge.Items.Count > 0) || BoardHasFood || AnyFood(IsPiece) || mealPacked,
                 target: () => Of(fridge)));
 
             steps.Add(new TutorialStep(
                 "Ke talenan",
-                "Ambil ayam dari kulkas, lalu taruh di talenan (E).",
-                isDone: () => BoardHasFood || AnyFood(IsPiece),
-                target: () => Of(board)));
+                "Ambil ayam dari kulkas (E), lalu taruh di talenan (E).",
+                isDone: () => BoardHasFood || AnyFood(IsPiece) || mealPacked,
+                target: () => (hand != null && hand.HeldFood != null)
+                    ? Of(board)
+                    : (fridge != null && fridge.Items.Count > 0 ? Of(fridge) : FirstAlive(StockedBox, Of(board)))));
 
             steps.Add(new TutorialStep(
                 "Potong ayam",
-                "Tahan E di talenan sampai ayam terpotong.",
-                isDone: () => AnyFood(IsPiece),
+                "Tahan E di talenan sampai ayam terpotong jadi beberapa bagian.",
+                isDone: () => AnyFood(IsPiece) || mealPacked,
                 target: () => Of(board)));
 
             steps.Add(new TutorialStep(
                 "Goreng",
-                "Taruh drumstick atau sayap di keranjang fryer, lalu tekan E untuk mencelup. Boneless dimasak di panci.",
-                isDone: () => AnyFryerDown || AnyFood(f => f.State == FoodState.Cooked || f.State == FoodState.Burnt),
-                target: () => FryerWithFood));
+                "Ambil 2 drumstick/sayap dari talenan, taruh di fryer, lalu tekan E untuk mencelup. (Boneless di panci)",
+                isDone: () => AnyFryerDown || AnyStoveHeatingWithFood || AnyFood(f => f.State == FoodState.Cooked || f.State == FoodState.Burnt) || mealPacked,
+                target: () => (hand != null && hand.HeldFood != null) || fryers.Any(f => f != null && f.Items.Count > 0) || stoves.Any(s => s != null && s.Items.Count > 0)
+                    ? ActiveCookerTarget
+                    : FirstAlive(BoardHasFood ? Of(board) : null, ActiveCookerTarget)));
 
             steps.Add(new TutorialStep(
                 "Angkat",
-                "Tunggu sampai keemasan, lalu tekan E untuk angkat. Jangan sampai gosong!",
-                isDone: () => !AnyFryerDown && AnyFood(f => f.State == FoodState.Cooked || f.State == FoodState.Burnt),
-                target: () => FryerWithFood));
+                "Tunggu bar masak penuh (keemasan), lalu tekan E untuk angkat. Jangan sampai gosong!",
+                isDone: () => (!AnyFryerDown && !AnyStoveHeatingWithFood && AnyFood(f => f.State == FoodState.Cooked || f.State == FoodState.Burnt)) || mealPacked,
+                target: () => ActiveCookerTarget));
 
             // Only shown when something burnt: burnt food cannot be packed, so without this the player gets stuck.
             steps.Add(new TutorialStep(
                 "Gosong!",
                 "Ayam gosong tidak bisa dijual. Buang ke tempat sampah (E), lalu goreng potongan lain sampai keemasan.",
-                isDone: () => !AnyFood(f => f.State == FoodState.Burnt) && !AnyFryerDown && AnyFood(f => f.State == FoodState.Cooked),
-                target: () => AnyFood(f => f.State == FoodState.Burnt) ? Of(trash) : FryerWithFood,
+                isDone: () => !AnyFood(f => f.State == FoodState.Burnt) && !AnyFryerDown && (AnyFood(f => f.State == FoodState.Cooked) || mealPacked),
+                target: () => AnyFood(f => f.State == FoodState.Burnt) ? Of(trash) : ActiveCookerTarget,
                 skipIf: () => !AnyFood(f => f.State == FoodState.Burnt)));
 
             steps.Add(new TutorialStep(
@@ -316,14 +331,14 @@ namespace FoodTruckHustle
 
             steps.Add(new TutorialStep(
                 "Kemas",
-                "Taruh ayam matang di kotak takeout, lalu tekan E untuk menutup. Isinya harus sesuai menu.",
-                isDone: () => mealPacked || (packing != null && packing.Packed != null),
+                "Taruh 2 ayam matang sejenis (mis. 2 drumstick/sayap) ke kotak takeout, tekan [Q] untuk saus, lalu E untuk tutup.",
+                isDone: () => mealPacked || (packing != null && packing.Packed != null) || HoldingPackagedMeal,
                 target: () => Of(packing),
                 onEnter: () => mealPacked = false));
 
             steps.Add(new TutorialStep(
                 "Buka toko",
-                "Tekan E di rolling shutter. Jam mulai jalan setelah toko buka.",
+                "Tekan E di loket / rolling shutter untuk buka toko. Jam mulai jalan setelah toko buka.",
                 isDone: () => GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Open,
                 target: () => FirstAlive(Of(servingWindow), Of(openings))));
 

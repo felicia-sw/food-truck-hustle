@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: whole_chicken
   displayName: Ayam Utuh
   category: 0
-  buyPrice: 12
+  buyPrice: 33000
   sellPrice: 0
   icon: {fileID: 0}
   prefab: {fileID: 8503176591134416996, guid: 6693ced886031e44e8c97e56ee062c5f, type: 3}

@@ -80,7 +80,7 @@ namespace FoodTruckHustle
                 {
                     var lbl = continueButton.GetComponentInChildren<Text>(true);
                     if (lbl != null)
-                        lbl.text = $"LANJUTKAN (HARI {save.currentDay} • ${save.balance})";
+                        lbl.text = $"LANJUTKAN (HARI {save.currentDay}/{GameManager.MaxChallengeDays} • {CurrencyFormatter.FormatCompact(save.balance)})";
                 }
             }
 
@@ -158,11 +158,19 @@ namespace FoodTruckHustle
 
         public void OnPlayClicked()
         {
+            if (StoryIntroOverlayUI.IsPlaying) return;
             GameEvents.RaisePlaySfx("click");
-            if (Application.CanStreamedLevelBeLoaded("MapSelect"))
-                GameManager.OpenMapSelect(isNewGame: true);
-            else
-                GameManager.Instance?.StartNewGame();
+
+            void BeginNewRun()
+            {
+                if (Application.CanStreamedLevelBeLoaded("MapSelect"))
+                    GameManager.OpenMapSelect(isNewGame: true);
+                else
+                    GameManager.Instance?.StartNewGame();
+            }
+
+            // Play the 4-beat Althaf prologue on New Game (can be skipped anytime via Skip button or ESC)
+            StoryIntroOverlayUI.Play(BeginNewRun);
         }
 
         public void OnMuteToggle()

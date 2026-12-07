@@ -1843,7 +1843,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Pesanan Gagal: 0   \u2022   Margin Hari Ini: $0   \u2022   Hygiene Akhir: 0%"
+  m_Text: "Saldo: Rp600.000 / Rp1.500.000   \u2022   Margin Hari Ini: Rp0   \u2022   Hygiene: 100%"
 --- !u!1 &1522174855137092185
 GameObject:
   m_ObjectHideFlags: 0
@@ -5843,7 +5843,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: +$0
+  m_Text: +Rp0
 --- !u!1 &3971852079782959755
 GameObject:
   m_ObjectHideFlags: 0
@@ -7510,7 +7510,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: $200
+  m_Text: Rp600rb
 --- !u!114 &6965998075389057275
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8055,7 +8055,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: +$25
+  m_Text: +Rp30rb
 --- !u!1 &6222536739646566178
 GameObject:
   m_ObjectHideFlags: 0
@@ -9999,7 +9999,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "ORD-001 \u2022 $25 \u2022 60d"
+  m_Text: "ORD-001 \u2022 Rp30rb \u2022 1:00"
 --- !u!1 &8277223763794103368
 GameObject:
   m_ObjectHideFlags: 0

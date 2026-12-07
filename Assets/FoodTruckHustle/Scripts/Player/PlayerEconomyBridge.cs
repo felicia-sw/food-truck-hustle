@@ -11,7 +11,7 @@ namespace FoodTruckHustle
     /// </summary>
     public class PlayerEconomyBridge : MonoBehaviour
     {
-        [SerializeField] int fallbackStartingMoney = 200;
+        [SerializeField] int fallbackStartingMoney = 600000;
 
         public static PlayerEconomyBridge Instance { get; private set; }
 

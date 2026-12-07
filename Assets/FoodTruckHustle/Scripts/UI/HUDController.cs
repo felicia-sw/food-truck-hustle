@@ -208,7 +208,7 @@ namespace FoodTruckHustle
             if (EconomyManager.Instance != null)
             {
                 lastMoney = EconomyManager.Instance.Balance;
-                if (moneyText != null) moneyText.text = $"${lastMoney}";
+                if (moneyText != null) moneyText.text = CurrencyFormatter.FormatCompact(lastMoney);
             }
             if (HygieneManager.Instance != null)
             {
@@ -250,13 +250,25 @@ namespace FoodTruckHustle
             RefreshActiveOrder();
             RefreshFeedbackToast();
             TickMoneyPopup();
+            TickDayUrgencyPulse();
+        }
+
+        void TickDayUrgencyPulse()
+        {
+            if (clockText == null || GameManager.Instance == null) return;
+            int day = GameManager.Instance.CurrentDay;
+            if (day >= GameManager.MaxChallengeDays && !GameManager.Instance.VictoryReached)
+            {
+                float pulse = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 6f);
+                clockText.color = new Color(1f, 0.26f * pulse, 0.22f * pulse, 1f);
+            }
         }
 
         void HandleMoneyChanged(int total)
         {
             if (moneyText != null)
             {
-                moneyText.text = $"${total}";
+                moneyText.text = CurrencyFormatter.FormatCompact(total);
                 if (lastMoney >= 0 && total != lastMoney && isActiveAndEnabled)
                     StartCoroutine(UIJuiceAnimator.PunchScale(moneyText.transform, 1.24f, 0.22f));
             }
@@ -264,7 +276,7 @@ namespace FoodTruckHustle
             if (lastMoney >= 0 && total != lastMoney && moneyDeltaText != null)
             {
                 int delta = total - lastMoney;
-                moneyDeltaText.text = delta > 0 ? $"+${delta}" : $"-${Mathf.Abs(delta)}";
+                moneyDeltaText.text = CurrencyFormatter.FormatSignedCompact(delta);
                 moneyDeltaText.color = delta > 0 ? new Color(0.18f, 0.72f, 0.34f) : new Color(0.85f, 0.22f, 0.12f);
                 moneyDeltaText.gameObject.SetActive(true);
                 moneyPopupTimer = 1.6f;
@@ -341,12 +353,16 @@ namespace FoodTruckHustle
             label.resizeTextForBestFit = false;
             label.supportRichText = true;
             string rentNote = gm.ActiveDistrict.rentCost > 0
-                ? $"Sewa Lokasi: -${gm.ActiveDistrict.rentCost}"
+                ? $"Sewa Lokasi: -{CurrencyFormatter.FormatFull(gm.ActiveDistrict.rentCost)}"
                 : "Sewa Gratis";
-            label.fontSize = 26;
+            int daysLeft = Mathf.Max(0, GameManager.MaxChallengeDays - gm.CurrentDay);
+            string dayHeader = gm.VictoryReached
+                ? $"HARI KE-{gm.CurrentDay} (MODE BEBAS) • {gm.ActiveDistrict.displayName.ToUpperInvariant()}"
+                : $"HARI KE-{gm.CurrentDay}/{GameManager.MaxChallengeDays} (Sisa {daysLeft} Hari) • {gm.ActiveDistrict.displayName.ToUpperInvariant()}";
+            label.fontSize = 24;
             label.lineSpacing = 1.1f;
-            label.text = $"<size=44><b>HARI KE-{gm.CurrentDay} • {gm.ActiveDistrict.displayName.ToUpperInvariant()}</b></size>\n" +
-                         $"{rentNote}  •  Amati pesanan pembeli hari ini";
+            label.text = $"<size=40><b>{dayHeader}</b></size>\n" +
+                         $"{rentNote}  •  Target Jutawan: Rp1.500.000";
             dayBanner.SetActive(true);
             StartCoroutine(HideDayBanner());
         }
@@ -360,8 +376,19 @@ namespace FoodTruckHustle
         void RefreshClock()
         {
             if (clockText == null) return;
-            int day = GameManager.Instance != null ? GameManager.Instance.CurrentDay : 1;
-            clockText.text = $"HARI {day} • {currentClock}";
+            var gm = GameManager.Instance;
+            int day = gm != null ? gm.CurrentDay : 1;
+            bool endless = gm != null && gm.VictoryReached;
+            clockText.text = endless
+                ? $"HARI {day} • {currentClock}"
+                : $"HARI {day}/{GameManager.MaxChallengeDays} • {currentClock}";
+
+            if (!endless && day == GameManager.MaxChallengeDays - 1)
+                clockText.color = new Color(1f, 0.72f, 0.18f, 1f); // Day 4 amber warning
+            else if (!endless && day >= GameManager.MaxChallengeDays)
+                clockText.color = new Color(1f, 0.28f, 0.22f, 1f); // Day 5 red urgency
+            else
+                clockText.color = new Color(1f, 0.96f, 0.89f, 1f); // Day 1-3 normal cream
         }
 
         void HandleHygieneChanged(float score)
@@ -521,7 +548,7 @@ namespace FoodTruckHustle
 
             if (orderTitleText != null) orderTitleText.text = $"{first.DisplayName}{urgency}";
             if (orderSubText != null)
-                orderSubText.text = $"{first.OrderId} • ${first.RewardPrice} • {FormatPatience(first.RemainingPatience)}";
+                orderSubText.text = $"{first.OrderId} • {CurrencyFormatter.FormatCompact(first.RewardPrice)} • {FormatPatience(first.RemainingPatience)}";
             if (orderRecipeHintText != null)
                 orderRecipeHintText.text = GetRecipeHint(first.ItemId);
 

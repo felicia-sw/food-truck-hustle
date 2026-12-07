@@ -49,7 +49,7 @@ namespace FoodTruckHustle
 
         [TextArea(2, 4)]
         [SerializeField] string storyClosingLine =
-            "Istirahat dulu. Besok kita coba lagi dari pagi buat Ibu.";
+            "Istirahat dulu. Besok Althaf coba lagi dari pagi biar truk Mama aman!";
 
         string fullStoryText = string.Empty;
         bool isTyping;
@@ -99,22 +99,55 @@ namespace FoodTruckHustle
 
         public void Show(DailyRecapData recap)
         {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            var gm = GameManager.Instance;
+            bool deadlineFailed = gm != null && gm.ChallengeDeadlineFailed;
+
             if (chapterLabelText != null)
-                chapterLabelText.text = $"HARI KE-{recap.dayNumber}  •  CATATAN MALAM";
+            {
+                chapterLabelText.text = deadlineFailed
+                    ? $"HARI KE-{recap.dayNumber}/{GameManager.MaxChallengeDays}  •  BATAS WAKTU HABIS"
+                    : $"HARI KE-{recap.dayNumber}/{GameManager.MaxChallengeDays}  •  CATATAN MALAM";
+            }
 
             if (headlineText != null)
-                headlineText.text = PickHeadline(recap.failReasons);
+            {
+                headlineText.text = deadlineFailed
+                    ? "Tantangan 5 Hari Althaf Belum Tercapai"
+                    : PickHeadline(recap.failReasons);
+            }
 
-            fullStoryText = BuildStoryText(recap.failReasons);
+            if (deadlineFailed)
+            {
+                string cashFormatted = CurrencyFormatter.FormatFull(recap.currentBalance);
+                int boxes = gm != null ? gm.TotalBoxesSold : recap.customersServed;
+                int pieces = gm != null ? gm.TotalPiecesSold : boxes * 2;
+                fullStoryText =
+                    $"Waktu 5 hari habis! Saldo akhir Althaf baru {cashFormatted} dari target Rp1.500.000 " +
+                    $"(terjual {boxes} box / {pieces} potong). " +
+                    "Truk tua masuk garasi dulu—tapi Althaf nggak menyerah! " +
+                    "Baca lagi catatan Riwayat Kota, cari kota paling cuan, dan ulangi pembuktianmu!";
+            }
+            else
+            {
+                fullStoryText = BuildStoryText(recap.failReasons);
+            }
+
+            if (retryDayButton != null)
+            {
+                var btnLabel = retryDayButton.GetComponentInChildren<Text>(true);
+                if (btnLabel != null)
+                    btnLabel.text = deadlineFailed ? "MAIN LAGI (HARI 1)" : "ULANGI HARI INI";
+            }
 
             if (statsFootnoteText != null)
             {
-                string sign = recap.netProfit >= 0 ? "+" : "-";
-                int absProfit = Mathf.Abs(recap.netProfit);
                 statsFootnoteText.text =
-                    $"Pesanan Gagal: {recap.customersLost} (Puas: {recap.customersServed})   •   " +
-                    $"Margin Hari Ini: {sign}${absProfit}   •   " +
-                    $"Hygiene Akhir: {Mathf.RoundToInt(recap.finalHygiene)}%";
+                    $"Saldo: {CurrencyFormatter.FormatFull(recap.currentBalance)} / Rp1.500.000   •   " +
+                    $"Margin Hari Ini: {CurrencyFormatter.FormatSignedFull(recap.netProfit)}   •   " +
+                    $"Hygiene: {Mathf.RoundToInt(recap.finalHygiene)}%";
             }
 
             if (typingRoutine != null) StopCoroutine(typingRoutine);
