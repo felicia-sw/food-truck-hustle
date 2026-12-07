@@ -82,7 +82,7 @@ namespace FoodTruckHustle
             new IntroSlide(
                 "BEAT 5  •  SAATNYA TES OMBAK!",
                 "[ 4 KOTA PULAU JAWA ]",
-                "Karena gampang bosan di satu tempat, Althaf keliling 4 kota Pulau Jawa buat tes ombak.\nWaktunya jadi <b>Jutawan KFC</b>!",
+                "Karena gampang bosan di satu tempat, Althaf keliling 4 kota Pulau Jawa buat tes ombak.\nWaktunya jadi <b>Jutawan Ayam Korea</b>!",
                 "cash",
                 4.5f,
                 "beat5_java_map_tour.mp4",
@@ -209,7 +209,7 @@ namespace FoodTruckHustle
             {
                 CurrentSlideIndex = i;
                 var slide = Slides[i];
-                tagText.text = $"{slide.tag}   •   {slide.visualBadge}";
+                tagText.text = slide.tag;
                 progressText.text = $"{i + 1} / {Slides.Length}";
                 bodyText.text = string.Empty;
                 hintText.text = "[Klik / Spasi] Lanjut";
@@ -217,6 +217,10 @@ namespace FoodTruckHustle
 
                 yield return PrepareAndPlayVideo(slide.videoFileName, slide.loopVideo);
                 if (skipRequested) break;
+
+                // The "[ … ]" badge stands in for the picture, so show it only when this beat has no video
+                if (videoFrame == null || !videoFrame.activeSelf)
+                    tagText.text = $"{slide.tag}   •   {slide.visualBadge}";
 
                 if (!string.IsNullOrEmpty(slide.sfxId))
                     GameEvents.RaisePlaySfx(slide.sfxId);
