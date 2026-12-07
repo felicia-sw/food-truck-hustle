@@ -12,7 +12,9 @@ namespace FoodTruckHustle
         [SerializeField] OpenCloseAnimator door;
         [SerializeField] float shelfSpacing = 0.16f;
         [SerializeField] float itemLiftY = 0.04f;
-        [SerializeField] float interiorLightIntensity = 1.8f;
+        // Renamed from interiorLightIntensity so the old 1.8 stored in the scene stops washing out the kitchen.
+        [SerializeField] float interiorLightBrightness = 0.12f;   // low: the lamp sits close to the shiny walls, which clip to white fast
+        [SerializeField] float interiorLightRange = 0.6f;   // upper limit; the lamp is also kept inside the cabinet
 
         Light interiorLight;
         bool lastOpenState;
@@ -115,15 +117,36 @@ namespace FoodTruckHustle
         void EnsureInteriorLight()
         {
             if (interiorLight != null) return;
-            var lightGo = new GameObject("FridgeInteriorLight");
-            lightGo.transform.SetParent(Anchor, false);
-            lightGo.transform.localPosition = new Vector3(0f, 0.28f, 0.05f);
-            interiorLight = lightGo.AddComponent<Light>();
-            interiorLight.type = LightType.Point;
-            interiorLight.color = new Color(0.86f, 0.95f, 1f, 1f);
-            interiorLight.range = 1.6f;
-            interiorLight.intensity = interiorLightIntensity;
+            // The scene already has a lamp for this door (LightWhileOpen); a second light here doubled the glare.
+            foreach (var lwo in FindObjectsByType<LightWhileOpen>())
+                if (lwo.Target == door && lwo.Lamp != null) { interiorLight = lwo.Lamp; break; }
+            if (interiorLight == null)
+            {
+                var lightGo = new GameObject("FridgeInteriorLight");
+                lightGo.transform.SetParent(Anchor, false);
+                lightGo.transform.localPosition = new Vector3(0f, 0.28f, 0.05f);
+                interiorLight = lightGo.AddComponent<Light>();
+                interiorLight.color = new Color(0.86f, 0.95f, 1f, 1f);
+            }
+            interiorLight.range = interiorLightRange;
+            interiorLight.intensity = interiorLightBrightness;
             interiorLight.shadows = LightShadows.None;
+            interiorLight.type = LightType.Point;
+            CenterInCabinet();
+        }
+
+        // A lamp under the fridge ceiling made a hot spot, and its long range lit the wall above and behind the fridge.
+        // In the middle of the cabinet with a range just past its inner walls, it lights the whole inside and stops there.
+        void CenterInCabinet()
+        {
+            var root = transform.parent != null ? transform.parent : transform;
+            foreach (var r in root.GetComponentsInChildren<Renderer>())
+            {
+                if (r.name != "EQP-05_Fridge_Body") continue;
+                interiorLight.transform.position = r.bounds.center;
+                interiorLight.range = Mathf.Min(interiorLightRange, r.bounds.extents.magnitude * 0.8f);
+                return;
+            }
         }
 
         void SyncInteriorLight()
