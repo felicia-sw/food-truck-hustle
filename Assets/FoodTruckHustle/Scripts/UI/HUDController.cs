@@ -72,6 +72,7 @@ namespace FoodTruckHustle
         float currentTime01;
         bool showedOneHourBanner;
         bool showedHalfHourBanner;
+        bool orderCardLayoutNormalized;
 
         public bool ColorblindMode
         {
@@ -769,6 +770,7 @@ namespace FoodTruckHustle
 
             var first = orders[0];
             orderCardContainer.SetActive(true);
+            NormalizeOrderCardLayout();
             float p = first.Patience01;
             string urgency = p < 0.25f ? " [!]" : string.Empty;
 
@@ -812,12 +814,47 @@ namespace FoodTruckHustle
             return $"{s} dtk";
         }
 
+        void NormalizeOrderCardLayout()
+        {
+            if (orderCardLayoutNormalized) return;
+            orderCardLayoutNormalized = true;
+
+            if (orderTitleText != null)
+            {
+                orderTitleText.alignment = TextAnchor.MiddleLeft;
+                var rt = orderTitleText.rectTransform;
+                rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -38f);
+                rt.sizeDelta = new Vector2(rt.sizeDelta.x, 28f);
+            }
+
+            if (orderSubText != null)
+            {
+                orderSubText.alignment = TextAnchor.MiddleLeft;
+                orderSubText.lineSpacing = 1f;
+                var rt = orderSubText.rectTransform;
+                rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -66f);
+                rt.sizeDelta = new Vector2(rt.sizeDelta.x, 22f);
+            }
+
+            if (orderRecipeHintText != null)
+            {
+                orderRecipeHintText.alignment = TextAnchor.MiddleLeft;
+                orderRecipeHintText.lineSpacing = 0.95f;
+                orderRecipeHintText.resizeTextForBestFit = true;
+                orderRecipeHintText.resizeTextMinSize = 11;
+                orderRecipeHintText.resizeTextMaxSize = 14;
+                var rt = orderRecipeHintText.rectTransform;
+                rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -90f);
+                rt.sizeDelta = new Vector2(rt.sizeDelta.x, 22f);
+            }
+        }
+
         static string GetRecipeHint(string itemId) => itemId switch
         {
             "box_drumstick" => "Isi: 2x Drumstick Goreng",
             "box_wings"     => "Isi: 2x Sayap Goreng",
             "box_boneless"  => "Isi: 2x Boneless Goreng",
-            "box_combo"     => "Isi: 2x Drumstick + 2x Sayap + 2x Boneless",
+            "box_combo"     => "2x Drumstick + 2x Sayap + 2x Boneless",
             _               => "Kemas di Kotak Takeout"
         };
 
