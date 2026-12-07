@@ -65,6 +65,13 @@ namespace FoodTruckHustle
         GameObject streakBadge;
         Text streakBadgeText;
         int lastDisplayedStreak;
+        GameObject closingBanner;
+        Image closingBannerBg;
+        Text closingBannerText;
+        Coroutine closingBannerRoutine;
+        float currentTime01;
+        bool showedOneHourBanner;
+        bool showedHalfHourBanner;
 
         public bool ColorblindMode
         {
@@ -365,9 +372,10 @@ namespace FoodTruckHustle
         {
             if (clockText == null || GameManager.Instance == null) return;
             int day = GameManager.Instance.CurrentDay;
-            if (day >= GameManager.MaxChallengeDays && !GameManager.Instance.VictoryReached)
+            bool closingUrgent = GameManager.Instance.CurrentState == GameState.Open && currentTime01 >= 11f / 12f && currentTime01 < 1f;
+            if (closingUrgent || (day >= GameManager.MaxChallengeDays && !GameManager.Instance.VictoryReached))
             {
-                float pulse = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 6f);
+                float pulse = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 7f);
                 clockText.color = new Color(1f, 0.26f * pulse, 0.22f * pulse, 1f);
             }
         }
@@ -402,16 +410,98 @@ namespace FoodTruckHustle
 
         void HandleTimeOfDayChanged(float t01, string clock)
         {
+            currentTime01 = Mathf.Clamp01(t01);
             currentClock = string.IsNullOrEmpty(clock) ? "11:00" : clock;
             RefreshClock();
             if (dayProgressFill != null)
             {
-                dayProgressFill.fillAmount = Mathf.Clamp01(t01);
+                dayProgressFill.fillAmount = currentTime01;
                 dayProgressFill.color = Color.Lerp(
                     new Color(0.24f, 0.72f, 0.96f), // Noon sky blue
                     new Color(0.95f, 0.45f, 0.14f), // Evening sunset orange
-                    Mathf.Clamp01(t01));
+                    currentTime01);
             }
+
+            if (currentTime01 < 0.5f)
+            {
+                showedOneHourBanner = false;
+                showedHalfHourBanner = false;
+                if (closingBanner != null && closingBanner.activeSelf) closingBanner.SetActive(false);
+                return;
+            }
+
+            bool isOpen = GameManager.Instance == null || GameManager.Instance.CurrentState == GameState.Open;
+            if (!isOpen) return;
+
+            if (!showedOneHourBanner && currentTime01 >= 5f / 6f && currentTime01 < 11f / 12f)
+            {
+                showedOneHourBanner = true;
+                ShowClosingNotification(
+                    "<b>1 JAM LAGI TUTUP (17:00)</b>\n<size=15>Pastikan Hygiene ≥ 50% & selesaikan pesanan!</size>",
+                    new Color(0.84f, 0.46f, 0.08f, 0.96f));
+            }
+            else if (!showedHalfHourBanner && currentTime01 >= 11f / 12f && currentTime01 < 1f)
+            {
+                showedHalfHourBanner = true;
+                ShowClosingNotification(
+                    "<b>⚠ 30 MENIT LAGI TUTUP (17:00)!</b>\n<size=15>Segera selesaikan pesanan & cuci tangan jika kotor!</size>",
+                    new Color(0.84f, 0.16f, 0.12f, 0.96f));
+            }
+        }
+
+        void ShowClosingNotification(string message, Color bgColor)
+        {
+            if (closingBanner == null)
+            {
+                closingBanner = new GameObject("ClosingNotificationBanner", typeof(RectTransform), typeof(Image));
+                closingBanner.transform.SetParent(transform, false);
+                var rt = closingBanner.GetComponent<RectTransform>();
+                rt.anchorMin = new Vector2(0.5f, 1f);
+                rt.anchorMax = new Vector2(0.5f, 1f);
+                rt.pivot = new Vector2(0.5f, 1f);
+                rt.anchoredPosition = new Vector2(0f, -148f);
+                rt.sizeDelta = new Vector2(540f, 66f);
+
+                closingBannerBg = closingBanner.GetComponent<Image>();
+                var outline = closingBanner.AddComponent<Outline>();
+                outline.effectColor = new Color(1f, 0.88f, 0.40f, 1f);
+                outline.effectDistance = new Vector2(2f, -2f);
+
+                var txtGo = new GameObject("Text", typeof(RectTransform), typeof(Text));
+                txtGo.transform.SetParent(closingBanner.transform, false);
+                var trt = txtGo.GetComponent<RectTransform>();
+                trt.anchorMin = Vector2.zero;
+                trt.anchorMax = Vector2.one;
+                trt.offsetMin = new Vector2(16f, 4f);
+                trt.offsetMax = new Vector2(-16f, -4f);
+
+                closingBannerText = txtGo.GetComponent<Text>();
+                closingBannerText.font = clockText != null ? clockText.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                closingBannerText.fontSize = 20;
+                closingBannerText.lineSpacing = 1.1f;
+                closingBannerText.alignment = TextAnchor.MiddleCenter;
+                closingBannerText.color = Color.white;
+                closingBannerText.supportRichText = true;
+            }
+
+            closingBannerBg.color = bgColor;
+            closingBannerText.text = message;
+            closingBanner.SetActive(true);
+            GameEvents.RaisePlaySfx("bell");
+
+            if (isActiveAndEnabled)
+            {
+                StartCoroutine(UIJuiceAnimator.PunchScale(closingBanner.transform, 1.12f, 0.28f));
+                if (closingBannerRoutine != null) StopCoroutine(closingBannerRoutine);
+                closingBannerRoutine = StartCoroutine(HideClosingBannerAfterDelay(4.5f));
+            }
+        }
+
+        IEnumerator HideClosingBannerAfterDelay(float seconds)
+        {
+            yield return new WaitForSecondsRealtime(seconds);
+            if (closingBanner != null) closingBanner.SetActive(false);
+            closingBannerRoutine = null;
         }
 
         void HandleGameStateChanged(GameState state)
