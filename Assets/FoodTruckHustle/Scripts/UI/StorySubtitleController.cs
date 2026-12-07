@@ -221,12 +221,16 @@ namespace FoodTruckHustle
                 Enqueue(new StoryBeat(speaker, body, isMama ? MomAccent : GoldAccent, 5.2f));
             }
 
-            string cityKey = "city_" + (string.IsNullOrEmpty(district.districtId) ? "default" : district.districtId);
-            if (TryMarkMilestone(cityKey))
+            string cityId = string.IsNullOrEmpty(district.districtId) ? "default" : district.districtId;
+            bool alreadyVisitedCity = HasPriorCityVisit(cityId);
+            string cityKey = "city_" + cityId;
+            if (!alreadyVisitedCity && TryMarkMilestone(cityKey))
             {
-                string cityLine = (district.districtId ?? string.Empty).ToLowerInvariant() switch
+                string cityLine = cityId.ToLowerInvariant() switch
                 {
-                    "yogyakarta" => "Mulai dari Jogja dulu, sewa tempatnya gratis. Kita tes ombak menu apa yang paling laris di sini.",
+                    "yogyakarta" => dayNumber <= 1
+                        ? "Mulai dari Jogja dulu, sewa tempatnya gratis. Kita tes ombak menu apa yang paling laris di sini."
+                        : "Mampir ke Jogja — sewa tempatnya gratis, cocok buat jaga margin dan cari untung aman.",
                     "bandung"    => "Sampai di Bandung. Suasananya beda, cek pesanan pembeli dan bandingkan labanya nanti malam.",
                     "jakarta"    => "Jakarta ramai banget dan pembelinya buru-buru. Kita lihat omzetnya nutup sewa Rp65rb atau nggak.",
                     "surabaya"   => "Sewa di Surabaya Rp95rb, paling mahal. Harus teliti lihat omzet dan laba bersih di Riwayat Kota.",
@@ -234,6 +238,19 @@ namespace FoodTruckHustle
                 };
                 Enqueue(new StoryBeat(district.displayName, cityLine, GoldAccent, 5.2f));
             }
+        }
+
+        static bool HasPriorCityVisit(string cityId)
+        {
+            if (GameManager.Instance == null || string.IsNullOrEmpty(cityId)) return false;
+            var records = GameManager.Instance.ExportCityRecords();
+            if (records == null) return false;
+            for (int i = 0; i < records.Length; i++)
+            {
+                if (string.Equals(records[i].cityId, cityId, StringComparison.OrdinalIgnoreCase) && records[i].visits > 0)
+                    return true;
+            }
+            return false;
         }
 
         void HandleOrderCompleted(OrderEventData _)
