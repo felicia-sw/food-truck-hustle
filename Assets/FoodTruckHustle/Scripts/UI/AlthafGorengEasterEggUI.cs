@@ -293,7 +293,7 @@ namespace FoodTruckHustle
             var subTicker = CreateText(
                 chyron.transform,
                 "SubTicker",
-                "Saksi mata mencium aroma renyah dari food truck  •  Status korban: \"Althaf Goreng Crispy\"  •  Easter Egg khusus request Pak Rudi!",
+                "Saksi mata mencium aroma renyah dari food truck  •  Status korban: \"Althaf Goreng Crispy\"",
                 bodyFont, 19, TextAnchor.MiddleCenter, gold, FontStyle.Normal);
             AnchorRect(subTicker.gameObject, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(-32f, 48f));
 
