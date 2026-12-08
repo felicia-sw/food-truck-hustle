@@ -9,7 +9,7 @@ namespace FoodTruckHustle
     /// <summary>
     /// Tabbed Settings modal accessible from both the Title Screen and Pause Menu.
     /// Covers Audio & BGM selection (4 tracks), Controls & Camera (Sensitivity, Invert Y, FOV, HUD Scale),
-    /// and Graphics & Performance (Target FPS, V-Sync, FPS Counter, Fullscreen, Quality, Colorblind).
+    /// and Graphics & Performance (Target FPS, V-Sync, FPS Counter, Fullscreen).
     /// </summary>
     public class SettingsModalUI : MonoBehaviour
     {
@@ -59,9 +59,6 @@ namespace FoodTruckHustle
         Text showFpsLabel;
         Button fullscreenBtn;
         Text fullscreenLabel;
-        Text qualityLabel;
-        Button colorblindBtn;
-        Text colorblindLabel;
 
         Button closeButton;
 
@@ -147,12 +144,6 @@ namespace FoodTruckHustle
             ApplyToggleVisual(vsyncBtn, vsyncLabel, GameSettings.VSync);
             ApplyToggleVisual(showFpsBtn, showFpsLabel, GameSettings.ShowFpsCounter);
             ApplyToggleVisual(fullscreenBtn, fullscreenLabel, GameSettings.Fullscreen);
-
-            string[] qNames = QualitySettings.names;
-            int qIdx = Mathf.Clamp(GameSettings.QualityLevel, 0, Mathf.Max(0, qNames.Length - 1));
-            if (qualityLabel != null) qualityLabel.text = qNames.Length > 0 ? qNames[qIdx] : "Default";
-
-            ApplyToggleVisual(colorblindBtn, colorblindLabel, GameSettings.ColorblindMode);
         }
 
         static void ApplyToggleVisual(Button btn, Text lbl, bool on)
@@ -179,15 +170,6 @@ namespace FoodTruckHustle
             if (cur < 0) cur = 1; // default 60
             int next = (cur + delta + opts.Length) % opts.Length;
             GameSettings.TargetFps = opts[next];
-            GameEvents.RaisePlaySfx("click");
-            SyncFromSettings();
-        }
-
-        void StepQuality(int delta)
-        {
-            int count = Mathf.Max(1, QualitySettings.names.Length);
-            int next = (GameSettings.QualityLevel + delta + count) % count;
-            GameSettings.QualityLevel = next;
             GameEvents.RaisePlaySfx("click");
             SyncFromSettings();
         }
@@ -305,10 +287,6 @@ namespace FoodTruckHustle
                 () => { GameSettings.ShowFpsCounter = !GameSettings.ShowFpsCounter; GameEvents.RaisePlaySfx("click"); modal.SyncFromSettings(); }, rowSpacing: 64f, rowHeight: 56f);
             BuildToggleRow(p2, "Layar Penuh (Fullscreen)", 3, displayFont, out modal.fullscreenBtn, out modal.fullscreenLabel,
                 () => { GameSettings.Fullscreen = !GameSettings.Fullscreen; GameEvents.RaisePlaySfx("click"); modal.SyncFromSettings(); }, rowSpacing: 64f, rowHeight: 56f);
-            BuildCycleRow(p2, "Kualitas Grafis", 4, displayFont, bodyFont, out modal.qualityLabel,
-                () => modal.StepQuality(-1), () => modal.StepQuality(1), rowSpacing: 64f, rowHeight: 56f);
-            BuildToggleRow(p2, "Mode Ramah Buta Warna", 5, displayFont, out modal.colorblindBtn, out modal.colorblindLabel,
-                () => { GameSettings.ColorblindMode = !GameSettings.ColorblindMode; GameEvents.RaisePlaySfx("click"); modal.SyncFromSettings(); }, rowSpacing: 64f, rowHeight: 56f);
 
             // Footer buttons
             var resetBtn = CreateButton(card.transform, "ResetBtn", "RESET DEFAULT", displayFont, 18, new Color(0.84f, 0.45f, 0.12f, 1f), Color.white);

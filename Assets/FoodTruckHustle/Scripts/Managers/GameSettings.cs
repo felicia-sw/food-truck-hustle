@@ -18,8 +18,6 @@ namespace FoodTruckHustle
         const string KeyInvertY = "FTH_InvertY";
         const string KeyFov = "FTH_FieldOfView";
         const string KeyHudScale = "FTH_HudScale";
-        const string KeyColorblind = "FTH_Colorblind";
-        const string KeyQuality = "FTH_Quality";
         const string KeyTargetFps = "FTH_TargetFps";
         const string KeyVSync = "FTH_VSync";
         const string KeyShowFps = "FTH_ShowFps";
@@ -158,36 +156,12 @@ namespace FoodTruckHustle
             }
         }
 
-        public static bool ColorblindMode
-        {
-            get => PlayerPrefs.GetInt(KeyColorblind, 0) == 1;
-            set
-            {
-                PlayerPrefs.SetInt(KeyColorblind, value ? 1 : 0);
-                if (HUDController.Instance != null) HUDController.Instance.ColorblindMode = value;
-                OnSettingsChanged?.Invoke();
-            }
-        }
-
         public static bool Fullscreen
         {
             get => Screen.fullScreen;
             set
             {
                 Screen.fullScreen = value;
-                OnSettingsChanged?.Invoke();
-            }
-        }
-
-        public static int QualityLevel
-        {
-            get => PlayerPrefs.GetInt(KeyQuality, QualitySettings.GetQualityLevel());
-            set
-            {
-                int clamped = Mathf.Clamp(value, 0, Mathf.Max(0, QualitySettings.names.Length - 1));
-                PlayerPrefs.SetInt(KeyQuality, clamped);
-                QualitySettings.SetQualityLevel(clamped, true);
-                ApplyFrameRate(TargetFps, VSync);
                 OnSettingsChanged?.Invoke();
             }
         }
@@ -210,7 +184,6 @@ namespace FoodTruckHustle
             SfxVolume = SfxVolume;
             BgmTrackIndex = BgmTrackIndex;
             HudScale = HudScale;
-            ColorblindMode = ColorblindMode;
             ApplyFrameRate(TargetFps, VSync);
             FpsCounterOverlayUI.RefreshVisibility();
             OnSettingsChanged?.Invoke();
@@ -229,7 +202,6 @@ namespace FoodTruckHustle
             VSync = false;
             ShowFpsCounter = false;
             HudScale = 1.0f;
-            ColorblindMode = false;
             Fullscreen = true;
             PlayerPrefs.Save();
         }
