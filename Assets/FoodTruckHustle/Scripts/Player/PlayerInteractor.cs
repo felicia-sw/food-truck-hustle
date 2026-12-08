@@ -609,16 +609,22 @@ namespace FoodTruckHustle
         bool HandleCarryAll(ItemHolder holder)
         {
             if (playerHand == null || holder == null || !holder.CanTake) return false;
-            if (holder is Cooker || holder is AssemblyStation) return false;
+            if (holder is AssemblyStation) return false;
+            bool fromCooker = holder is Cooker;   // fryer/pan: only finished (cooked) pieces, basket must be up (CanTake)
             // Holding food the holder accepts: G means "put all" (handled where E places food).
             if (playerHand.HeldFood != null && holder.Accepts(playerHand.HeldFood)) return false;
 
             int room = playerHand.HasItem ? PlayerHand.MaxCarry - playerHand.CarryCount : PlayerHand.MaxCarry;
+            int group = playerHand.HeldFood != null ? PlayerHand.StackGroup(playerHand.HeldFood) : -1;
             var takeable = new List<FoodItem>();
             foreach (var it in holder.Items)
             {
                 if (takeable.Count >= room) break;
-                if (it == null || !PlayerHand.IsStackable(it)) continue;
+                int g = PlayerHand.StackGroup(it);
+                if (g < 0) continue;
+                if (fromCooker && g != 1) continue;          // still cooking: leave it in
+                if (group < 0) group = g;                    // first piece decides: raw and cooked never mix
+                if (g != group) continue;
                 if (holder is CuttingStation && it.IsWhole) continue;   // a whole chicken on the board is for chopping
                 takeable.Add(it);
             }
@@ -634,7 +640,7 @@ namespace FoodTruckHustle
             if (taken > 0)
             {
                 GameEvents.RaisePlaySfx("pickup");
-                EmitPrompt($"Bawa {playerHand.CarryCount} potong ayam", 0f);
+                EmitPrompt($"Bawa {playerHand.CarryCount} potong ayam{(group == 1 ? " matang" : "")}", 0f);
             }
             return taken > 0;
         }

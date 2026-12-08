@@ -45,17 +45,27 @@ namespace FoodTruckHustle
             }
         }
 
-        /// <summary>Only raw or cut chicken can be stacked; boxes, meals, cooked and bad food go one at a time.</summary>
-        public static bool IsStackable(FoodItem food) =>
-            food != null && food.Data != null && food.Data.needsFridge
-            && (food.State == FoodState.Raw || food.State == FoodState.Cut);
+        /// <summary>
+        /// Chicken that can be stacked: raw/cut (group 0) or cooked (group 1). Burnt/spoiled food, boxes and meals
+        /// go one at a time. -1 = not stackable.
+        /// </summary>
+        public static int StackGroup(FoodItem food)
+        {
+            if (food == null || food.Data == null || !food.Data.needsFridge) return -1;
+            if (food.State == FoodState.Raw || food.State == FoodState.Cut) return 0;
+            if (food.State == FoodState.Cooked) return 1;
+            return -1;
+        }
 
-        /// <summary>True when one more piece like this could join what is already held.</summary>
+        public static bool IsStackable(FoodItem food) => StackGroup(food) >= 0;
+
+        /// <summary>True when one more piece like this could join what is held. Raw and cooked never mix.</summary>
         public bool CanStack(FoodItem food)
         {
-            if (!IsStackable(food)) return false;
+            int group = StackGroup(food);
+            if (group < 0) return false;
             if (!HasItem) return true;
-            return heldFood != null && IsStackable(heldFood) && CarryCount < MaxCarry;
+            return heldFood != null && StackGroup(heldFood) == group && CarryCount < MaxCarry;
         }
 
         /// <summary>Adds a piece to the back of the held stack (or into the empty hand).</summary>
