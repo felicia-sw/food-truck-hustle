@@ -189,7 +189,11 @@ namespace FoodTruckHustle
                     return;
                 }
 
-                if (holder.Accepts(playerHand.HeldFood))
+                // Full (e.g. fryer basket with 4 pieces): say so, and fall through so E still works the station
+                // itself (lower the basket, close the fridge) while food is in hand.
+                if (holder.IsFull && holder.Accepts(playerHand.HeldFood))
+                    carryHint = $"PENUH ({holder.Items.Count}/{holder.Capacity})";
+                else if (holder.Accepts(playerHand.HeldFood))
                 {
                     ResetHold();
                     int carrying = playerHand.CarryCount;
