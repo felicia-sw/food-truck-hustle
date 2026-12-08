@@ -224,7 +224,9 @@ namespace FoodTruckHustle
             var item = heldItem;
             heldItem = null;
             heldFood = null;
+            var savedScale = item.transform.localScale;
             item.transform.SetParent(null, true);
+            item.transform.localScale = savedScale;
             SetLayerRecursive(item.gameObject, 0);
             SetPhysicsActive(item.gameObject, true);
 
@@ -286,7 +288,9 @@ namespace FoodTruckHustle
             var food = heldFood;
             heldFood = null;
             heldItem = null;
+            var savedScale = food.transform.localScale;
             food.transform.SetParent(null, true);
+            food.transform.localScale = savedScale;
             SetLayerRecursive(food.gameObject, 0);
             SetPhysicsActive(food.gameObject, true);
 

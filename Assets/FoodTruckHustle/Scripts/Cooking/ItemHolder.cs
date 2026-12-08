@@ -141,7 +141,9 @@ namespace FoodTruckHustle
         {
             if (!items.Remove(item)) return false;
             item.Holder = null;
+            var savedScale = item.transform.localScale;
             item.transform.SetParent(null, true);
+            item.transform.localScale = savedScale;
             Layout();
             OnRemoved(item);
             Changed?.Invoke();

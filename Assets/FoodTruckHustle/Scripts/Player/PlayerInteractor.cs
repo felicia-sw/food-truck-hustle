@@ -35,6 +35,8 @@ namespace FoodTruckHustle
         string carryHint = string.Empty;
         float lastProgress = -1f;
         readonly RaycastHit[] hitBuffer = new RaycastHit[16];
+        int lastHitCount;
+        Ray lastRay;
 
         public float InteractRange
         {
@@ -81,7 +83,9 @@ namespace FoodTruckHustle
             if (playerCamera == null) return;
 
             Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+            lastRay = ray;
             int hitCount = Physics.RaycastNonAlloc(ray, hitBuffer, interactRange, interactMask, QueryTriggerInteraction.Collide);
+            lastHitCount = hitCount;
             if (hitCount == 0)
             {
                 ResetHold();
@@ -162,6 +166,59 @@ namespace FoodTruckHustle
             if (food == null || food.Holder == null) return false;
             if (food.Holder is AssemblyStation asm && asm.Packed == null) return true;
             return food.Holder is FryerStation || food.Holder is StoveStation;
+        }
+
+        FoodItem ResolveTargetedFood(ItemHolder holder, FoodItem directHitFood)
+        {
+            if (holder == null || holder.Items.Count == 0) return null;
+            if (directHitFood != null && directHitFood.Holder == holder) return directHitFood;
+
+            // Check if the cursor ray directly hit any FoodItem inside this holder (even behind the holder's outer BoxCollider).
+            for (int i = 0; i < lastHitCount; i++)
+            {
+                var h = hitBuffer[i];
+                if (h.distance <= 0.01f) continue;
+                if (h.collider.transform.IsChildOf(transform)) continue;
+
+                var go = h.collider.gameObject;
+                var hitFood = go.GetComponentInParent<FoodItem>();
+                if (hitFood != null && hitFood.Holder == holder)
+                    return hitFood;
+
+                bool isRelevant = hitFood != null
+                    || go.GetComponentInParent<IInteractable>() != null
+                    || go.GetComponentInParent<ItemHolder>() != null;
+                if (!isRelevant && !h.collider.isTrigger)
+                    break;
+            }
+
+            // Fallback: pick the item inside the holder closest to the center-screen cursor ray.
+            FoodItem closest = null;
+            float bestSqrDist = float.MaxValue;
+            for (int i = 0; i < holder.Items.Count; i++)
+            {
+                var item = holder.Items[i];
+                if (item == null) continue;
+                Vector3 toItem = item.transform.position - lastRay.origin;
+                float proj = Vector3.Dot(toItem, lastRay.direction);
+                if (proj < 0f) continue;
+                float sqrDist = (toItem - lastRay.direction * proj).sqrMagnitude;
+                if (sqrDist < bestSqrDist)
+                {
+                    bestSqrDist = sqrDist;
+                    closest = item;
+                }
+            }
+
+            return closest != null ? closest : holder.Items[holder.Items.Count - 1];
+        }
+
+        static FoodItem TakeSpecific(ItemHolder holder, FoodItem target)
+        {
+            if (holder == null || !holder.CanTake) return null;
+            if (target != null && target.Holder == holder && holder.Remove(target))
+                return target;
+            return holder.TakeLast();
         }
 
         void ProcessTarget(GameObject hitObj, bool primaryDown, bool primaryHeld, bool secondaryDown)
@@ -294,12 +351,12 @@ namespace FoodTruckHustle
             if (interactable is FridgeStorage openFridge && openFridge.IsOpen && openFridge.Items.Count > 0 && playerHand != null && !playerHand.HasItem)
             {
                 ResetHold();
-                var topFood = openFridge.PeekLast();
-                string itemLabel = topFood != null ? topFood.DisplayName : "Item";
+                var targetFood = ResolveTargetedFood(openFridge, food);
+                string itemLabel = targetFood != null ? targetFood.DisplayName : "Item";
                 EmitPrompt($"[E] Ambil {itemLabel} ({openFridge.Items.Count} di kulkas)  |  [Klik Kanan / R] Tutup kulkas", 0f);
                 if (primaryDown)
                 {
-                    var taken = openFridge.TakeLast();
+                    var taken = TakeSpecific(openFridge, targetFood);
                     if (taken != null)
                     {
                         playerHand.TryGiveFood(taken);
@@ -337,10 +394,11 @@ namespace FoodTruckHustle
             if (interactable != null)
             {
                 bool canTakeFromHolder = holder != null && holder.CanTake && holder.Items.Count > 0 && playerHand != null && !playerHand.HasItem;
+                FoodItem targetedFood = canTakeFromHolder ? ResolveTargetedFood(holder, food) : null;
 
                 if (secondaryDown && canTakeFromHolder)
                 {
-                    var taken = holder.TakeLast();
+                    var taken = TakeSpecific(holder, targetedFood);
                     if (taken != null)
                     {
                         playerHand.TryGiveFood(taken);
@@ -351,9 +409,10 @@ namespace FoodTruckHustle
 
                 if (interactable.CanInteract(gameObject))
                 {
+                    string takeLabel = targetedFood != null ? targetedFood.DisplayName : "item";
                     string extra = interactable is AssemblyStation
-                        ? "  |  [Q] Tambah/Ganti Saus" + (canTakeFromHolder ? "  |  [Klik Kanan] Ambil" : "")
-                        : (canTakeFromHolder ? "  |  [Klik Kanan] Ambil item" : string.Empty);
+                        ? "  |  [Q] Tambah/Ganti Saus" + (canTakeFromHolder ? $"  |  [Klik Kanan] Ambil {takeLabel}" : "")
+                        : (canTakeFromHolder ? $"  |  [Klik Kanan] Ambil {takeLabel}" : string.Empty);
                     if (canOfferFryerEasterEgg)
                         extra += "  |  [F] Masuk penggorengan (???)";
                     HandleStandardInteractable(interactable, primaryDown, primaryHeld, extra);
@@ -368,16 +427,15 @@ namespace FoodTruckHustle
                 }
 
                 // Station can't perform its primary interact right now, but has an item we can take.
-                if (canTakeFromHolder)
+                if (canTakeFromHolder && targetedFood != null)
                 {
                     ResetHold();
-                    var top = holder.Items[holder.Items.Count - 1];
-                    string takePrompt = $"[E] Ambil {top.DisplayName} ({PlayerHand.FormatFoodState(top.State)})";
+                    string takePrompt = $"[E] Ambil {targetedFood.DisplayName} ({PlayerHand.FormatFoodState(targetedFood.State)})";
                     if (canOfferFryerEasterEgg) takePrompt += "  |  [F] Masuk penggorengan (???)";
                     EmitPrompt(takePrompt, 0f);
                     if (primaryDown)
                     {
-                        var taken = holder.TakeLast();
+                        var taken = TakeSpecific(holder, targetedFood);
                         if (taken != null)
                         {
                             playerHand.TryGiveFood(taken);
@@ -401,11 +459,11 @@ namespace FoodTruckHustle
             if (holder != null && holder.CanTake && holder.Items.Count > 0 && playerHand != null && !playerHand.HasItem)
             {
                 ResetHold();
-                var top = holder.Items[holder.Items.Count - 1];
-                EmitPrompt($"[E] Ambil {top.DisplayName}", 0f);
+                var targetedFood = ResolveTargetedFood(holder, food);
+                EmitPrompt($"[E] Ambil {targetedFood.DisplayName}", 0f);
                 if (primaryDown || secondaryDown)
                 {
-                    var taken = holder.TakeLast();
+                    var taken = TakeSpecific(holder, targetedFood);
                     if (taken != null)
                     {
                         playerHand.TryGiveFood(taken);
