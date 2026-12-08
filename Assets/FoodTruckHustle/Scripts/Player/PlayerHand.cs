@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FoodTruckHustle
@@ -15,6 +16,12 @@ namespace FoodTruckHustle
 
         ItemInstance heldItem;
         FoodItem heldFood;
+
+        // FIFO stack of extra raw/cut chicken carried behind heldFood. heldFood is always the front piece,
+        // so every IPlayerHand caller still sees exactly one held item; placing it moves the next one forward.
+        public const int MaxCarry = 6;
+        const float StackSpacing = 0.07f;
+        readonly List<FoodItem> carried = new List<FoodItem>();
         Camera mainCam;
         Camera viewModelCam;
         int viewModelLayer = -1;
@@ -22,6 +29,93 @@ namespace FoodTruckHustle
         public ItemInstance HeldItem => heldItem;
         public FoodItem HeldFood => heldFood;
         public bool HasItem => heldItem != null || heldFood != null;
+
+        /// <summary>Pieces waiting behind the one in hand.</summary>
+        public int ExtraCount { get { carried.RemoveAll(f => f == null); return carried.Count; } }
+        /// <summary>All pieces held: the one in hand plus the ones waiting behind it.</summary>
+        public int CarryCount => (heldFood != null ? 1 : 0) + ExtraCount;
+
+        /// <summary>Front piece first, then the rest in order.</summary>
+        public IEnumerable<FoodItem> AllHeldFood
+        {
+            get
+            {
+                if (heldFood != null) yield return heldFood;
+                foreach (var f in carried) if (f != null) yield return f;
+            }
+        }
+
+        /// <summary>Only raw or cut chicken can be stacked; boxes, meals, cooked and bad food go one at a time.</summary>
+        public static bool IsStackable(FoodItem food) =>
+            food != null && food.Data != null && food.Data.needsFridge
+            && (food.State == FoodState.Raw || food.State == FoodState.Cut);
+
+        /// <summary>True when one more piece like this could join what is already held.</summary>
+        public bool CanStack(FoodItem food)
+        {
+            if (!IsStackable(food)) return false;
+            if (!HasItem) return true;
+            return heldFood != null && IsStackable(heldFood) && CarryCount < MaxCarry;
+        }
+
+        /// <summary>Adds a piece to the back of the held stack (or into the empty hand).</summary>
+        public bool TryStackFood(FoodItem food)
+        {
+            if (!CanStack(food)) return false;
+            if (!HasItem) return TryGiveFood(food);
+
+            if (food.Holder != null) food.Holder.Remove(food);
+            if (food.State == FoodState.Raw) HandHygiene.MarkDirty();
+            carried.Add(food);
+            AttachToHand(food.transform);
+            SetPhysicsActive(food.gameObject, false);
+            LayoutCarried();
+            return true;
+        }
+
+        /// <summary>Puts a piece back at the front (used when placing it failed).</summary>
+        public void ReturnToFront(FoodItem food)
+        {
+            if (food == null) return;
+            if (heldFood != null)
+            {
+                carried.Insert(0, heldFood);
+                heldFood = null;
+                heldItem = null;
+            }
+            heldFood = food;
+            heldItem = food.GetComponent<ItemInstance>();
+            AttachToHand(food.transform);
+            SetPhysicsActive(food.gameObject, false);
+            LayoutCarried();
+        }
+
+        void PromoteNext()
+        {
+            carried.RemoveAll(f => f == null);
+            if (carried.Count == 0) return;
+            var next = carried[0];
+            carried.RemoveAt(0);
+            heldFood = next;
+            heldItem = next.GetComponent<ItemInstance>();
+            next.transform.localPosition = Vector3.zero;
+            LayoutCarried();
+        }
+
+        void LayoutCarried()
+        {
+            for (int i = 0; i < carried.Count; i++)
+                if (carried[i] != null)
+                    carried[i].transform.localPosition = new Vector3(0f, StackSpacing * (i + 1), 0f);
+        }
+
+        /// <summary>Destroys everything held, stack included (Restart Day).</summary>
+        public void ClearAll()
+        {
+            foreach (var f in carried) if (f != null) Destroy(f.gameObject);
+            carried.Clear();
+            ClearItem();
+        }
 
         public GameObject HeldObject
         {
@@ -48,7 +142,11 @@ namespace FoodTruckHustle
         {
             get
             {
-                if (heldFood != null) return $"{heldFood.DisplayName} ({FormatFoodState(heldFood.State)})";
+                if (heldFood != null)
+                {
+                    int extra = ExtraCount;
+                    return $"{heldFood.DisplayName} ({FormatFoodState(heldFood.State)})" + (extra > 0 ? $" +{extra}" : "");
+                }
                 if (heldItem != null)
                 {
                     string baseName = heldItem.data != null && !string.IsNullOrEmpty(heldItem.data.displayName)
@@ -130,6 +228,7 @@ namespace FoodTruckHustle
             SetLayerRecursive(item.gameObject, 0);
             SetPhysicsActive(item.gameObject, true);
 
+            PromoteNext();
             if (handsAnimator != null) handsAnimator.Place();
             return item;
         }
@@ -142,6 +241,7 @@ namespace FoodTruckHustle
                 heldItem = null;
                 heldFood = null;
                 Destroy(go);
+                PromoteNext();
                 if (handsAnimator != null) handsAnimator.Place();
                 return;
             }
@@ -151,6 +251,7 @@ namespace FoodTruckHustle
                 var go = heldFood.gameObject;
                 heldFood = null;
                 Destroy(go);
+                PromoteNext();
                 if (handsAnimator != null) handsAnimator.Place();
             }
         }
@@ -189,6 +290,7 @@ namespace FoodTruckHustle
             SetLayerRecursive(food.gameObject, 0);
             SetPhysicsActive(food.gameObject, true);
 
+            PromoteNext();
             if (handsAnimator != null) handsAnimator.Place();
             return food;
         }

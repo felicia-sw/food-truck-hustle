@@ -227,15 +227,20 @@ namespace FoodTruckHustle
                 }
 
                 var hand = UnityEngine.Object.FindAnyObjectByType<PlayerHand>();
-                if (hand != null && hand.HeldFood != null && hand.HeldFood.Data != null && !string.IsNullOrEmpty(hand.HeldFood.Data.itemId))
+                if (hand != null)
                 {
-                    kitchenList.Add(new SavedKitchenItem
+                    // Front piece first, then the carried stack, so the order survives a reload.
+                    foreach (var held in hand.AllHeldFood)
                     {
-                        holderPath = "PLAYER_HAND",
-                        itemId = hand.HeldFood.Data.itemId,
-                        foodState = (int)hand.HeldFood.State,
-                        heat = hand.HeldFood.Heat
-                    });
+                        if (held.Data == null || string.IsNullOrEmpty(held.Data.itemId)) continue;
+                        kitchenList.Add(new SavedKitchenItem
+                        {
+                            holderPath = "PLAYER_HAND",
+                            itemId = held.Data.itemId,
+                            foodState = (int)held.State,
+                            heat = held.Heat
+                        });
+                    }
                 }
             }
 
@@ -359,9 +364,9 @@ namespace FoodTruckHustle
                 food.RestoreHeat(entry.heat);
 
                 bool placed = false;
-                if (entry.holderPath == "PLAYER_HAND" && hand != null && !hand.HasItem)
+                if (entry.holderPath == "PLAYER_HAND" && hand != null)
                 {
-                    placed = hand.TryGiveFood(food);
+                    placed = hand.HasItem ? hand.TryStackFood(food) : hand.TryGiveFood(food);
                 }
                 else if (!string.IsNullOrEmpty(entry.holderPath) && holdersByPath.TryGetValue(entry.holderPath, out var holder))
                 {
