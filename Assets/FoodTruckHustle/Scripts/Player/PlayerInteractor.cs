@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -28,6 +29,10 @@ namespace FoodTruckHustle
         IInteractable currentHoldTarget;
         float holdTimer;
         string lastPrompt = null;
+
+        // [G] carry-all: take every raw/cut chicken piece from a board/fridge, or put down as many as fit.
+        bool carryAllDown;
+        string carryHint = string.Empty;
         float lastProgress = -1f;
         readonly RaycastHit[] hitBuffer = new RaycastHit[16];
 
@@ -63,6 +68,9 @@ namespace FoodTruckHustle
 
         void Update()
         {
+            carryHint = string.Empty;
+            carryAllDown = Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame;
+
             if (AlthafGorengEasterEggUI.IsOpen || (fpsController != null && !fpsController.ControlsEnabled))
             {
                 ResetHold();
@@ -168,6 +176,8 @@ namespace FoodTruckHustle
                 if (interactable == null) interactable = food.Holder as IInteractable;
             }
 
+            if (HandleCarryAll(holder)) return;
+
             // 1. Holding a FoodItem and aiming at an ItemHolder that accepts it -> Place directly with E/LMB!
             if (playerHand != null && playerHand.HeldFood != null && holder != null)
             {
@@ -182,14 +192,33 @@ namespace FoodTruckHustle
                 if (holder.Accepts(playerHand.HeldFood))
                 {
                     ResetHold();
-                    EmitPrompt($"[E] Letakkan {playerHand.HeldFood.DisplayName}", 0f);
+                    int carrying = playerHand.CarryCount;
+                    EmitPrompt($"[E] Letakkan {playerHand.HeldFood.DisplayName}"
+                        + (carrying > 1 ? $"  |  [G] Letakkan semua ({carrying})" : ""), 0f);
+                    if (carryAllDown && carrying > 1)
+                    {
+                        int placed = 0;
+                        while (playerHand.HeldFood != null && holder.Accepts(playerHand.HeldFood))
+                        {
+                            var next = playerHand.TakeFood();
+                            if (next == null) break;
+                            if (!holder.TryPlace(next)) { playerHand.ReturnToFront(next); break; }
+                            placed++;
+                        }
+                        if (placed > 0)
+                        {
+                            GameEvents.RaisePlaySfx("place");
+                            if (playerHand.HasItem) KitchenFeedback.Say($"{placed} diletakkan, tempat penuh");
+                        }
+                        return;
+                    }
                     if (primaryDown || secondaryDown)
                     {
                         var item = playerHand.TakeFood();
                         if (item != null)
                         {
                             if (!holder.TryPlace(item))
-                                playerHand.TryGiveFood(item);
+                                playerHand.ReturnToFront(item);
                             else
                                 GameEvents.RaisePlaySfx("place");
                         }
@@ -510,8 +539,48 @@ namespace FoodTruckHustle
             holdTimer = 0f;
         }
 
+        /// <summary>
+        /// [G] take-all from a cutting board or open fridge: every raw/cut chicken piece that fits in the
+        /// hand's FIFO stack. Cookers and the takeout box are skipped (food there is being cooked or packed).
+        /// Sets carryHint so whatever prompt this target shows also lists [G]. Returns true if G was used.
+        /// </summary>
+        bool HandleCarryAll(ItemHolder holder)
+        {
+            if (playerHand == null || holder == null || !holder.CanTake) return false;
+            if (holder is Cooker || holder is AssemblyStation) return false;
+            // Holding food the holder accepts: G means "put all" (handled where E places food).
+            if (playerHand.HeldFood != null && holder.Accepts(playerHand.HeldFood)) return false;
+
+            int room = playerHand.HasItem ? PlayerHand.MaxCarry - playerHand.CarryCount : PlayerHand.MaxCarry;
+            var takeable = new List<FoodItem>();
+            foreach (var it in holder.Items)
+            {
+                if (takeable.Count >= room) break;
+                if (it == null || !PlayerHand.IsStackable(it)) continue;
+                if (holder is CuttingStation && it.IsWhole) continue;   // a whole chicken on the board is for chopping
+                takeable.Add(it);
+            }
+            if (takeable.Count == 0 || (playerHand.HasItem && !playerHand.CanStack(takeable[0]))) return false;
+            if (!playerHand.HasItem && takeable.Count < 2) return false;   // one piece: plain E is enough
+
+            carryHint = $"[G] Ambil semua ({takeable.Count})";
+            if (!carryAllDown) return false;
+
+            int taken = 0;
+            foreach (var it in takeable)
+                if (playerHand.TryStackFood(it)) taken++;
+            if (taken > 0)
+            {
+                GameEvents.RaisePlaySfx("pickup");
+                EmitPrompt($"Bawa {playerHand.CarryCount} potong ayam", 0f);
+            }
+            return taken > 0;
+        }
+
         void EmitPrompt(string prompt, float progress01)
         {
+            if (!string.IsNullOrEmpty(carryHint))
+                prompt = string.IsNullOrEmpty(prompt) ? carryHint : $"{prompt}  |  {carryHint}";
             if (prompt == lastPrompt && Mathf.Abs(progress01 - lastProgress) < 0.005f) return;
             lastPrompt = prompt;
             lastProgress = progress01;

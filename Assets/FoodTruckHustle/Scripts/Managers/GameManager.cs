@@ -1078,7 +1078,7 @@ namespace FoodTruckHustle
             if (hand != null && hand.HasItem)
             {
                 var heldObj = hand.HeldObject;
-                hand.ClearItem();
+                hand.ClearAll();
                 if (heldObj != null) Destroy(heldObj);
             }
 
