@@ -242,13 +242,16 @@ namespace FoodTruckHustle
             Vector3 halfExtents = new Vector3(size.x * 0.5f + 0.02f, Mathf.Max(0.08f, size.y * 0.45f), size.z * 0.5f + 0.02f);
 
             // 1. Search candidate floor slots in expanding distance order from basePos (reuses cleared slots).
-            var candidates = new System.Collections.Generic.List<Vector3>(25);
-            for (int gz = -2; gz <= 2; gz++)
+            // Half-box steps so a large box can slot into gaps a whole-box grid misses (the gap between the sink
+            // and the prep table), and slots behind a wall are rejected (see IsWallBetween).
+            float halfStepX = stepX * 0.5f, halfStepZ = stepZ * 0.5f;
+            var candidates = new System.Collections.Generic.List<Vector3>(289);
+            for (int gz = -8; gz <= 8; gz++)
             {
-                for (int gx = -2; gx <= 2; gx++)
+                for (int gx = -8; gx <= 8; gx++)
                 {
-                    Vector3 pos = basePos + new Vector3(gx * stepX, 0.01f, gz * stepZ);
-                    if ((pos - basePos).sqrMagnitude <= 1.5f * 1.5f)
+                    Vector3 pos = basePos + new Vector3(gx * halfStepX, 0.01f, gz * halfStepZ);
+                    if ((pos - basePos).sqrMagnitude <= 2.2f * 2.2f)
                         candidates.Add(pos);
                 }
             }
@@ -256,7 +259,8 @@ namespace FoodTruckHustle
 
             for (int i = 0; i < candidates.Count; i++)
             {
-                if (IsDeliverySpotClear(candidates[i], center, halfExtents, basePos.y))
+                if (IsDeliverySpotClear(candidates[i], center, halfExtents, basePos.y)
+                    && !IsWallBetween(basePos, candidates[i]))
                 {
                     result = candidates[i];
                     return true;
@@ -305,6 +309,27 @@ namespace FoodTruckHustle
             }
             size = new Vector3(0.36f, 0.28f, 0.36f);
             center = new Vector3(0f, 0.14f, 0f);
+        }
+
+        /// <summary>
+        /// True when a wall/counter stands between the delivery point and a candidate slot, so a box would land
+        /// outside the truck (e.g. the large box behind Wall_Left_PrepFridge). Other supply boxes don't count.
+        /// </summary>
+        static bool IsWallBetween(Vector3 basePos, Vector3 candidate)
+        {
+            Vector3 from = basePos + Vector3.up * 0.25f;
+            Vector3 to = candidate + Vector3.up * 0.25f;
+            Vector3 dir = to - from;
+            float dist = dir.magnitude;
+            if (dist < 0.01f) return false;
+            var hits = Physics.RaycastAll(from, dir / dist, dist, ~0, QueryTriggerInteraction.Ignore);
+            foreach (var h in hits)
+            {
+                if (h.collider == null) continue;
+                if (h.collider.GetComponentInParent<SupplyBoxInteractable>() != null) continue;
+                return true;
+            }
+            return false;
         }
 
         static bool IsDeliverySpotClear(Vector3 spawnPos, Vector3 colliderCenter, Vector3 halfExtents, float floorY, Transform ignoreRoot = null)
